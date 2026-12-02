@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -78,14 +80,13 @@ public static class Program
             WindowStartupLocation = WindowStartupLocation.Manual,
         };
         Application.Current.MainWindow = window;
-        window.Show();
 
-        // The runner's screen is small and Windows shrinks the window to it; the content gets a fixed size instead.
-        if (window.Content is FrameworkElement content)
-        {
-            content.Width = 1360 - 16;
-            content.Height = 860 - 39;
-        }
+        // The runner's screen is small and Windows limits a window to the screen size; lift that limit.
+        window.SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook(NoMaxSize);
+        window.Show();
+        window.Width = 1360;
+        window.Height = 860;
+        window.UpdateLayout();
 
         async Task Page(string key, string? arg, Func<Task>? prepare, params string[] files)
         {
@@ -200,6 +201,40 @@ public static class Program
         {
             element.UpdateLayout();
         }
+    }
+
+    private const int WmGetMinMaxInfo = 0x0024;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PointInt
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public PointInt Reserved;
+        public PointInt MaxSize;
+        public PointInt MaxPosition;
+        public PointInt MinTrackSize;
+        public PointInt MaxTrackSize;
+    }
+
+    /// <summary>Answers WM_GETMINMAXINFO so the window may be larger than the screen.</summary>
+    private static IntPtr NoMaxSize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmGetMinMaxInfo)
+        {
+            var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            info.MaxSize = new PointInt { X = 8000, Y = 8000 };
+            info.MaxTrackSize = new PointInt { X = 8000, Y = 8000 };
+            Marshal.StructureToPtr(info, lParam, false);
+            handled = true;
+        }
+
+        return IntPtr.Zero;
     }
 
     /// <summary>Lets bindings, async commands and layout finish.</summary>
