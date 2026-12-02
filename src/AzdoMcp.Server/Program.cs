@@ -35,13 +35,13 @@ if (args.FirstOrDefault() == "discover")
 if (!args.Contains("--stdio"))
 {
     Console.Error.WriteLine($"""
-        {McpSetup.ServerName} {McpSetup.Version} – MCP-Server für Azure DevOps
+        {McpSetup.ServerName} {McpSetup.Version} – MCP server for Azure DevOps
 
-        Aufruf:  azdo-mcp.exe --stdio
-                 azdo-mcp.exe discover <verbindung> [--apply]
+        Usage:  azdo-mcp.exe --stdio
+                azdo-mcp.exe discover <connection> [--apply]
 
-        Der Server wird von einem MCP-Client (Claude Code, Claude Desktop, OpenCode,
-        VS Code) gestartet. Verbindungen und PATs verwaltet der AzDO MCP Manager.
+        The server is started by an MCP client (Claude Code, Claude Desktop, OpenCode,
+        VS Code). AzDO MCP Manager manages connections and PATs.
         """);
     return 2;
 }

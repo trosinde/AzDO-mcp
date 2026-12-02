@@ -329,7 +329,7 @@ public class DiscoverCommandTests
         Assert.Equal(0, code);
         Assert.Contains("Alpha", output);
         Assert.Contains("Gamma", output);
-        Assert.Contains("3 neu", output);
+        Assert.Contains("3 new", output);
         Assert.Contains("PAT scope (read/write): Work Items yes/yes · Code yes/n/a", output);
         Assert.Contains("yes/no", output); // Beta: Work Items Schreiben denied
         Assert.Equal(before, File.ReadAllText(h.Dir.AppPaths.ConnectionsFile));

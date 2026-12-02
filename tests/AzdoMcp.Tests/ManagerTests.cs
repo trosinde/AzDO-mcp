@@ -205,7 +205,7 @@ public class OverviewViewModelTests
         Assert.Equal("· 3 projects", vm.ProjectCountText);
         var conn = vm.Rows[0];
         Assert.False(conn.IsProject);
-        Assert.Equal(("in 4 Tagen", "y"), (conn.Expiry!.Text, conn.Expiry.Tone));
+        Assert.Equal(("in 4 days", "y"), (conn.Expiry!.Text, conn.Expiry.Tone));
         Assert.Equal("renew", conn.Status!.Text);
 
         var shop = vm.Rows.Single(r => r.Title == "SHOP");
@@ -246,7 +246,7 @@ public class OverviewViewModelTests
         File.WriteAllText(m.Ctx.LegacyCandidates[0], V1Json("AA", "BB", "CC"));
         var vm = new OverviewViewModel(m.Ctx);
         Assert.True(vm.ShowLegacyBanner);
-        Assert.Equal("3 PATs im Klartext gefunden", vm.LegacyText);
+        Assert.Equal("3 PATs found in plain text", vm.LegacyText);
 
         vm.ImportCommand.Execute(null);
         Assert.False(File.Exists(m.Ctx.LegacyCandidates[0]));
@@ -273,7 +273,7 @@ public class OverviewViewModelTests
         var vm = new OverviewViewModel(m.Ctx);
         Assert.Equal("MCP server running", vm.ServerStatus);
         await vm.PauseCommand.ExecuteAsync();
-        Assert.Equal("MCP-Server pausiert", vm.ServerStatus);
+        Assert.Equal("MCP server paused", vm.ServerStatus);
         Assert.Equal("Resume", vm.PauseButtonText);
         await vm.PauseCommand.ExecuteAsync();
         Assert.Equal("MCP server running", vm.ServerStatus);
@@ -426,7 +426,7 @@ public class ConnectionsViewModelTests
             .On("_apis/test/runs", "{}", HttpStatusCode.Forbidden).On("teamsettings/iterations", "{}");
         var vm = new ConnectionsViewModel(m.Ctx);
         await vm.TestCommand.ExecuteAsync();
-        Assert.Contains(vm.TestResults, a => a.Text == "Angemeldet als Max Muster");
+        Assert.Contains(vm.TestResults, a => a.Text == "Signed in as Max Muster");
         Assert.Equal(("Work Items", "yes", "yes"), (vm.Scope[0].Name, vm.Scope[0].Read.Text, vm.Scope[0].Write.Text));
         Assert.Equal(("Code", "yes", "n/a"), (vm.Scope[1].Name, vm.Scope[1].Read.Text, vm.Scope[1].Write.Text));
         Assert.Equal(("Pipelines", "n/a", "n/a"), (vm.Scope[2].Name, vm.Scope[2].Read.Text, vm.Scope[2].Write.Text));
@@ -929,7 +929,7 @@ public class TrayModelTests
         m.H.SetConn("SHOP", c => c.PatExpires = m.Ctx.Today.AddDays(4));
         var main = new MainViewModel(m.Ctx);
         Assert.Equal(StatusLevel.Warning, main.OverallLevel);
-        Assert.Equal("PAT in 4 Tagen", main.TrayConnections.Single(c => c.Name == "SHOP").Hint);
+        Assert.Equal("PAT in 4 days", main.TrayConnections.Single(c => c.Name == "SHOP").Hint);
 
         m.H.SetConn("OPS", c => c.PatExpires = m.Ctx.Today.AddDays(-1));
         main.RefreshTray();
@@ -974,7 +974,7 @@ public class LogViewModelTests
 
         var vm = new LogViewModel(m.Ctx);
         Assert.Equal(["get_pull_requests", "get_test_runs", "get_work_item"], vm.Rows.Select(r => r.Tool));
-        Assert.Equal("0,4 s", vm.Rows[0].Duration);
+        Assert.Equal("0.4 s", vm.Rows[0].Duration);
         Assert.Equal("r", vm.Rows[0].Result.Tone);
         Assert.Contains("OPS", vm.ConnectionFilters);
 
@@ -1036,7 +1036,7 @@ public class LogViewModelTests
         Assert.Equal("Claude Code wants to", vm.ApprovalClient);
         Assert.Equal("Change work item #48211 in SHOP", vm.ApprovalHeadline);
         Assert.Equal("Status Active → Resolved\nPriority 2 → 1", vm.ApprovalChange);
-        Assert.StartsWith("offen 0:4", vm.Remaining);
+        Assert.StartsWith("open 0:4", vm.Remaining);
 
         await vm.ApproveCommand.ExecuteAsync();
         Assert.Equal(AzdoMcp.Core.Ipc.ApprovalOutcome.Approved, await answer);

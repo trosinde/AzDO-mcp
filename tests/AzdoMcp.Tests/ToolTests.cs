@@ -165,7 +165,7 @@ public class ToolExecutorTests
         var json = JsonNode.Parse(r.Text)!;
         Assert.Equal(250, json["count"]!.GetValue<int>());
         Assert.Equal(WorkItemReadTools.DefaultLimit, json["returned"]!.GetValue<int>());
-        Assert.Contains("50 weitere", json["note"]!.GetValue<string>());
+        Assert.Contains("50 more", json["note"]!.GetValue<string>());
     }
 
     [Fact]

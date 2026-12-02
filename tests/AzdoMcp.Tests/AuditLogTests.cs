@@ -73,7 +73,7 @@ public class AuditLogTests
         var lines = File.ReadAllLines(csv);
         Assert.Equal("Time;Client;Tool;Connection;Duration (s);Result", lines[0].TrimStart('﻿'));
         Assert.Equal(2, lines.Length);
-        Assert.Contains(";get_work_item;SHOP;0,2;OK", lines[1]);
+        Assert.Contains(";get_work_item;SHOP;0.2;OK", lines[1]);
     }
 
     [Fact]

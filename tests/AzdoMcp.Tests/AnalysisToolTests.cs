@@ -435,7 +435,7 @@ public class PipelineAndTestToolTests
         h.Http.On("/_apis/release/releases", "{}", HttpStatusCode.NotFound);
         var r = await h.Call("get_releases", new { });
         Assert.True(r.IsError);
-        Assert.Contains("not available", r.Text);
+        Assert.Contains("Not available", r.Text);
     }
 
     [Fact]
@@ -654,7 +654,7 @@ public class TraceToolTests
         using var h = new Harness("SHOP");
         var r = await h.Call("trace_links", new { workItems = new[] { 1 }, pullRequest = 2 });
         Assert.True(r.IsError);
-        Assert.Contains("Genau einen Start", r.Text);
+        Assert.Contains("Give exactly one start", r.Text);
     }
 }
 

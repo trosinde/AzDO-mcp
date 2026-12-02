@@ -18,7 +18,7 @@ public class ConnectionStoreTests
     {
         using var h = new Harness("SHOP");
         var ex = Assert.Throws<ConnectionValidationException>(() => h.Store.Save(Conn("other", "shop"), Fake.Pat));
-        Assert.Contains("bereits verwendet", ex.Message);
+        Assert.Contains("already in use", ex.Message);
         Assert.Single(h.Store.GetAll());
     }
 

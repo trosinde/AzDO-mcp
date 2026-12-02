@@ -156,7 +156,7 @@ public class ShortNameServerTests
         var project = tool.InputSchema["properties"]!["project"]!;
         Assert.Equal(["SHOP", "OPS"], project["enum"]!.AsArray().Select(n => n!.GetValue<string>()));
         Assert.Contains("SHOP = Demo Project One", project["description"]!.GetValue<string>());
-        Assert.Contains("Standardprojekt SHOP", project["description"]!.GetValue<string>());
+        Assert.Contains("default project SHOP", project["description"]!.GetValue<string>());
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public class WorkItemProjectCheckTests
         Assert.False(r.IsError, r.Text);
         var json = JsonNode.Parse(r.Text)!;
         Assert.Equal(2, json["count"]!.GetValue<int>());
-        Assert.Equal("Nicht in SHOP, ausgelassen: 3", json["note"]!.GetValue<string>());
+        Assert.Equal("Not in SHOP, left out: 3", json["note"]!.GetValue<string>());
     }
 }
 

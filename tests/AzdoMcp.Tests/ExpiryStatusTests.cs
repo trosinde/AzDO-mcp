@@ -19,7 +19,7 @@ public class ExpiryStatusTests
     {
         var s = ExpiryClassifier.Classify(With(4), Today);
         Assert.Equal(StatusLevel.Warning, s.Level);
-        Assert.Equal("in 4 Tagen", s.ExpiryText);
+        Assert.Equal("in 4 days", s.ExpiryText);
         Assert.Equal("Renew PAT", s.StatusText);
     }
 
@@ -28,7 +28,7 @@ public class ExpiryStatusTests
     {
         var s = ExpiryClassifier.Classify(With(62), Today);
         Assert.Equal(StatusLevel.Ok, s.Level);
-        Assert.Equal("in 62 Tagen", s.ExpiryText);
+        Assert.Equal("in 62 days", s.ExpiryText);
         Assert.Equal("OK", s.StatusText);
     }
 
@@ -51,7 +51,7 @@ public class ExpiryStatusTests
     [Theory]
     [InlineData(0, "today")]
     [InlineData(1, "in 1 day")]
-    [InlineData(7, "in 7 Tagen")]
+    [InlineData(7, "in 7 days")]
     public void Texts(int days, string text) => Assert.Equal(text, ExpiryClassifier.ExpiryText(With(days), Today));
 
     [Fact]

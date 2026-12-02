@@ -38,7 +38,7 @@ public class ClientPromptTests
         Assert.Contains("\"azure-devops\": " + s.OpenCodeEntry().ToJsonString(), p);
         Assert.Contains("\"type\":\"local\"", p);
         Assert.Contains("intermediate key “servers”", p);
-        Assert.Contains("Sicherungskopie", p);
+        Assert.Contains("backup copy", p);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public class ClientPromptTests
             Assert.DoesNotContain(Fake.Pat, card.Prompt);
             Assert.DoesNotContain("azdo.example.local", card.Prompt);
             Assert.DoesNotContain("Demo Project One", card.Prompt);
-            Assert.Contains("Tokens", card.Prompt);
+            Assert.Contains("tokens", card.Prompt);
         }
     }
 

@@ -1,0 +1,155 @@
+# Reference
+
+## Command line azdo-mcp.exe
+
+Path (installed version): `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe`. For the portable version, the file is in the extracted folder.
+
+```text
+azdo-mcp.exe --stdio
+azdo-mcp.exe discover <connection> [--apply]
+azdo-mcp.exe --version
+```
+
+General:
+
+- All commands run without admin rights and only for the signed-in Windows user, because they read that user's encrypted PATs.
+- The program writes messages and help to the error output (stderr). With `--stdio`, the standard output belongs to the MCP protocol.
+- Without a command or with an unknown command, the program shows a short help (“MCP server for Azure DevOps”, “Usage:  azdo-mcp.exe --stdio”) and exits with exit code 2.
+
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| 0 | Success (with `--stdio`: server exited normally) |
+| 1 | `discover`: connection unknown, configuration invalid, PAT not readable or Azure DevOps unreachable |
+| 2 | Called without `--stdio` and without a known command |
+| 3 | Not started on Windows: “Storing PATs needs Windows (DPAPI).” |
+
+### `--stdio`
+
+Starts the MCP server. The Manager enters this call into the clients on the page “MCP clients”; the client starts the server itself and talks to it over standard input and output. You do not start it by hand.
+
+At start, the server creates the data folder, deletes log files older than 30 days and connects to the Manager (for approvals). If the Manager is not running, the server works anyway; tools with the mode “Ask” are then denied. Several servers at the same time (one server per client) are normal.
+
+Example Claude Code (the page “MCP clients” does this with one click):
+
+```text
+claude mcp add --scope user azure-devops -- "%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe" --stdio
+```
+
+In the command the page copies, the path is written out instead of `%LOCALAPPDATA%`.
+
+### `discover`
+
+Discovers the projects of a connection without a user interface – the counterpart of “Discover projects” and “Rescan” in the Manager, e.g. for IT scripts. The connection must already exist in the Manager (collection URL and PAT).
+
+```text
+azdo-mcp.exe discover <connection>
+azdo-mcp.exe discover <connection> --apply
+```
+
+| Part | Meaning |
+|---|---|
+| `<connection>` | Name of the connection as shown under “Connections & PATs”, e.g. `azdo-example` |
+| without `--apply` | Shows projects and permissions. **Changes nothing.** |
+| `--apply` | Takes over new projects with the default (read allowed, write ask, write switch off), updates the checked permissions of existing projects and marks projects that are no longer visible. Existing settings (short names, write switch, modes) stay unchanged; nothing is deleted. |
+
+Discovery sends only read requests to Azure DevOps and a check with `validateOnly`, which creates no work item. The PAT never appears in the output.
+
+Sample output:
+
+```text
+Connection azdo-example · azdo.example.local · signed in as Max Muster
+PAT scope (read/write): Work Items yes/yes · Code yes/n/a · Pipelines yes/n/a · Test yes/n/a · Iterations yes/n/a
+
+Permissions per area as read/write: yes, no, n/a = not testable, ? = not checked yet.
+Project                          Work items    Code          Pipelines     Test          Iterations    Status
+SHOP                             yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · writes with approval
+OPS                              yes/no        yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · read only · no project permission to edit
+Musterlab                        yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       new
+
+1 new, 0 changed, 0 no longer visible. Nothing changed – apply with --apply.
+```
+
+With `--apply` the output ends with a line such as: “Applied: 1 new projects (read allowed, write ask, write switch off), permissions of 2 projects updated, 0 marked as no longer visible.” New projects get a suggested short name that you can change in the Manager.
+
+Messages:
+
+| Message (stderr) | Cause |
+|---|---|
+| “Usage: azdo-mcp discover <connection> [--apply]” | The name of the connection is missing. |
+| “Unknown connection “xyz”.” followed by “Connections: …” or “No connection configured.” | Name misspelled or connection not created. |
+| “PAT for azdo-example not readable – please replace it” | Enter the PAT again in the Manager ([Messages and troubleshooting](09-messages-and-troubleshooting.md)). |
+| Errors from Azure DevOps, e.g. “401 PAT expired or invalid.” | See [Messages and troubleshooting](09-messages-and-troubleshooting.md). |
+
+Running servers notice the `connections.json` changed with `--apply` by themselves and send the client the new tool list. If in doubt, choose “Restart servers” in the tray menu.
+
+### `--version`
+
+Prints name and version of the server (`azdo-mcp <version>`), exit code 0.
+
+## Command line AzdoMcp.Manager.exe
+
+| Call | Effect |
+|---|---|
+| `AzdoMcp.Manager.exe` | Starts the Manager and opens the window. If it is already running, a second start only brings the window to the front. |
+| `AzdoMcp.Manager.exe --minimized` | Starts the Manager as a tray icon only. This is how “Start at sign-in” and the restart after an update start it. |
+
+## Paths
+
+| Path | Content |
+|---|---|
+| `%LOCALAPPDATA%\AzdoMcp\` | Program folder of the installed version; deleted on uninstall |
+| `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` | MCP server; the path stays the same on updates |
+| `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp.Manager.exe` | AzDO MCP Manager |
+| `%LOCALAPPDATA%\AzdoMcpData\` | User data; kept on update and uninstall |
+| `%LOCALAPPDATA%\AzdoMcpData\logs\` | Log, one file per day; tray menu “Open log folder” |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AzdoMcpManager` | “Start at sign-in” (only when on) |
+| Start menu “AzDO MCP Manager” | Shortcut of the installed version |
+
+## Files in the data folder
+
+| File | Content | Change by hand? |
+|---|---|---|
+| `connections.json` | Connections and projects, no PATs | No, use the Manager |
+| `permissions.json` | Modes under “Tools & permissions” | No, use the Manager |
+| `secrets\<id>.bin` | PAT per connection, DPAPI-encrypted | No |
+| `logs\audit-YYYYMMDD.jsonl` | Log (metadata only), 30 days | No |
+| `reminders.json` | Last display of the PAT reminder per connection | No |
+| `update.json` | Update source (`source`, optional `checkOnStart`) | Yes, see [Update and uninstall](10-update-and-uninstall.md) |
+| `connections.v1.bak.json`, `connections.v2.bak.json` | Backups from a migration | Only to go back to an older version |
+
+Details: [Log and data](08-log-and-data.md).
+
+## Configuration files of the MCP clients
+
+The Manager adds the server under the name `azure-devops` and first makes a backup `<file>.azdo-mcp-backup-<YYYYMMDDhhmmss>`.
+
+| Client | File | Section |
+|---|---|---|
+| Claude Code | `%USERPROFILE%\.claude.json` (entry via `claude mcp add --scope user`) | `mcpServers` |
+| Claude Desktop | `%APPDATA%\Claude\claude_desktop_config.json` | `mcpServers` |
+| OpenCode | `%USERPROFILE%\.config\opencode\opencode.json` or `opencode.jsonc` | `mcp` |
+| VS Code / GitHub Copilot | `%APPDATA%\Code\User\mcp.json`, for a workspace `.vscode\mcp.json` | `servers` |
+
+No entry contains a PAT or a server URL – only the path to `azdo-mcp.exe` and `--stdio`.
+
+## Environment variables
+
+| Variable | Effect |
+|---|---|
+| `AZDOMCP_DATA` | Another data folder instead of `%LOCALAPPDATA%\AzdoMcpData\`, e.g. for tests or demos. Manager and server must see the same value. Do not set it for normal operation. |
+
+## Tool groups and modes
+
+| Tool group | Area |
+|---|---|
+| Read work items | Work Items, read |
+| Write work items | Work Items, write |
+| Git | Code, read |
+| Pipelines | Pipelines, read |
+| Test | Test, read |
+| Planning | Iterations, read |
+| System | – |
+
+Modes per group, tool, connection and project: “Allowed” (the AI runs it right away), “Ask” (approval window, denied after 2 min without an answer), “Blocked” (the tool is not offered). The single tools are in the chapter [Tools](07-tools.md), the rules in the chapter [Permissions and approvals](06-permissions-and-approvals.md).
