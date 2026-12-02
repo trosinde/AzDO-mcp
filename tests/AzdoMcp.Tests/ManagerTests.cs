@@ -935,7 +935,7 @@ public class TrayModelTests
         main.RefreshTray();
         Assert.Equal(StatusLevel.Error, main.OverallLevel);
         Assert.Equal("PAT expired", main.TrayConnections.Single(c => c.Name == "OPS").Hint);
-        Assert.Equal("Offene Freigaben (0)", main.PendingMenuText);
+        Assert.Equal("Open approvals (0)", main.PendingMenuText);
         Assert.Equal("User installation · no admin", main.FooterInstall);
     }
 
