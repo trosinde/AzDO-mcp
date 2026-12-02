@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -67,26 +66,38 @@ public static class Program
     {
         await using var fx = await Fixture.CreateAsync(Dispatcher.CurrentDispatcher);
         var vm = new MainViewModel(fx.Context);
-        var window = new MainWindow
+        // The views come from the real MainWindow, but are shown in a borderless host of a fixed size: the runner's screen is
+        // small, and Windows shrinks a normal window to the screen.
+        var window = new MainWindow { DataContext = vm, AllowClose = true };
+        var content = (FrameworkElement)window.Content;
+        window.Content = null;
+        var host = new Border
         {
+            Child = content,
+            Width = 1344,
+            Height = 820,
             DataContext = vm,
-            // Larger than the default 1120x740, so tables and names are not cut off in the pictures.
-            Width = 1360,
-            Height = 860,
-            Left = -20000,
-            Top = -20000,
-            ShowInTaskbar = false,
-            ShowActivated = false,
-            WindowStartupLocation = WindowStartupLocation.Manual,
+            Background = window.Background,
+            FontFamily = window.FontFamily,
+            Foreground = window.Foreground,
+            UseLayoutRounding = true,
         };
-        Application.Current.MainWindow = window;
+        TextOptions.SetTextFormattingMode(host, TextFormattingMode.Display);
+        foreach (var key in window.Resources.Keys)
+        {
+            host.Resources[key] = window.Resources[key];
+        }
 
-        // The runner's screen is small and Windows limits a window to the screen size; lift that limit.
-        window.SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(window).Handle)?.AddHook(NoMaxSize);
-        window.Show();
-        window.Width = 1360;
-        window.Height = 860;
-        window.UpdateLayout();
+        using var source = new HwndSource(new HwndSourceParameters("AzdoMcp screenshots", 1344, 820)
+        {
+            PositionX = -20000,
+            PositionY = -20000,
+            WindowStyle = unchecked((int)0x90000000), // WS_POPUP | WS_VISIBLE
+            ExtendedWindowStyle = 0x00000080, // WS_EX_TOOLWINDOW: not in the taskbar
+        })
+        {
+            RootVisual = host,
+        };
 
         async Task Page(string key, string? arg, Func<Task>? prepare, params string[] files)
         {
@@ -97,8 +108,8 @@ public static class Program
             }
 
             await SettleAsync();
-            HidePaths(window, fx.Profile);
-            var png = Render((FrameworkElement)window.Content, null);
+            HidePaths(host, fx.Profile);
+            var png = Render(host, null);
             foreach (var file in files)
             {
                 Save(png, file);
@@ -148,7 +159,7 @@ public static class Program
         var approval = new ApprovalWindow(request) { ShowActivated = false, ShowInTaskbar = false, Left = -20000, Top = -20000 };
         approval.Show();
         await SettleAsync();
-        var page = (FrameworkElement)window.Content;
+        var page = (FrameworkElement)host;
         var toast = (FrameworkElement)approval.Content;
         Save(Render(page, (toast, new Point(page.ActualWidth - toast.ActualWidth - 24, page.ActualHeight - toast.ActualHeight - 24))),
             Path.Combine(assets, "feature-permissions.png"));
@@ -201,40 +212,6 @@ public static class Program
         {
             element.UpdateLayout();
         }
-    }
-
-    private const int WmGetMinMaxInfo = 0x0024;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct PointInt
-    {
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MinMaxInfo
-    {
-        public PointInt Reserved;
-        public PointInt MaxSize;
-        public PointInt MaxPosition;
-        public PointInt MinTrackSize;
-        public PointInt MaxTrackSize;
-    }
-
-    /// <summary>Answers WM_GETMINMAXINFO so the window may be larger than the screen.</summary>
-    private static IntPtr NoMaxSize(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
-    {
-        if (msg == WmGetMinMaxInfo)
-        {
-            var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
-            info.MaxSize = new PointInt { X = 8000, Y = 8000 };
-            info.MaxTrackSize = new PointInt { X = 8000, Y = 8000 };
-            Marshal.StructureToPtr(info, lParam, false);
-            handled = true;
-        }
-
-        return IntPtr.Zero;
     }
 
     /// <summary>Lets bindings, async commands and layout finish.</summary>
