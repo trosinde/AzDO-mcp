@@ -1,12 +1,12 @@
 # audit-log Specification
 
 ## Purpose
-Records every tool call so the user can see what an AI client did with their Azure DevOps access ("Protokoll" page).
+Records every tool call so the user can see what an AI client did with their Azure DevOps access ("Log" page).
 
 ## Requirements
 
 ### Requirement: Call records
-Every tool call SHALL produce one record with time, client name (from MCP `clientInfo`), tool, connection short name, duration and result (OK, error code with short text, "abgelehnt", "wartet auf Freigabe"). Records SHALL be appended to a per-day file under `%LOCALAPPDATA%\AzdoMcpData\logs\`.
+Every tool call SHALL produce one record with time, client name (from MCP `clientInfo`), tool, connection short name, duration and result (OK, error code with short text, "denied", "waiting for approval"). Records SHALL be appended to a per-day file under `%LOCALAPPDATA%\AzdoMcpData\logs\`.
 
 #### Scenario: Successful call logged
 - **WHEN** Claude Code calls `get_work_item` on SHOP and it succeeds in 0.2 s

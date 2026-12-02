@@ -1,50 +1,53 @@
-# UI-Entwurf → WPF-Views
+# UI proposal → WPF views
 
-Quelle: Design-Canvas „AzDO MCP Manager – UI-Proposal“ (Artboards als `*.dc.html`). Hostname,
-Collection- und Personennamen sind durch Platzhalter ersetzt. Die deutschen Texte der Artboards
-sind verbindlich; Zahlen in `[ ]` sind Platzhalter und nicht im Code.
+Source: design canvas “AzDO MCP Manager – UI proposal” (artboards as `*.dc.html`). Host, collection and person names
+are replaced by placeholders. The artboards are the original design and keep their **German** texts; they are
+historical. Since the switch to English (OpenSpec change `switch-to-english`) the English texts of the application are
+authoritative, and the pictures in the manual and README are real screenshots (`tools/Screenshots`), not renderings of
+these artboards.
 
-| Artboard | Inhalt | WPF-View | ViewModel (Manager.Core) |
+| Artboard | Content | WPF view | View model (Manager.Core) |
 |---|---|---|---|
-| `Main.dc.html` | 1 · Übersicht (Projekte je Verbindung) | `src/AzdoMcp.Manager/Views/OverviewView.xaml` | `OverviewViewModel` |
-| `Verbindung.dc.html` | 2 · Verbindung & PAT (PAT-Scope, Projekte erkennen) | `Views/ConnectionsView.xaml` | `ConnectionsViewModel` |
-| `Clients.dc.html` | 3 · MCP-Clients einbinden | `Views/ClientsView.xaml` | `ClientsViewModel` |
-| `Tools.dc.html` | 4 · Tools & Rechte (Gruppe → Tool → Verbindung → Projekt) | `Views/PermissionsView.xaml` | `PermissionsViewModel` |
-| `Protokoll.dc.html` | 5 · Protokoll | `Views/LogView.xaml` | `LogViewModel` |
-| `Tray.dc.html` (Menü) | 6 · Tray-Menü | `Tray/TrayMenuWindow.xaml`, `Tray/TrayIcon.cs` | `MainViewModel` (Tray-Eigenschaften) |
-| `Tray.dc.html` (Toast) | 6 · Freigabe-Toast | `Tray/ApprovalWindow.xaml` | `ApprovalRequest` (Core/Ipc) |
-| `Erkennung.dc.html` | 7 · Projekt-Erkennung | `Views/ProjectDiscoveryView.xaml` (Schritt „Projekte“ des Wizards) | `SetupWizardViewModel` |
-| `NeuEinlesen.dc.html` | 8 · Neu einlesen | `Views/ProjectRescanView.xaml` | `ProjectRescanViewModel` |
+| `Main.dc.html` | 1 · Overview (projects per connection) | `src/AzdoMcp.Manager/Views/OverviewView.xaml` | `OverviewViewModel` |
+| `Verbindung.dc.html` | 2 · Connection & PAT (PAT scope, discover projects) | `Views/ConnectionsView.xaml` | `ConnectionsViewModel` |
+| `Clients.dc.html` | 3 · Connect MCP clients | `Views/ClientsView.xaml` | `ClientsViewModel` |
+| `Tools.dc.html` | 4 · Tools & permissions (group → tool → connection → project) | `Views/PermissionsView.xaml` | `PermissionsViewModel` |
+| `Protokoll.dc.html` | 5 · Log | `Views/LogView.xaml` | `LogViewModel` |
+| `Tray.dc.html` (menu) | 6 · Tray menu | `Tray/TrayMenuWindow.xaml`, `Tray/TrayIcon.cs` | `MainViewModel` (tray properties) |
+| `Tray.dc.html` (toast) | 6 · Approval toast | `Tray/ApprovalWindow.xaml` | `ApprovalRequest` (Core/Ipc) |
+| `Erkennung.dc.html` | 7 · Project discovery | `Views/ProjectDiscoveryView.xaml` (step “Projects” of the wizard) | `SetupWizardViewModel` |
+| `NeuEinlesen.dc.html` | 8 · Rescan | `Views/ProjectRescanView.xaml` | `ProjectRescanViewModel` |
 
-Rahmen (Titelleiste, Navigation, Footer „Benutzer-Installation · ohne Admin“, „v… · Updates: …“):
-`MainWindow.xaml`. Farben, Pills und Ampel: `Themes/Theme.xaml`.
+Frame (title bar, navigation, footer “User installation · no admin”, “v… · Updates: …”): `MainWindow.xaml`. Colours,
+pills and traffic lights: `Themes/Theme.xaml`.
 
-## Einrichtungs-Wizard (ohne eigenes Artboard)
+## Setup wizard (no artboard of its own)
 
-Auf Wunsch des Owners läuft die Erkennung als Wizard, der jedes ausgewählte Projekt einzeln durchgeht:
-**Verbindung** (nur bei neuer Verbindung: URL, PAT, Test mit PAT-Scope wie Artboard 2) → **Projekte**
-(Artboard 7) → **Projekt k von n** (Kurzname mit Vorschlag und Vorschau, Standardprojekt, Schreibschalter, Modus je Tool-Gruppe, effektives
-Recht rechts; Stil wie Artboards 2 und 4) → **Zusammenfassung** → „Übernehmen (N Projekte)“.
-„Neu einlesen“ (Artboard 8) übergibt angehakte neue Projekte an die Projekt-Schritte des Wizards.
+At the owner's request, discovery runs as a wizard that goes through each selected project:
+**Connection** (only for a new connection: URL, PAT, test with PAT scope as in artboard 2) → **Projects**
+(artboard 7) → **Project k of n** (short name with suggestion and preview, default project, write switch, mode per
+tool group, effective permission on the right; style as artboards 2 and 4) → **Summary** → “Apply (N projects)”.
+“Rescan” (artboard 8) passes checked new projects to the project steps of the wizard.
 
-## Bewusste Abweichungen vom Entwurf
+## Deliberate deviations from the design
 
-- **Titelleiste**: Standard-Fensterrahmen von Windows 11 statt nachgebauter Leiste (gleiches Aussehen, Snap-Layouts bleiben).
-- **Verbindungen & PATs**: Server-Typ umbrechend, PAT-Buttons unter dem Feld, „Standardprojekt“ als Auswahlliste über alle
-  Projekte statt Checkbox „Standard-Verbindung“ (der Standard gilt pro Projekt) – bei 1120 px sonst zu eng.
-- **Projekt-Erkennung**: Vorausgewählt werden alle neuen Projekte mit mindestens einem lesbaren Bereich (auch nur Code);
-  das Artboard zeigt ein solches Projekt nicht angehakt.
-- **MCP-Clients**: Jede Karte hat zusätzlich den Abschnitt „Prompt zum Einrichten“ mit „Prompt kopieren“ und eine
-  Testfrage; Status „prüfen“ (gelb), wenn OpenCode einen `servers`-Block unter `mcp` enthält (ohne Artboard).
-- **Kurznamen**: „Alias“ heißt in der Oberfläche „Kurzname“; unter „Verbindungen & PATs“ steht unter dem Projekte-Kasten
-  je Projekt ein Feld zum Umbenennen (ohne Artboard).
-- **Rechte-Anzeige**: Statt einer Ampel pro Bereich (Schreiben / nur Lesen / kein Zugriff) zeigen alle Seiten je Bereich
-  „Lesen | Schreiben“ mit ja (grün), nein (rot), n/a bzw. ? (grau, mit Tooltip). Gelb gibt es für Rechte nicht mehr;
-  der Status nennt bei „nur Lesen“ den Grund.
-- **Tools & Rechte**: Unter jeder Gruppe zusätzlich „Verbindung · alle Tools“ – dort setzt der Wizard Projekt-Modi pro Gruppe;
-  „↺“ entfernt eine Ausnahme wieder.
-- **Protokoll**: Checkbox „Für diese Sitzung nicht mehr fragen“ entfällt – Freigaben merken ist in v2.0 ausgeschlossen.
-- **Übersicht**: Die Clients stehen unter der Verbindungstabelle statt rechts daneben – das Lesen/Schreiben-Raster
-  braucht die Breite. Anzahl aktiver Clients als Tooltip der Status-Pill; „Neu einlesen“ statt „N neue · einlesen“
-  (die Anzahl neuer Projekte ist erst nach einer Abfrage bekannt).
-- **Freigabe**: eigenes Fenster unten rechts statt Windows-Toast (Toasts mit Buttons brauchen eine COM-Registrierung).
+- **Title bar**: standard Windows 11 window frame instead of a rebuilt bar (same look, snap layouts stay).
+- **Connections & PATs**: server type wraps, PAT buttons below the field, “Default project” as a list across all
+  projects instead of a check box “default connection” (the default applies per project) – too narrow at 1120 px otherwise.
+- **Project discovery**: all new projects with at least one readable area are preselected (even code only);
+  the artboard shows such a project unchecked.
+- **MCP clients**: each card also has the section “Setup prompt” with “Copy prompt” and a test question; status
+  “check” (yellow) when OpenCode contains a `servers` block under `mcp` (no artboard).
+- **Short names**: “alias” is called “short name” in the UI; under “Connections & PATs” there is a field per project
+  below the projects box to rename it (no artboard).
+- **Permission display**: instead of one traffic light per area (write / read only / no access), all pages show
+  “read | write” per area with yes (green), no (red), n/a or ? (grey, with tooltip). There is no yellow for permissions;
+  for “read only” the status names the reason.
+- **Tools & permissions**: below each group also “connection · all tools” – the wizard sets project modes per group
+  there; “↺” removes an override again.
+- **Log**: the check box “do not ask again for this session” is dropped – remembering approvals is out of scope.
+- **Overview**: the clients are below the connection table instead of next to it – the read/write grid needs the
+  width. Number of active clients as tooltip of the status pill; “Rescan” instead of “N new · rescan” (the number of
+  new projects is only known after a query).
+- **Approval**: a window of its own at the bottom right instead of a Windows toast (toasts with buttons need a COM
+  registration).

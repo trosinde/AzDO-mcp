@@ -25,7 +25,7 @@ See `proposal.md` and `docs/konzept/release-und-handbuch.md` (work packages A–
 **Non-Goals:**
 - MSI, machine-wide install, admin rights.
 - Collecting all XAML messages in a catalog (chapter 09 is written by hand; the test does not cover it).
-- Changing GitHub settings (already set), a "Handbuch" menu entry.
+- Changing GitHub settings (already set), a "Manual" menu entry.
 - Changing `src/` code.
 
 ## Decisions
@@ -62,13 +62,13 @@ deletes it after `vpk pack`; the release filter would not match it anyway.
 Steps: checkout tag, `setup-dotnet` with `global-json-file`, *Check version*, *Prepare signing certificate*,
 *Trust self-signed test certificate (runner only)*, *Build, test, sign and package*, *Remove signing certificate*
 (`if: always()`), *Create GitHub release*. Filter:
-`\.(nupkg|json)$|^AzdoMcp-win-Setup\.exe$|^AzdoMcp-.+-portable\.zip$|^AzdoMcp-Handbuch-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$`.
+`\.(nupkg|json)$|^AzdoMcp-win-Setup\.exe$|^AzdoMcp-.+-portable\.zip$|^AzdoMcp-Manual-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$`.
 Mandatory: setup, portable zip, manual, checksums, full nupkg, `RELEASES`, `releases.win.json`,
 `assets.win.json`. `concurrency.group` uses the tag so a manual re-run and the tag push do not race.
 
 ### D7 Manual builder copied from app-launcher
 `build/ManualBuilder` (net10.0 console, namespace `AzdoMcp.ManualBuilder`, Markdig) and
-`build/Build-Manual.ps1` (name `AzdoMcp-Handbuch`, version from `Directory.Build.props` unless `-Version`,
+`build/Build-Manual.ps1` (name `AzdoMcp-Manual`, version from `Directory.Build.props` unless `-Version`,
 PDF via headless Edge, `-SkipPdf` for CI/Linux). ManualBuilder is **not** added to `AzdoMcp.sln`, so
 `dotnet build AzdoMcp.sln` and the shipped executables are unaffected. Markdig is pinned once in
 `Directory.Packages.props` (1.6.0); the CLAUDE.md package rule covers Core, Server and Manager.Core only.
@@ -83,7 +83,7 @@ Alternative: separate `AzdoMcp.Documentation.Tests` like app-launcher – reject
 second test command.
 
 ### D9 Manual in the package
-`Build-Release.ps1` copies the PDF as `AzdoMcp-Handbuch.pdf` into the pack folder before zipping and packing,
+`Build-Release.ps1` copies the PDF as `AzdoMcp-Manual.pdf` into the pack folder before zipping and packing,
 so setup and portable zip both carry it. Without Edge (non-Windows) the release build fails; `-SkipPdf` is only
 for `Build-Manual.ps1` in CI.
 

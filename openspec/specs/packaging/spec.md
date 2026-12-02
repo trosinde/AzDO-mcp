@@ -41,11 +41,11 @@ Connections, secrets, permissions and logs SHALL live outside the program folder
 - **THEN** existing connections are still present
 
 ### Requirement: Updates
-The installed Manager SHALL check for updates at start and on request, show the status in the footer ("Updates: aktuell", "Update verfügbar", "Updates: nicht konfiguriert"), and apply an update only after the user confirms. Running server instances SHALL be asked to exit gracefully before the swap.
+The installed Manager SHALL check for updates at start and on request, show the status in the footer ("Updates: up to date", "Update available", "Updates: not configured"), and apply an update only after the user confirms. Running server instances SHALL be asked to exit gracefully before the swap.
 
 #### Scenario: Update available
 - **WHEN** a newer release is found
-- **THEN** the footer shows "Update verfügbar" and clicking it offers "Jetzt aktualisieren"
+- **THEN** the footer shows "Update available" and clicking it offers "Update now"
 
 ### Requirement: Build script
 `build\build.ps1 -Version <x.y.z>` SHALL restore, build, run the tests, publish both executables and produce `artifacts\releases\AzdoMcp-win-Setup.exe` and `artifacts\AzdoMcp-<x.y.z>-portable.zip`, failing with a non-zero exit code if any step fails.
