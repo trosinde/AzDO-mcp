@@ -18,4 +18,4 @@
 
 - [x] 3.1 Add `tools/Screenshots` (fixture with placeholder data, render pages, tray menu and approval window); verify the workflow run renders all pictures
 - [x] 3.2 Add workflow `screenshots.yml` (pull request on Manager paths, manual), artifact `screenshots`; verify the run is green and the artifact holds 13 PNG files
-- [ ] 3.3 Commit the rendered pictures under their new names, remove the old artboard renderings and `tools/render-images.mjs`; verify the manual HTML shows every picture (no placeholder) — check by looking at each picture
+- [x] 3.3 Commit the rendered pictures under their new names, remove the old artboard renderings and `tools/render-images.mjs`; verify the manual HTML shows every picture (no placeholder) — check by looking at each picture
