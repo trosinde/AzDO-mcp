@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -78,11 +79,11 @@ public static class Program
             Height = 820,
             DataContext = vm,
             Background = window.Background,
-            FontFamily = window.FontFamily,
-            Foreground = window.Foreground,
             UseLayoutRounding = true,
         };
         TextOptions.SetTextFormattingMode(host, TextFormattingMode.Display);
+        TextElement.SetFontFamily(host, window.FontFamily);
+        TextElement.SetForeground(host, window.Foreground);
         foreach (var key in window.Resources.Keys)
         {
             host.Resources[key] = window.Resources[key];
