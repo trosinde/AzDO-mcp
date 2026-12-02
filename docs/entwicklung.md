@@ -72,7 +72,8 @@ Bilder des Handbuchs und der README entstehen aus den UI-Entwürfen, siehe
 | `-SkipTests` | – | Tests überspringen (nur lokal) |
 
 Ablauf: Restore, Build, Tests, Publish beider EXE (self-contained win-x64) nach `artifacts/pack`, Handbuch-PDF
-dazu, mit Zertifikat beide EXE signieren, Portable-ZIP, `vpk pack`, Signaturprüfung, `SHA256SUMS.txt`. Das
+dazu, mit Zertifikat beide EXE signieren, Portable-ZIP, `vpk pack`, Signaturprüfung mit
+`build/Test-ReleaseSignatures.ps1`, `SHA256SUMS.txt`. Das
 Skript bricht mit einem Exit-Code ungleich 0 ab, sobald ein Schritt – auch ein Test – fehlschlägt. Ohne
 Zertifikat warnt es «release is NOT signed».
 
@@ -90,6 +91,7 @@ Ergebnis in `artifacts/release`:
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | Push auf `main`, Pull Request, manuell | `Build and test (Windows)`: Restore, Build, Tests, Handbuch als HTML; Artefakte `test-results-Windows` und `manual-html`. `OpenSpec validate`: `openspec validate --all --strict`. Beide Jobs sind Pflicht-Checks für `main`. |
 | [Release](../.github/workflows/release.yml) | Tag `v*.*.*`, manuell mit bestehendem Tag | Tag prüfen, Zertifikat aus den Secrets `SIGNING_PFX_BASE64` und `SIGNING_PFX_PASSWORD`, `Build-Release.ps1`, Zertifikat entfernen, GitHub Release «AzDO MCP Manager v…» mit den Pflicht-Assets. Reguläre Releases ohne Zertifikat schlagen fehl; Prereleases (Tag mit `-`, z. B. `v2.5.0-rc.2`) dürfen unsigniert sein. |
+| [Signing test](../.github/workflows/signing-test.yml) | Pull Request mit Änderungen an `build/Build-Release.ps1`, `build/Test-ReleaseSignatures.ps1`, `release.yml`, `signing-test.yml` oder `dotnet-tools.json`; manuell | Erzeugt auf dem Runner ein selbstsigniertes Test-Zertifikat (nur dort vertraut), baut signiert mit `Build-Release.ps1` und prüft, dass eine nachträglich veränderte, eine unsignierte und eine fremd signierte EXE die Signaturprüfung mit Dateinamen scheitern lassen. Veröffentlicht nichts, braucht kein Secret. |
 
 ## Projektstruktur
 
@@ -103,6 +105,7 @@ tests/
   AzdoMcp.Tests/          xUnit v3 als EXE, Fakes für HTTP und DPAPI, Vollständigkeit des Handbuchs
 build/
   Build-Release.ps1       Release: Build, Tests, Signierung, Pakete, Prüfsummen
+  Test-ReleaseSignatures.ps1  Signaturprüfung von Setup, Full-Paket und Portable-ZIP
   Build-Manual.ps1        Handbuch als HTML und PDF
   ManualBuilder/          Markdown -> HTML (nicht in AzdoMcp.sln, nicht ausgeliefert)
 tools/                    Entwicklerwerkzeuge (Node): render-images.mjs rendert die Bilder
