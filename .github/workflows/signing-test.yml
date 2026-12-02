@@ -58,7 +58,7 @@ jobs:
       - name: Signed build (must pass)
         shell: pwsh
         run: |
-          ./build/Build-Release.ps1 -Version 0.0.0-signingtest -CertificateThumbprint $env:RELEASE_THUMBPRINT `
+          ./build/Build-Release.ps1 -Version 0.0.1-signingtest -CertificateThumbprint $env:RELEASE_THUMBPRINT `
             -OutputDir artifacts/release
 
       - name: Tampered executables (must fail and name the file)
