@@ -11,21 +11,21 @@
     <DockPanel Margin="28,18,28,16">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
-                <Button Style="{StaticResource Btn}" Content="Abbrechen" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                <Button Style="{StaticResource BtnPrimary}" Content="Änderungen übernehmen" Command="{Binding ApplyCommand}" />
+                <Button Style="{StaticResource Btn}" Content="Cancel" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource BtnPrimary}" Content="Apply changes" Command="{Binding ApplyCommand}" />
             </StackPanel>
             <StackPanel>
-                <Button Style="{StaticResource Link}" Content="← Verbindungen" Command="{Binding CancelCommand}" HorizontalAlignment="Left" FontSize="12.5" />
+                <Button Style="{StaticResource Link}" Content="← Connections" Command="{Binding CancelCommand}" HorizontalAlignment="Left" FontSize="12.5" />
                 <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" FontSize="26" Margin="0,4,0,0" />
                 <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
-                <TextBlock Text="Bitte warten – Azure DevOps wird abgefragt …" Style="{StaticResource Muted}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="Please wait – querying Azure DevOps …" Style="{StaticResource Muted}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource ErrFg}" FontSize="13" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource NullToVis}}" />
             </StackPanel>
         </DockPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <TextBlock Text="{Binding ApplyNoteText}" FontSize="12.5" TextWrapping="Wrap" Foreground="#333333" />
-            <TextBlock Text="¹ Je Bereich Lesen | Schreiben: Grün = ja · Rot = nein · Grau = n/a (nicht prüfbar ohne echtes Schreiben) oder ? (noch nicht geprüft). ² Effektives Recht = PAT-Scope kombiniert mit deinen Projektrechten in Azure DevOps; nur „nein“ sperrt, Einstellungen unter «Tools &amp; Rechte» können es weiter einschränken. Durchgestrichen = Projekt nicht mehr sichtbar, Einstellungen bleiben erhalten."
+            <TextBlock Text="¹ Per area read | write: green = yes · red = no · grey = n/a (not testable without a real write) or ? (not checked yet). ² Effective permission = PAT scope combined with your project permissions in Azure DevOps; only “no” blocks, settings under “Tools &amp; permissions” can restrict it further. Struck through = project no longer visible, settings are kept."
                        FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0" />
         </StackPanel>
 
@@ -34,7 +34,7 @@
                 <!-- + Neu sichtbar -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="+ " Foreground="{StaticResource OkFg}" /><Run Text="{Binding NewRows.Count, Mode=OneWay}" /><Run Text=" Neu sichtbar – Häkchen = einrichten" /></TextBlock>
+                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="+ " Foreground="{StaticResource OkFg}" /><Run Text="{Binding NewRows.Count, Mode=OneWay}" /><Run Text=" Newly visible – check = set up" /></TextBlock>
                         <DockPanel Margin="0,0,0,2">
                             <DockPanel.Style>
                                 <Style TargetType="DockPanel">
@@ -64,12 +64,12 @@
                 <!-- − Nicht mehr sichtbar -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="− " Foreground="{StaticResource ErrFg}" /><Run Text="{Binding MissingRows.Count, Mode=OneWay}" /><Run Text=" Nicht mehr sichtbar – bleibt eingerichtet, wird nicht gelöscht" /></TextBlock>
+                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="− " Foreground="{StaticResource ErrFg}" /><Run Text="{Binding MissingRows.Count, Mode=OneWay}" /><Run Text=" No longer visible – stays set up, is not deleted" /></TextBlock>
                         <ItemsControl ItemsSource="{Binding MissingRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,4">
-                                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Entfernen …" Foreground="{StaticResource ErrFg}" Height="28"
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Remove …" Foreground="{StaticResource ErrFg}" Height="28"
                                                 Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                         <StackPanel>
                                             <TextBlock Text="{Binding Alias}" FontSize="13.5" FontWeight="SemiBold" TextDecorations="Strikethrough" Foreground="{StaticResource ErrFg}" />
@@ -85,7 +85,7 @@
                 <!-- ≠ Rechte geändert -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="≠ " Foreground="{StaticResource WarnFg}" /><Run Text="{Binding ChangedRows.Count, Mode=OneWay}" /><Run Text=" Rechte geändert (alt → neu)" /><Run Text=" – nur Wechsel von oder zu „nein“" FontWeight="Normal" Foreground="{StaticResource TextMuted}" /></TextBlock>
+                        <TextBlock Style="{StaticResource GroupHead}"><Run Text="≠ " Foreground="{StaticResource WarnFg}" /><Run Text="{Binding ChangedRows.Count, Mode=OneWay}" /><Run Text=" Permissions changed (old → new)" /><Run Text=" – only changes from or to “no”" FontWeight="Normal" Foreground="{StaticResource TextMuted}" /></TextBlock>
                         <ItemsControl ItemsSource="{Binding ChangedRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

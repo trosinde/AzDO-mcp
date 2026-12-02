@@ -32,7 +32,7 @@ internal static class McpSetup
                 }),
                 CallToolHandler = async (request, ct) =>
                 {
-                    var p = request.Params ?? throw new ArgumentException("Parameter fehlen.");
+                    var p = request.Params ?? throw new ArgumentException("Parameters missing.");
                     var client = ClientNames.Display(request.Server.ClientInfo?.Name);
                     var args = p.Arguments?.ToDictionary(kv => kv.Key, kv => kv.Value);
                     var result = await executor.ExecuteAsync(p.Name, args, client, ct).ConfigureAwait(false);

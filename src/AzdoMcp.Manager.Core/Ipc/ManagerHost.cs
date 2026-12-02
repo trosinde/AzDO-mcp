@@ -219,7 +219,7 @@ public sealed class ManagerHost : IAsyncDisposable
         {
             case MessageTypes.Register:
                 session.Registered = true;
-                session.ClientName = msg.ClientName ?? "unbekannt";
+                session.ClientName = msg.ClientName ?? "unknown";
                 session.ProcessId = msg.ProcessId ?? 0;
                 session.StartedAt = msg.StartedAt ?? session.ConnectedAt;
                 session.LastCall = msg.LastCall ?? session.LastCall;
@@ -294,7 +294,7 @@ public sealed class ManagerHost : IAsyncDisposable
 
         public bool Registered { get; set; }
 
-        public string ClientName { get; set; } = "unbekannt";
+        public string ClientName { get; set; } = "unknown";
 
         public int ProcessId { get; set; }
 

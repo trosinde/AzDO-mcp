@@ -28,7 +28,7 @@ public static class JsoncEditor
         }
         catch (JsonException ex)
         {
-            throw new ClientConfigException($"Datei ist kein gültiges JSON (Zeile {ex.LineNumber + 1}): {ex.Message}", ex);
+            throw new ClientConfigException($"File is not valid JSON (line {ex.LineNumber + 1}): {ex.Message}", ex);
         }
     }
 
@@ -37,7 +37,7 @@ public static class JsoncEditor
     {
         if (Parse(text) is not JsonObject)
         {
-            throw new ClientConfigException("Die Datei enthält kein JSON-Objekt.");
+            throw new ClientConfigException("The file contains no JSON object.");
         }
 
         if (string.IsNullOrWhiteSpace(text))
@@ -161,7 +161,7 @@ public static class JsoncEditor
             i = SkipTrivia(i);
             if (i >= text.Length || text[i] != '{')
             {
-                throw new ClientConfigException("Die Datei enthält kein JSON-Objekt.");
+                throw new ClientConfigException("The file contains no JSON object.");
             }
 
             return i;
@@ -176,7 +176,7 @@ public static class JsoncEditor
                 i = SkipTrivia(i);
                 if (i >= text.Length)
                 {
-                    throw new ClientConfigException("Unerwartetes Dateiende.");
+                    throw new ClientConfigException("Unexpected end of file.");
                 }
 
                 if (text[i] == '}')
@@ -197,7 +197,7 @@ public static class JsoncEditor
                 i = SkipTrivia(nameEnd);
                 if (text[i] != ':')
                 {
-                    throw new ClientConfigException("„:“ erwartet.");
+                    throw new ClientConfigException("“:” expected.");
                 }
 
                 var valueStart = SkipTrivia(i + 1);
@@ -249,7 +249,7 @@ public static class JsoncEditor
                     i++;
                 }
 
-                throw new ClientConfigException("Klammer nicht geschlossen.");
+                throw new ClientConfigException("Bracket not closed.");
             }
 
             while (i < text.Length && text[i] is not (',' or '}' or ']') && !char.IsWhiteSpace(text[i]) && !(text[i] == '/' && i + 1 < text.Length && text[i + 1] is '/' or '*'))
@@ -264,7 +264,7 @@ public static class JsoncEditor
         {
             if (text[i] != '"')
             {
-                throw new ClientConfigException("Name in Anführungszeichen erwartet.");
+                throw new ClientConfigException("Quoted name expected.");
             }
 
             i++;
@@ -284,7 +284,7 @@ public static class JsoncEditor
                 i++;
             }
 
-            throw new ClientConfigException("Zeichenkette nicht geschlossen.");
+            throw new ClientConfigException("String not closed.");
         }
 
         private int SkipTrivia(int i)

@@ -27,9 +27,9 @@ public sealed record ClientRow(ClientKind Kind, string Name, string Detail, Pill
 /// <summary>Page "Übersicht".</summary>
 public sealed class OverviewViewModel : ObservableObject
 {
-    public const string Footnote1 = "Je Bereich Lesen | Schreiben: Grün = ja · Rot = nein · Grau = n/a (nicht prüfbar ohne echtes Schreiben) oder ? (noch nicht geprüft). WI = Work Items, Iter = Iterationen.";
+    public const string Footnote1 = "Per area read | write: green = yes · red = no · grey = n/a (not testable without a real write) or ? (not checked yet). WI = work items, Iter = iterations.";
 
-    public const string Footnote2 = "Effektives Recht = PAT-Scope (beim Erstellen des PAT freigegebene Bereiche, gilt für die ganze Collection) kombiniert mit deinen Projektrechten in Azure DevOps; ein „nein“ auf einer Seite sperrt.";
+    public const string Footnote2 = "Effective permission = PAT scope (areas granted when the PAT was created, valid for the whole collection) combined with your project permissions in Azure DevOps; a “no” on either side blocks.";
 
     private readonly ManagerContext _ctx;
     private string _serverStatus = "";
@@ -47,7 +47,7 @@ public sealed class OverviewViewModel : ObservableObject
     private int _legacyCount;
     private bool _legacyDismissed;
     private LegacyConfig? _legacy;
-    private string _pauseButtonText = "Stoppen";
+    private string _pauseButtonText = "Stop";
     private int _connectionCount;
     private int _projectCount;
 
@@ -101,7 +101,7 @@ public sealed class OverviewViewModel : ObservableObject
 
     public int ProjectCount { get => _projectCount; private set => Set(ref _projectCount, value); }
 
-    public string ProjectCountText => ProjectCount == 1 ? "· 1 Projekt" : $"· {ProjectCount} Projekte";
+    public string ProjectCountText => ProjectCount == 1 ? "· 1 project" : $"· {ProjectCount} projects";
 
     public string ConnectionsHint { get => _connectionsHint; private set => Set(ref _connectionsHint, value); }
 
@@ -111,7 +111,7 @@ public sealed class OverviewViewModel : ObservableObject
 
     public int WritesToday { get => _writesToday; private set => Set(ref _writesToday, value); }
 
-    public string WritesTodayText => $"davon {WritesToday} schreibend";
+    public string WritesTodayText => $"{WritesToday} of them writing";
 
     public int Errors24h { get => _errors24h; private set => Set(ref _errors24h, value); }
 
@@ -125,18 +125,18 @@ public sealed class OverviewViewModel : ObservableObject
 
     public bool ShowLegacyBanner => LegacyCount > 0 && !_legacyDismissed;
 
-    public string LegacyText => LegacyCount == 1 ? "1 PAT im Klartext gefunden" : $"{LegacyCount} PATs im Klartext gefunden";
+    public string LegacyText => LegacyCount == 1 ? "1 PAT found in plain text" : $"{LegacyCount} PATs found in plain text";
 
     public void Refresh()
     {
         var now = _ctx.Time.GetUtcNow();
         var instances = _ctx.Host.Instances;
 
-        ServerStatus = _ctx.Host.IsPaused ? "MCP-Server pausiert" : "MCP-Server läuft";
+        ServerStatus = _ctx.Host.IsPaused ? "MCP server paused" : "MCP server running";
         ServerPill = new Pill(ServerStatus, _ctx.Host.IsPaused ? StatusLevel.Warning : StatusLevel.Ok);
-        ServerDetail = "stdio · Freigaben über Named Pipe (nur dieser Benutzer)";
-        ServerToolTip = instances.Count switch { 0 => "kein Client verbunden", 1 => "1 Client aktiv", _ => $"{instances.Count} Clients aktiv" };
-        PauseButtonText = _ctx.Host.IsPaused ? "Fortsetzen" : "Stoppen";
+        ServerDetail = "stdio · approvals via named pipe (this user only)";
+        ServerToolTip = instances.Count switch { 0 => "no client connected", 1 => "1 client active", _ => $"{instances.Count} clients active" };
+        PauseButtonText = _ctx.Host.IsPaused ? "Resume" : "Stop";
 
         var connections = _ctx.SafeConnections();
         PermissionSettings settings;
@@ -153,10 +153,10 @@ public sealed class OverviewViewModel : ObservableObject
         foreach (var c in connections)
         {
             var s = _ctx.StatusOf(c);
-            var expiry = c.PatExpires is null ? new Pill("unbekannt", null) : new Pill(s.ExpiryText, ExpiryLevel(c));
-            var statusText = s.Level switch { StatusLevel.Ok => "OK", StatusLevel.Warning => "erneuern", _ => s.StatusText };
+            var expiry = c.PatExpires is null ? new Pill("unknown", null) : new Pill(s.ExpiryText, ExpiryLevel(c));
+            var statusText = s.Level switch { StatusLevel.Ok => "OK", StatusLevel.Warning => "renew", _ => s.StatusText };
             Rows.Add(new OverviewRow(false, c.Id, c.Name, "/ " + CollectionName(c), false, expiry, new Pill(statusText, s.Level), [],
-                c.Projects.Count == 0 ? "keine Projekte" : null));
+                c.Projects.Count == 0 ? "no projects" : null));
             foreach (var p in c.Projects)
             {
                 var target = new ProjectRef(c, p);
@@ -173,10 +173,10 @@ public sealed class OverviewViewModel : ObservableObject
         var soon = connections.Count(c => c.PatExpires is not null && ExpiryLevel(c) == StatusLevel.Warning);
         (ConnectionsHint, ConnectionsHintLevel) = (broken, soon) switch
         {
-            ( > 0, _) => (broken == 1 ? "1 Verbindung gestört" : $"{broken} Verbindungen gestört", StatusLevel.Error),
-            (_, > 0) => (soon == 1 ? "1 PAT läuft bald ab" : $"{soon} PATs laufen bald ab", StatusLevel.Warning),
-            _ when connections.Count == 0 => ("noch keine Verbindung", (StatusLevel?)null),
-            _ => ("alle PATs gültig", StatusLevel.Ok),
+            ( > 0, _) => (broken == 1 ? "1 connection broken" : $"{broken} connections broken", StatusLevel.Error),
+            (_, > 0) => (soon == 1 ? "1 PAT expires soon" : $"{soon} PATs expire soon", StatusLevel.Warning),
+            _ when connections.Count == 0 => ("no connection yet", (StatusLevel?)null),
+            _ => ("all PATs valid", StatusLevel.Ok),
         };
 
         var records = LogViewModel.Collapse(_ctx.Audit.Read(now.AddHours(-24), now));
@@ -188,11 +188,11 @@ public sealed class OverviewViewModel : ObservableObject
         var errors = records.Where(r => r.Outcome == AuditOutcome.Error).ToList();
         Errors24h = errors.Count;
         var top = errors.GroupBy(r => r.Result.Split(' ')[0]).OrderByDescending(g => g.Count()).Take(2).Select(g => g.Key).ToList();
-        ErrorsHint = top.Count == 0 ? "keine" : "meist " + string.Join(" / ", top);
+        ErrorsHint = top.Count == 0 ? "none" : "mostly " + string.Join(" / ", top);
 
         var pending = _ctx.Host.PendingApprovals;
         PendingCount = pending.Count;
-        PendingHint = pending.Count == 0 ? "keine" : $"{pending[0].Tool} prüfen";
+        PendingHint = pending.Count == 0 ? "none" : $"check {pending[0].Tool}";
 
         Clients.Clear();
         foreach (var state in _ctx.Clients.DetectAll())
@@ -200,10 +200,10 @@ public sealed class OverviewViewModel : ObservableObject
             var name = state.Kind == ClientKind.VsCode ? "VS Code / Copilot" : state.Name;
             var active = instances.Where(i => i.ClientName == name).OrderByDescending(i => i.LastCall ?? i.ConnectedAt).FirstOrDefault();
             Clients.Add(active is not null
-                ? new ClientRow(state.Kind, name, "stdio · " + RelativeTime.Since(active.LastCall ?? active.ConnectedAt, now), new Pill("aktiv", StatusLevel.Ok))
+                ? new ClientRow(state.Kind, name, "stdio · " + RelativeTime.Since(active.LastCall ?? active.ConnectedAt, now), new Pill("active", StatusLevel.Ok))
                 : state.IsConfigured
-                    ? new ClientRow(state.Kind, name, "eingerichtet · nicht verbunden", new Pill("eingerichtet", StatusLevel.Ok))
-                    : new ClientRow(state.Kind, name, "nicht eingerichtet", new Pill("offen", null)));
+                    ? new ClientRow(state.Kind, name, "set up · not connected", new Pill("set up", StatusLevel.Ok))
+                    : new ClientRow(state.Kind, name, "not set up", new Pill("not set up", null)));
         }
 
         _legacy = LegacyImporter.Detect(_ctx.LegacyCandidates);
@@ -251,7 +251,7 @@ public sealed class OverviewViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is ConnectionValidationException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
         {
-            _ctx.Dialogs.Error("Import fehlgeschlagen", $"Nichts importiert, config.json bleibt unverändert.\n{ex.Message}");
+            _ctx.Dialogs.Error("Import failed", $"Nothing imported, config.json stays unchanged.\n{ex.Message}");
         }
 
         Refresh();

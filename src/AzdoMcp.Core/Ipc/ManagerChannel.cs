@@ -55,7 +55,7 @@ public sealed class ManagerChannel : IManagerChannel, IAsyncDisposable
     private readonly object _gate = new();
     private TaskCompletionSource<IpcWriter> _connected = NewConnectedSource();
     private IpcWriter? _writer;
-    private string _clientName = "unbekannt";
+    private string _clientName = "unknown";
     private DateTimeOffset? _lastCall;
     private Task? _loop;
     private volatile bool _paused;
@@ -249,7 +249,7 @@ public sealed class ManagerChannel : IManagerChannel, IAsyncDisposable
             // Manager gone: pending approvals cannot be answered any more.
             foreach (var tcs in _pending.Values)
             {
-                tcs.TrySetException(new IOException("Manager beendet"));
+                tcs.TrySetException(new IOException("Manager exited"));
             }
 
             if (_paused)

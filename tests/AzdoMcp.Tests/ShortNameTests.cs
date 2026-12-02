@@ -26,8 +26,8 @@ public class ShortNameTests
     public void Invalid_short_names_show_the_rule(string value) => Assert.Equal(ShortName.RuleText, ShortName.Validate(value));
 
     [Theory]
-    [InlineData("test", "„TEST“ ist reserviert")]
-    [InlineData("PR", "„PR“ ist reserviert")]
+    [InlineData("test", "“TEST” is reserved")]
+    [InlineData("PR", "“PR” is reserved")]
     public void Reserved_words(string value, string message) => Assert.Equal(message, ShortName.Validate(value));
 
     [Theory]
@@ -67,7 +67,7 @@ public class ShortNameStoreTests
     [Theory]
     [InlineData("Demo Project", ShortName.RuleText)]
     [InlineData("X", ShortName.RuleText)]
-    [InlineData("test", "„TEST“ ist reserviert")]
+    [InlineData("test", "“TEST” is reserved")]
     public void Invalid_short_name_is_rejected(string alias, string message)
     {
         using var h = new Harness();
@@ -80,7 +80,7 @@ public class ShortNameStoreTests
     {
         using var h = new Harness("SHOP");
         var ex = Assert.Throws<ConnectionValidationException>(() => h.Store.Save(Conn("shop"), Fake.Pat));
-        Assert.Equal("Kurzname „SHOP“ wird bereits verwendet", ex.Message);
+        Assert.Equal("Short name “SHOP” is already in use", ex.Message);
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public class ShortNameServerTests
         Assert.Contains("SHOP = Demo Project One (tfs)", text);
         Assert.Contains("OPS = Infrastructure (tfs)", text);
         Assert.Contains("Standardprojekt: SHOP", text);
-        Assert.Contains("Nennt der Nutzer einen dieser Kurznamen, ist dieses Azure-DevOps-Projekt gemeint", text);
-        Assert.Contains("„gib mir aus SHOP das Work Item 4711“ → get_work_item mit project=\"SHOP\", id=4711", text);
+        Assert.Contains("When the user names one of these short names, that Azure DevOps project is meant", text);
+        Assert.Contains("“show me work item 4711 from SHOP” → get_work_item with project=\"SHOP\", id=4711", text);
         Assert.DoesNotContain("QA-Automation", text); // not visible
         Assert.DoesNotContain(Fake.Collection, text);
         Assert.DoesNotContain(Fake.Pat, text);
@@ -145,7 +145,7 @@ public class ShortNameServerTests
     public void Instructions_without_projects()
     {
         using var h = new Harness();
-        Assert.Contains("Noch kein Projekt eingerichtet", h.Executor.Instructions());
+        Assert.Contains("No project configured yet", h.Executor.Instructions());
     }
 
     [Fact]
@@ -206,10 +206,10 @@ public class WorkItemProjectCheckTests
         using var h = Setup();
         var r = await h.Call("get_work_item", new { project = "SHOP", id = 5000 });
         Assert.True(r.IsError);
-        Assert.Equal("Work Item 5000 gehört nicht zu SHOP – es liegt in OPS", r.Text);
+        Assert.Equal("Work item 5000 does not belong to SHOP – it is in OPS", r.Text);
         var record = h.Records().Last();
         Assert.Equal(AuditOutcome.Blocked, record.Outcome);
-        Assert.Equal("abgelehnt", record.Result);
+        Assert.Equal("denied", record.Result);
         Assert.Empty(h.Http.Calls);
     }
 
@@ -218,7 +218,7 @@ public class WorkItemProjectCheckTests
     {
         using var h = Setup();
         var r = await h.Call("get_work_item", new { project = "SHOP", id = 6000 });
-        Assert.Equal("Work Item 6000 gehört nicht zu SHOP", r.Text);
+        Assert.Equal("Work item 6000 does not belong to SHOP", r.Text);
         Assert.DoesNotContain("Secret", r.Text);
     }
 
@@ -270,7 +270,7 @@ public class ShortNameManagerTests
         var w = await AtFirstProject(m);
         var s = w.CurrentSetup!;
         Assert.Equal("ALPHA", s.Alias);
-        Assert.Equal("So sprichst du es an: „offene Bugs in ALPHA“", s.AliasHint);
+        Assert.Equal("How to address it: “open bugs in ALPHA”", s.AliasHint);
         Assert.StartsWith(ShortName.RuleText, ProjectSetup.RuleText);
     }
 
@@ -283,7 +283,7 @@ public class ShortNameManagerTests
         Assert.Equal(ShortName.RuleText, w.CurrentSetup.AliasError);
         await w.NextCommand.ExecuteAsync();
         Assert.True(w.IsProjectStep);
-        Assert.Equal("Projekt 1 von 2 · Alpha", w.StepTitle);
+        Assert.Equal("Project 1 of 2 · Alpha", w.StepTitle);
     }
 
     private static ManagerHarness WithProjects()
@@ -315,7 +315,7 @@ public class ShortNameManagerTests
         Assert.True(vm.IsDirty);
         Assert.True(vm.Save());
 
-        Assert.Contains("Prompts mit dem alten Kurznamen funktionieren danach nicht mehr.", m.Dialogs.Confirms.Single());
+        Assert.Contains("Prompts with the old short name no longer work afterwards.", m.Dialogs.Confirms.Single());
         var renamed = m.H.Proj("INF");
         Assert.Equal(ops.Project.Key, renamed.Project.Key);
         Assert.Equal(PermissionMode.Ask, m.H.Permissions.Get().Projects[renamed.PermissionKey].Groups[ToolGroup.Git]);
@@ -328,7 +328,7 @@ public class ShortNameManagerTests
         var vm = new ConnectionsViewModel(m.Ctx);
         var item = vm.ShortNames.Single(i => i.Original == "OPS");
         item.Value = "shop";
-        Assert.Equal("Kurzname „SHOP“ wird bereits verwendet", item.Error);
+        Assert.Equal("Short name “SHOP” is already in use", item.Error);
         Assert.False(vm.Save());
 
         item.Value = "INF";
@@ -346,6 +346,6 @@ public class ShortNameManagerTests
               "projects":[{"key":"k1","name":"Demo Project One","alias":"Demo_Project_One","isDefault":true,"visible":true}]}]}
             """);
         var vm = new ConnectionsViewModel(m.Ctx);
-        Assert.Equal("entspricht nicht den Kurznamen-Regeln – Vorschlag: DPO", vm.ShortNames.Single().LegacyHint);
+        Assert.Equal("does not follow the short name rules – suggestion: DPO", vm.ShortNames.Single().LegacyHint);
     }
 }

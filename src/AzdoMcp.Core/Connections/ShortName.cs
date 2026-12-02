@@ -9,7 +9,7 @@ namespace AzdoMcp.Core.Connections;
 /// </summary>
 public static partial class ShortName
 {
-    public const string RuleText = "Kurzname: 2–10 Zeichen, Buchstaben, Ziffern und -, beginnt mit Buchstabe";
+    public const string RuleText = "Short name: 2–10 characters, letters, digits and -, starts with a letter";
 
     public static readonly IReadOnlySet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PR", "BUG", "ID", "TEST", "TASK", "ALL" };
 
@@ -22,7 +22,7 @@ public static partial class ShortName
             return RuleText;
         }
 
-        return Reserved.Contains(v) ? $"„{v.ToUpperInvariant()}“ ist reserviert" : null;
+        return Reserved.Contains(v) ? $"“{v.ToUpperInvariant()}” is reserved" : null;
     }
 
     public static bool IsValid(string? value) => Validate(value) is null;

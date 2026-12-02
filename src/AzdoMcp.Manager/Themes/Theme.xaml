@@ -76,7 +76,7 @@
 
     <!-- Column header matching RightsCompactItem: WI · Code · Pipe · Test · Iter, each "L | S" -->
     <DataTemplate x:Key="RightsHeader">
-        <StackPanel Orientation="Horizontal" ToolTip="Je Bereich: links Lesen, rechts Schreiben">
+        <StackPanel Orientation="Horizontal" ToolTip="Per area: read on the left, write on the right">
             <StackPanel.Resources>
                 <Style TargetType="TextBlock">
                     <Setter Property="Width" Value="68" />
@@ -85,11 +85,11 @@
                     <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
                 </Style>
             </StackPanel.Resources>
-            <TextBlock Text="WI L|S" />
-            <TextBlock Text="Code L|S" />
-            <TextBlock Text="Pipe L|S" ToolTip="Pipelines (Builds und Releases)" />
-            <TextBlock Text="Test L|S" />
-            <TextBlock Text="Iter L|S" />
+            <TextBlock Text="WI R|W" />
+            <TextBlock Text="Code R|W" />
+            <TextBlock Text="Pipe R|W" ToolTip="Pipelines (builds and releases)" />
+            <TextBlock Text="Test R|W" />
+            <TextBlock Text="Iter R|W" />
         </StackPanel>
     </DataTemplate>
 
@@ -106,8 +106,8 @@
                     <ColumnDefinition Width="70" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="1" Text="Lesen" FontSize="11" Foreground="{StaticResource TextMuted}" />
-                <TextBlock Grid.Column="2" Text="Schreiben" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                <TextBlock Grid.Column="1" Text="Read" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                <TextBlock Grid.Column="2" Text="Write" FontSize="11" Foreground="{StaticResource TextMuted}" />
             </Grid>
             <ItemsControl ItemsSource="{Binding}">
                 <ItemsControl.ItemTemplate>

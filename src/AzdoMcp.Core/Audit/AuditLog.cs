@@ -155,14 +155,14 @@ public sealed class AuditLog
     public static void ExportCsv(IEnumerable<AuditRecord> records, string path)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Zeit;Client;Tool;Verbindung;Dauer (s);Ergebnis");
+        sb.AppendLine("Time;Client;Tool;Connection;Duration (s);Result");
         foreach (var r in records)
         {
             sb.Append(Csv(r.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))).Append(';')
               .Append(Csv(r.Client)).Append(';')
               .Append(Csv(r.Tool)).Append(';')
               .Append(Csv(r.Connection ?? "")).Append(';')
-              .Append((r.DurationMs / 1000.0).ToString("0.0", CultureInfo.GetCultureInfo("de-DE"))).Append(';')
+              .Append((r.DurationMs / 1000.0).ToString("0.0", CultureInfo.GetCultureInfo("en-US"))).Append(';')
               .Append(Csv(r.Result)).AppendLine();
         }
 

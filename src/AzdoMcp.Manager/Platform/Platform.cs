@@ -57,7 +57,7 @@ public sealed class WpfDialogs : IDialogs
     public bool Confirm(string title, string message) =>
         Show(message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
 
-    public bool? AskSaveChanges(string message) => Show(message, "Ungespeicherte Änderungen", MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
+    public bool? AskSaveChanges(string message) => Show(message, "Unsaved changes", MessageBoxButton.YesNoCancel, MessageBoxImage.Question) switch
     {
         MessageBoxResult.Yes => true,
         MessageBoxResult.No => false,

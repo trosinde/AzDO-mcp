@@ -17,11 +17,11 @@ public sealed record LogRow(AuditRecord Record, string Time, string Client, stri
 /// <summary>Page "Protokoll" with the "Freigabe nötig" panel.</summary>
 public sealed class LogViewModel : ObservableObject
 {
-    public const string AllConnections = "Alle Verbindungen";
-    public const string AllResults = "Alle Ergebnisse";
-    public const string PrivacyNote = "PATs und Authorization-Header werden nie protokolliert. Aufbewahrung: 30 Tage, lokal.";
+    public const string AllConnections = "All connections";
+    public const string AllResults = "All results";
+    public const string PrivacyNote = "PATs and Authorization headers are never logged. Retention: 30 days, local.";
 
-    private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-US");
 
     private readonly ManagerContext _ctx;
     private IReadOnlyList<AuditRecord> _all = [];
@@ -41,7 +41,7 @@ public sealed class LogViewModel : ObservableObject
         Refresh();
     }
 
-    public static IReadOnlyList<string> ResultFilters { get; } = [AllResults, "OK", "Fehler", "wartet auf Freigabe", "abgelehnt", "gesperrt"];
+    public static IReadOnlyList<string> ResultFilters { get; } = [AllResults, "OK", "Error", "waiting for approval", "denied", "blocked"];
 
     public ObservableCollection<string> ConnectionFilters { get; } = [AllConnections];
 
@@ -99,10 +99,10 @@ public sealed class LogViewModel : ObservableObject
     public bool HasApproval => SelectedApproval is not null;
 
     public string ApprovalHeadline => SelectedApproval is { } r
-        ? r.WorkItemId is { } id ? $"Work Item #{id} in {r.Connection} ändern" : $"{r.Tool} in {r.Connection} ausführen"
+        ? r.WorkItemId is { } id ? $"Change work item #{id} in {r.Connection}" : $"Run {r.Tool} in {r.Connection}"
         : "";
 
-    public string ApprovalClient => SelectedApproval is { } r ? $"{r.Client} möchte" : "";
+    public string ApprovalClient => SelectedApproval is { } r ? $"{r.Client} wants to" : "";
 
     public string ApprovalChange => SelectedApproval is { } r
         ? string.Join("\n", r.Summary[(r.Summary.IndexOf(':') + 1)..].Split(", ").Select(s => s.Trim()))
@@ -166,7 +166,7 @@ public sealed class LogViewModel : ObservableObject
             left = TimeSpan.Zero;
         }
 
-        Remaining = $"offen {(int)left.TotalMinutes}:{left.Seconds:00}";
+        Remaining = $"open {(int)left.TotalMinutes}:{left.Seconds:00}";
     }
 
     public IEnumerable<AuditRecord> Filtered() => _all.Where(Matches);
@@ -182,10 +182,10 @@ public sealed class LogViewModel : ObservableObject
         {
             AllResults => true,
             "OK" => r.Outcome == AuditOutcome.Ok,
-            "Fehler" => r.Outcome == AuditOutcome.Error,
-            "wartet auf Freigabe" => r.Outcome == AuditOutcome.Pending,
-            "abgelehnt" => r.Outcome == AuditOutcome.Denied,
-            "gesperrt" => r.Outcome == AuditOutcome.Blocked,
+            "Error" => r.Outcome == AuditOutcome.Error,
+            "waiting for approval" => r.Outcome == AuditOutcome.Pending,
+            "denied" => r.Outcome == AuditOutcome.Denied,
+            "blocked" => r.Outcome == AuditOutcome.Blocked,
             _ => true,
         };
         if (!resultOk)
@@ -228,20 +228,20 @@ public sealed class LogViewModel : ObservableObject
         };
         var duration = r.Outcome is AuditOutcome.Pending or AuditOutcome.Denied or AuditOutcome.Blocked
             ? "–"
-            : (r.DurationMs / 1000.0).ToString("0.0", De) + " s";
-        return new LogRow(r, r.Time.ToLocalTime().ToString("HH:mm:ss", De), r.Client, r.Tool, r.Connection ?? "–", duration, new Pill(r.Result, level));
+            : (r.DurationMs / 1000.0).ToString("0.0", Culture) + " s";
+        return new LogRow(r, r.Time.ToLocalTime().ToString("HH:mm:ss", Culture), r.Client, r.Tool, r.Connection ?? "–", duration, new Pill(r.Result, level));
     }
 
     private void Export()
     {
-        var path = _ctx.Dialogs.SaveFile("Protokoll exportieren", $"azdo-mcp-protokoll-{_ctx.Today:yyyyMMdd}.csv", "CSV-Datei (*.csv)|*.csv");
+        var path = _ctx.Dialogs.SaveFile("Export log", $"azdo-mcp-log-{_ctx.Today:yyyyMMdd}.csv", "CSV file (*.csv)|*.csv");
         if (path is null)
         {
             return;
         }
 
         AuditLog.ExportCsv(Filtered().OrderBy(r => r.Time), path);
-        _ctx.Dialogs.Info("Export", $"{Rows.Count} Einträge exportiert:\n{path}");
+        _ctx.Dialogs.Info("Export", $"{Rows.Count} entries exported:\n{path}");
     }
 
     private async Task RespondAsync(bool approved)

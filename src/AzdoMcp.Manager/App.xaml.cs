@@ -49,10 +49,10 @@ public partial class App : Application
             return;
         }
 
-        var de = CultureInfo.GetCultureInfo("de-DE");
-        CultureInfo.DefaultThreadCurrentCulture = de;
-        CultureInfo.DefaultThreadCurrentUICulture = de;
-        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(de.IetfLanguageTag)));
+        var culture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
         DispatcherUnhandledException += OnUnhandled;
 
         var paths = AppPaths.Default();
@@ -68,7 +68,7 @@ public partial class App : Application
             var left = await host.RequestServersExitAsync(TimeSpan.FromSeconds(5));
             if (left > 0)
             {
-                throw new InvalidOperationException($"{left} MCP-Server laufen noch – bitte die Clients schliessen und erneut versuchen.");
+                throw new InvalidOperationException($"{left} MCP servers are still running – please close the clients and try again.");
             }
         });
         _ctx = new ManagerContext
@@ -176,7 +176,7 @@ public partial class App : Application
                 break;
             case TrayCommand.Restart:
                 _ = _host?.ReloadAsync();
-                _tray?.ShowBalloon("AzDO MCP Manager", "Laufende Server lesen Verbindungen und Rechte neu ein.", false);
+                _tray?.ShowBalloon("AzDO MCP Manager", "Running servers reload connections and permissions.", false);
                 break;
             case TrayCommand.ToggleAutostart:
                 _vm?.SetAutostart(!_vm.Autostart);
@@ -238,7 +238,7 @@ public partial class App : Application
             return;
         }
 
-        _tray.ShowBalloon("PAT erneuern", string.Join("\n", due.Select(d => d.Text)), warning: true);
+        _tray.ShowBalloon("Renew PAT", string.Join("\n", due.Select(d => d.Text)), warning: true);
         _ctx.Reminders.MarkShown(due.Select(d => d.Connection));
     }
 
@@ -292,6 +292,6 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
-        _ctx?.Dialogs.Error("Unerwarteter Fehler", e.Exception.Message);
+        _ctx?.Dialogs.Error("Unexpected error", e.Exception.Message);
     }
 }

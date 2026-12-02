@@ -22,7 +22,7 @@ if (args.FirstOrDefault() == "discover")
 {
     if (!OperatingSystem.IsWindows())
     {
-        Console.Error.WriteLine("PAT-Speicherung benötigt Windows (DPAPI).");
+        Console.Error.WriteLine("Storing PATs needs Windows (DPAPI).");
         return 3;
     }
 
@@ -66,13 +66,13 @@ try
     audit.Cleanup();
     if (store.AllProjects().Count == 0)
     {
-        Console.Error.WriteLine("Hinweis: kein Projekt eingerichtet – AzDO MCP Manager öffnen.");
+        Console.Error.WriteLine("Note: no project configured – open AzDO MCP Manager.");
     }
 }
 catch (Exception ex) when (ex is ConfigurationException or IOException or UnauthorizedAccessException)
 {
     // Keep stdout clean; the problem is reported again as a tool error on the first call.
-    Console.Error.WriteLine($"Warnung: {ex.Message}");
+    Console.Error.WriteLine($"Warning: {ex.Message}");
 }
 
 await using var manager = new ManagerChannel(new NamedPipeClientTransport(PipeNames.ForCurrentUser()), version: McpSetup.Version);
@@ -96,7 +96,7 @@ manager.ReloadRequested += monitor.Trigger;
 // the MCP client starts the new version on its next use.
 manager.ExitRequested += () =>
 {
-    Console.Error.WriteLine("AzDO MCP Manager installiert ein Update – Server wird beendet.");
+    Console.Error.WriteLine("AzDO MCP Manager is installing an update – server is exiting.");
     cts.Cancel();
 };
 try

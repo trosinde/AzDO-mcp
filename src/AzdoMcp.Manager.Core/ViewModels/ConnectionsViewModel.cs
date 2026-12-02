@@ -23,7 +23,7 @@ public sealed class ShortNameItem : ObservableObject
         ProjectName = project.Name;
         Original = project.Alias;
         _value = project.Alias;
-        LegacyHint = ShortName.IsValid(project.Alias) ? null : $"entspricht nicht den Kurznamen-Regeln – Vorschlag: {owner.SuggestFor(project)}";
+        LegacyHint = ShortName.IsValid(project.Alias) ? null : $"does not follow the short name rules – suggestion: {owner.SuggestFor(project)}";
     }
 
     public string Key { get; }
@@ -61,7 +61,7 @@ public sealed record DefaultProjectOption(string ConnectionId, string ProjectKey
 public sealed class ConnectionsViewModel : ObservableObject
 {
     public const string PatMask = "••••••••••••••••••••••••••••";
-    public const string PageHint = "Eine Verbindung = eine Collection mit einem PAT. Die Projekte darin richtest du mit «Projekte erkennen» ein.";
+    public const string PageHint = "One connection = one collection with one PAT. You set up its projects with “Discover projects”.";
 
     private readonly ManagerContext _ctx;
     private ConnectionListItem? _selectedItem;
@@ -77,7 +77,7 @@ public sealed class ConnectionsViewModel : ObservableObject
     private DateTime? _patExpires;
     private ReminderOption _reminder;
     private DefaultProjectOption? _defaultProject;
-    private string _lastTested = "Noch nicht getestet";
+    private string _lastTested = "Not tested yet";
     private string? _validationMessage;
     private string _projectsSummary = "";
     private string _projectsDetail = "";
@@ -102,7 +102,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             NewPat = "";
         });
         CreatePatCommand = new RelayCommand(() => _ctx.Dialogs.OpenUrl(TokenUrl), () => Uri.TryCreate(CollectionUrl, UriKind.Absolute, out _));
-        TestCommand = new AsyncCommand(TestAsync, () => _selectedItem is not null, ex => _ctx.Dialogs.Error("Verbindungstest", ex.Message));
+        TestCommand = new AsyncCommand(TestAsync, () => _selectedItem is not null, ex => _ctx.Dialogs.Error("Connection test", ex.Message));
         DiscoverCommand = new RelayCommand(() => GoTo("wizard"), () => _selectedItem is not null);
         RescanCommand = new RelayCommand(() => GoTo("rescan"), () => _selectedItem is not null && _original.Projects.Count > 0);
         Reload();
@@ -110,11 +110,11 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public static IReadOnlyList<ReminderOption> ReminderOptions { get; } =
     [
-        new(0, "keine"),
-        new(3, "3 Tage vorher"),
-        new(7, "7 Tage vorher"),
-        new(14, "14 Tage vorher"),
-        new(30, "30 Tage vorher"),
+        new(0, "none"),
+        new(3, "3 days before"),
+        new(7, "7 days before"),
+        new(14, "14 days before"),
+        new(30, "30 days before"),
     ];
 
     public ObservableCollection<ConnectionListItem> Items { get; } = [];
@@ -123,7 +123,7 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public ObservableCollection<RightsRow> Scope { get; } = [];
 
-    public const string ScopeFootnote = "Schreiben wird nur für Work Items geprüft (Probe ohne Anlegen); für Code, Pipelines, Test und Iterationen ist das ohne echtes Schreiben nicht möglich (n/a).";
+    public const string ScopeFootnote = "Write is checked for work items only (probe without creating anything); for code, pipelines, test and iterations this is not possible without a real write (n/a).";
 
     public string ScopeFootnoteText => ScopeFootnote;
 
@@ -192,9 +192,9 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public string Name { get => _name; set => Edit(ref _name, value); }
 
-    public string NameHint => "Name der Verbindung in der Liste; die KI spricht Projekte über ihren Kurznamen an, z. B. „offene Bugs in " + (_original.Projects.FirstOrDefault()?.Alias ?? "…") + "“.";
+    public string NameHint => "Name of the connection in the list; the AI addresses projects by their short name, e.g. “open bugs in " + (_original.Projects.FirstOrDefault()?.Alias ?? "…") + "”.";
 
-    public const string RenameWarning = "Prompts mit dem alten Kurznamen funktionieren danach nicht mehr.";
+    public const string RenameWarning = "Prompts with the old short name no longer work afterwards.";
 
     public ObservableCollection<ShortNameItem> ShortNames { get; } = [];
 
@@ -217,7 +217,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         var name = ShortName.Normalize(item.Value);
         var others = _ctx.Connections.AllProjects().Where(p => p.Project.Key != item.Key).Select(p => p.Alias)
             .Concat(ShortNames.Where(o => !ReferenceEquals(o, item)).Select(o => o.Value.Trim()));
-        return others.Any(o => o.Equals(name, StringComparison.OrdinalIgnoreCase)) ? $"Kurzname „{name}“ wird bereits verwendet" : null;
+        return others.Any(o => o.Equals(name, StringComparison.OrdinalIgnoreCase)) ? $"Short name “{name}” is already in use" : null;
     }
 
     internal void ShortNameEdited()
@@ -286,10 +286,10 @@ public sealed class ConnectionsViewModel : ObservableObject
             var text = s.Level switch
             {
                 StatusLevel.Ok => "OK",
-                StatusLevel.Warning => ExpiryClassifier.DaysLeft(c, _ctx.Today) is { } d ? (d == 1 ? "1 Tag" : $"{d} Tage") : s.StatusText,
-                _ => s.ExpiryText == "abgelaufen" ? "abgelaufen" : s.StatusText,
+                StatusLevel.Warning => ExpiryClassifier.DaysLeft(c, _ctx.Today) is { } d ? (d == 1 ? "1 Tag" : $"{d} days") : s.StatusText,
+                _ => s.ExpiryText == "expired" ? "expired" : s.StatusText,
             };
-            var detail = c.Projects.Count == 1 ? "1 Projekt" : $"{c.Projects.Count} Projekte";
+            var detail = c.Projects.Count == 1 ? "1 project" : $"{c.Projects.Count} projects";
             Items.Add(new ConnectionListItem(c.Id, c.Name, detail, new Pill(text, s.Level),
                 c.Projects.Select(p => new ProjectListItem(p.Alias, p.IsDefault, p.Visible)).ToList()));
         }
@@ -337,7 +337,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             return true;
         }
 
-        return _ctx.Dialogs.AskSaveChanges($"Änderungen an „{Name}“ speichern?") switch
+        return _ctx.Dialogs.AskSaveChanges($"Save changes to “{Name}”?") switch
         {
             true => Save(),
             false => DiscardAndContinue(),
@@ -371,7 +371,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         if (renamed.Count > 0)
         {
             var list = string.Join(", ", renamed.Select(i => $"{i.Original} → {ShortName.Normalize(i.Value)}"));
-            if (!_ctx.Dialogs.Confirm("Kurzname ändern", $"{list}. {RenameWarning}"))
+            if (!_ctx.Dialogs.Confirm("Change short name", $"{list}. {RenameWarning}"))
             {
                 return false;
             }
@@ -425,8 +425,8 @@ public sealed class ConnectionsViewModel : ObservableObject
         }
 
         var projects = _original.Projects.Count;
-        if (!_ctx.Dialogs.Confirm("Verbindung entfernen",
-                $"Verbindung „{_original.Name}“ mit {projects} Projekt(en) und ihrem PAT entfernen? Die Einstellungen der Projekte gehen verloren."))
+        if (!_ctx.Dialogs.Confirm("Remove connection",
+                $"Remove connection “{_original.Name}” with {projects} project(s) and its PAT? The project settings will be lost."))
         {
             return;
         }
@@ -455,16 +455,16 @@ public sealed class ConnectionsViewModel : ObservableObject
         CollectionUrl = _original.CollectionUrl;
         NewPat = "";
         PatExpires = _original.PatExpires?.ToDateTime(TimeOnly.MinValue);
-        Reminder = ReminderOptions.FirstOrDefault(o => o.Days == _original.ReminderDays) ?? new ReminderOption(_original.ReminderDays, $"{_original.ReminderDays} Tage vorher");
+        Reminder = ReminderOptions.FirstOrDefault(o => o.Days == _original.ReminderDays) ?? new ReminderOption(_original.ReminderDays, $"{_original.ReminderDays} days before");
         HasStoredPat = c is not null && _ctx.Connections.HasPat(c.Id);
         IsReplacingPat = !HasStoredPat;
 
         var n = _original.Projects.Count;
-        ProjectsSummary = n == 1 ? "Projekte: 1 eingerichtet" : $"Projekte: {n} eingerichtet";
-        var names = string.Join(", ", _original.Projects.Select(p => p.IsDefault ? p.Alias + " (Standard)" : p.Visible ? p.Alias : p.Alias + " (nicht sichtbar)"));
+        ProjectsSummary = n == 1 ? "Projects: 1 set up" : $"Projects: {n} set up";
+        var names = string.Join(", ", _original.Projects.Select(p => p.IsDefault ? p.Alias + " (default)" : p.Visible ? p.Alias : p.Alias + " (not visible)"));
         ProjectsDetail = n == 0
-            ? "Noch keine – „Projekte erkennen“ liest alle Projekte dieses PAT."
-            : names + (_original.LastDiscovery is { } ld ? $" · zuletzt erkannt am {ld.ToLocalTime():dd.MM.yyyy}" : "");
+            ? "None yet – “Discover projects” reads all projects of this PAT."
+            : names + (_original.LastDiscovery is { } ld ? $" · last discovered on {ld.ToLocalTime():yyyy-MM-dd}" : "");
 
         ShortNames.Clear();
         foreach (var p in _original.Projects)
@@ -479,7 +479,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         }
 
         TestResults.Clear();
-        LastTested = _original.LastTested is { } t ? $"Letzter Test: {t.ToLocalTime():dd.MM.yyyy HH:mm}" : "Noch nicht getestet";
+        LastTested = _original.LastTested is { } t ? $"Last test: {t.ToLocalTime():yyyy-MM-dd HH:mm}" : "Not tested yet";
         ValidationMessage = null;
         _loading = false;
         IsDirty = false;
@@ -518,7 +518,7 @@ public sealed class ConnectionsViewModel : ObservableObject
         var pat = !string.IsNullOrWhiteSpace(NewPat) ? NewPat.Trim() : HasStoredPat ? _ctx.Connections.GetPat(c) : null;
         if (pat is null)
         {
-            ValidationMessage = "Personal Access Token fehlt.";
+            ValidationMessage = "Personal access token missing.";
             return;
         }
 
@@ -534,7 +534,7 @@ public sealed class ConnectionsViewModel : ObservableObject
             Scope.Add(row);
         }
 
-        LastTested = $"Letzter Test: heute {result.TestedAt.ToLocalTime():HH:mm}";
+        LastTested = $"Last test: today {result.TestedAt.ToLocalTime():HH:mm}";
         if (string.IsNullOrWhiteSpace(NewPat) && _ctx.Connections.Get(_original.Id) is { } saved)
         {
             ConnectionTester.Apply(_ctx.Connections, saved, result);

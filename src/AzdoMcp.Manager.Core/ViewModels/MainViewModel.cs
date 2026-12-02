@@ -33,11 +33,11 @@ public sealed class MainViewModel : ObservableObject
 
         NavItems =
         [
-            new("overview", "Übersicht", "home"),
-            new("connections", "Verbindungen & PATs", "key"),
+            new("overview", "Overview", "home"),
+            new("connections", "Connections & PATs", "key"),
             new("clients", "MCP-Clients", "monitor"),
-            new("tools", "Tools & Rechte", "shield"),
-            new("log", "Protokoll", "list"),
+            new("tools", "Tools & permissions", "shield"),
+            new("log", "Log", "list"),
         ];
         _current = NavItems[0];
         _page = Overview;
@@ -100,7 +100,7 @@ public sealed class MainViewModel : ObservableObject
 
     public object Page { get => _page; private set => Set(ref _page, value); }
 
-    public string FooterInstall => _ctx.Environment.IsInstalled ? "Benutzer-Installation · ohne Admin" : "Portable · ohne Admin";
+    public string FooterInstall => _ctx.Environment.IsInstalled ? "User installation · no admin" : "Portable · no admin";
 
     public string FooterVersion => $"v{_ctx.Environment.Version} · {_ctx.Updates?.StatusText ?? _ctx.UpdateStatus}";
 
@@ -114,7 +114,7 @@ public sealed class MainViewModel : ObservableObject
 
     public int PendingCount => _ctx.Host.PendingApprovals.Count;
 
-    public string PendingMenuText => $"Offene Freigaben ({PendingCount})";
+    public string PendingMenuText => $"Open approvals ({PendingCount})";
 
     public bool Autostart { get => _autostart; private set => Set(ref _autostart, value); }
 
@@ -126,8 +126,8 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        if (!_ctx.Dialogs.Confirm("Update verfügbar",
-                $"Version {updates.AvailableVersion} installieren?\n\nLaufende MCP-Server werden beendet; die Clients starten sie beim nächsten Aufruf neu. Der Manager startet danach neu."))
+        if (!_ctx.Dialogs.Confirm("Update available",
+                $"Install version {updates.AvailableVersion}?\n\nRunning MCP servers are stopped; the clients start them again on the next call. The Manager restarts afterwards."))
         {
             return;
         }
@@ -135,7 +135,7 @@ public sealed class MainViewModel : ObservableObject
         await updates.ApplyAsync();
         if (updates.State == UpdateState.Failed)
         {
-            _ctx.Dialogs.Error("Update fehlgeschlagen", updates.Error ?? "unbekannter Fehler");
+            _ctx.Dialogs.Error("Update failed", updates.Error ?? "unknown error");
         }
     }
 
@@ -147,7 +147,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or SecretUnreadableException or AzdoMcp.Core.Azdo.AzdoApiException)
         {
-            _ctx.Dialogs.Error("Projekte", ex.Message);
+            _ctx.Dialogs.Error("Projects", ex.Message);
             Navigate("connections");
         }
     }
@@ -274,12 +274,12 @@ public sealed class MainViewModel : ObservableObject
     {
         var instances = _ctx.Host.Instances.Count;
         TrayStatus = _ctx.Host.IsPaused
-            ? "Server pausiert"
+            ? "Server paused"
             : instances switch
             {
-                0 => "Server bereit · kein Client aktiv",
-                1 => "Server läuft · 1 Client aktiv",
-                _ => $"Server läuft · {instances} Clients aktiv",
+                0 => "Server ready · no client active",
+                1 => "Server running · 1 client active",
+                _ => $"Server running · {instances} clients active",
             };
 
         TrayConnections.Clear();
@@ -290,8 +290,8 @@ public sealed class MainViewModel : ObservableObject
             var days = ExpiryClassifier.DaysLeft(c, _ctx.Today);
             var hint = s.Level switch
             {
-                StatusLevel.Warning when days is { } d => d == 1 ? "PAT in 1 Tag" : $"PAT in {d} Tagen",
-                StatusLevel.Error when s.ExpiryText == "abgelaufen" => "PAT abgelaufen",
+                StatusLevel.Warning when days is { } d => d == 1 ? "PAT in 1 day" : $"PAT in {d} days",
+                StatusLevel.Error when s.ExpiryText == "expired" => "PAT expired",
                 StatusLevel.Error => s.StatusText,
                 _ => null,
             };

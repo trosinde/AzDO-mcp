@@ -95,7 +95,7 @@ public class PermissionHierarchyTests
     {
         var d = PermissionEvaluator.Evaluate(T("update_work_item"), P("OPS", write: false), new PermissionSettings());
         Assert.Equal(PermissionMode.Blocked, d.Mode);
-        Assert.StartsWith("Für OPS gesperrt", d.Reason);
+        Assert.StartsWith("Blocked for OPS", d.Reason);
         Assert.Equal(PermissionMode.Allowed, PermissionEvaluator.Evaluate(T("get_work_item"), P("OPS", write: false), new PermissionSettings()).Mode);
     }
 
@@ -111,7 +111,7 @@ public class PermissionHierarchyTests
     {
         var d = PermissionEvaluator.Evaluate(T("get_test_runs"), P(test: Acc.N), new PermissionSettings());
         Assert.Equal(PermissionMode.Blocked, d.Mode);
-        Assert.StartsWith("403 Scope fehlt", d.Reason);
+        Assert.StartsWith("403 scope missing", d.Reason);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class PermissionHierarchyTests
     {
         var d = PermissionEvaluator.Evaluate(T("get_work_item"), P(visible: false), new PermissionSettings());
         Assert.Equal(PermissionMode.Blocked, d.Mode);
-        Assert.StartsWith("kein Zugriff", d.Reason);
+        Assert.StartsWith("no access", d.Reason);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public class PermissionHierarchyTests
         var p = P("SHOP", conn: "tfs");
         var s = new PermissionSettings();
         s.ForConnection("tfs").Groups[ToolGroup.Git] = PermissionMode.Blocked;
-        Assert.Equal("Für tfs gesperrt", PermissionEvaluator.Evaluate(T("get_commits"), p, s).Reason);
+        Assert.Equal("Blocked for tfs", PermissionEvaluator.Evaluate(T("get_commits"), p, s).Reason);
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public class ToolListingTests
         using var h = new Harness("SHOP", "OPS");
         h.SetProject("OPS", p => p.AllowWrite = false);
         var tool = h.Executor.VisibleTools().Single(t => t.Name == "update_work_item");
-        Assert.EndsWith("Nicht verfügbar für: OPS.", tool.Description);
+        Assert.EndsWith("Not available for: OPS.", tool.Description);
     }
 
     [Fact]
@@ -259,11 +259,11 @@ public class BlockedCallTests
         h.Permissions.Save(new PermissionSettings { Groups = { [ToolGroup.Test] = PermissionMode.Blocked } });
         var r = await h.Call("get_test_runs");
         Assert.True(r.IsError);
-        Assert.Contains("Tool gesperrt", r.Text);
+        Assert.Contains("Tool blocked", r.Text);
         Assert.Empty(h.Http.Calls);
         var rec = h.Records().Single();
         Assert.Equal(AuditOutcome.Blocked, rec.Outcome);
-        Assert.Equal("gesperrt", rec.Result);
+        Assert.Equal("blocked", rec.Result);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public class BlockedCallTests
         h.SetProject("OPS", p => p.AllowWrite = false);
         var r = await h.Call("update_work_item", new { id = 1, project = "OPS", state = "Closed" });
         Assert.True(r.IsError);
-        Assert.Contains("Für OPS gesperrt", r.Text);
+        Assert.Contains("Blocked for OPS", r.Text);
         Assert.Empty(h.Http.Calls);
         Assert.Empty(h.Manager.Requests);
     }
@@ -285,7 +285,7 @@ public class BlockedCallTests
         h.SetConn("SHOP", c => c.PatScope = Acc.Of(Acc.W, test: Acc.N));
         var r = await h.Call("get_test_runs", new { project = "SHOP" });
         Assert.True(r.IsError);
-        Assert.Contains("403 Scope fehlt", r.Text);
+        Assert.Contains("403 scope missing", r.Text);
         Assert.Empty(h.Http.Calls);
     }
 
@@ -305,7 +305,7 @@ public class BlockedCallTests
         using var h = new Harness("SHOP");
         var r = await h.Call("get_work_item", new { id = 1, project = "Musterlab" });
         Assert.True(r.IsError);
-        Assert.Contains("Unbekannter Kurzname „Musterlab“. Eingerichtet: SHOP", r.Text);
+        Assert.Contains("Unknown short name “Musterlab”. Configured: SHOP", r.Text);
         Assert.Empty(h.Http.Calls);
     }
 }

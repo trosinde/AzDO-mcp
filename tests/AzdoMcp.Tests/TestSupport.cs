@@ -334,7 +334,7 @@ internal static class Eventually
         {
             if (DateTime.UtcNow > until)
             {
-                Assert.Fail("Bedingung nicht rechtzeitig erfüllt.");
+                Assert.Fail("Condition not met in time.");
             }
 
             await Task.Delay(20);

@@ -29,8 +29,8 @@ public sealed record RescanMissingRow(string Alias, string ProjectKey);
 /// <summary>Page "Projekte neu einlesen": diff against the stored projects.</summary>
 public sealed class ProjectRescanViewModel : ObservableObject
 {
-    public const string ApplyNote = "Was «Übernehmen» ändert: neue Projekte mit Voreinstellung (Lesen = Erlaubt, Schreiben = Nachfragen, Schreibschalter aus). Mehr Rechte schalten nie automatisch Schreiben frei; weniger Rechte sperren sofort.";
-    public const string MissingNote = "PAT oder Projektrechte geändert, oder Projekt gelöscht. Tools liefern dort «kein Zugriff», bis du es entfernst.";
+    public const string ApplyNote = "What “Apply” changes: new projects with the default (read = Allowed, write = Ask, write switch off). More permissions never enable write automatically; fewer permissions block immediately.";
+    public const string MissingNote = "PAT or project permissions changed, or project deleted. Tools return “no access” there until you remove it.";
 
     private readonly ManagerContext _ctx;
     private readonly SetupWizardViewModel _wizard;
@@ -63,7 +63,7 @@ public sealed class ProjectRescanViewModel : ObservableObject
 
     public RelayCommand RemoveCommand { get; }
 
-    public string Title => $"Projekte neu einlesen · {_connection?.Name}";
+    public string Title => $"Rescan projects · {_connection?.Name}";
 
     public string Summary { get => _summary; private set => Set(ref _summary, value); }
 
@@ -84,7 +84,7 @@ public sealed class ProjectRescanViewModel : ObservableObject
         ChangedRows.Clear();
         _result = null;
         Message = null;
-        _connection = _ctx.Connections.Get(connectionId) ?? throw new InvalidOperationException("Verbindung nicht gefunden.");
+        _connection = _ctx.Connections.Get(connectionId) ?? throw new InvalidOperationException("Connection not found.");
         OnPropertyChanged(nameof(Title));
         IsBusy = true;
         try
@@ -122,23 +122,23 @@ public sealed class ProjectRescanViewModel : ObservableObject
             var notes = new List<string>();
             if (c.Changes.Any(x => x.Area == AccessArea.WorkItems && x.Column == AccessColumn.Write && x.Old == Check.No && !c.Project.AllowWrite))
             {
-                notes.Add("Schreibschalter bleibt aus – bewusst freischalten");
+                notes.Add("Write switch stays off – enable it deliberately");
             }
 
             notes.AddRange(c.Changes.Where(x => x.New == Check.No).Select(x => x.Column == AccessColumn.Read
-                ? $"{x.Area.Display()}-Tools werden für {c.Project.Alias} gesperrt"
-                : $"Schreib-Tools werden für {c.Project.Alias} gesperrt"));
+                ? $"{x.Area.Display()} tools are blocked for {c.Project.Alias}"
+                : $"Write tools are blocked for {c.Project.Alias}"));
             if (!c.Project.Visible)
             {
-                notes.Add("wieder sichtbar");
+                notes.Add("visible again");
             }
 
             ChangedRows.Add(new RescanChangedRow(c.Project.Alias, changes, string.Join(" · ", notes)));
         }
 
-        UnchangedText = diff.Unchanged.Count == 0 ? "" : "Unverändert: " + string.Join(", ", diff.Unchanged.Select(u => u.Alias));
-        var last = _connection!.LastDiscovery is { } ld ? $"Vergleich mit der letzten Erkennung vom {ld.ToLocalTime():dd.MM.yyyy}" : "Erste Erkennung für diese Verbindung";
-        Summary = $"{last} · {diff.ChangeCount} Änderung(en) gefunden";
+        UnchangedText = diff.Unchanged.Count == 0 ? "" : "Unchanged: " + string.Join(", ", diff.Unchanged.Select(u => u.Alias));
+        var last = _connection!.LastDiscovery is { } ld ? $"Compared with the last discovery on {ld.ToLocalTime():yyyy-MM-dd}" : "First discovery for this connection";
+        Summary = $"{last} · {diff.ChangeCount} change(s) found";
     }
 
     private async Task ApplyAsync()
@@ -167,7 +167,7 @@ public sealed class ProjectRescanViewModel : ObservableObject
     private void Remove(RescanMissingRow? row)
     {
         if (row is null || _connection is null ||
-            !_ctx.Dialogs.Confirm("Projekt entfernen", $"Projekt „{row.Alias}“ und seine Einstellungen entfernen?"))
+            !_ctx.Dialogs.Confirm("Remove project", $"Remove project “{row.Alias}” and its settings?"))
         {
             return;
         }

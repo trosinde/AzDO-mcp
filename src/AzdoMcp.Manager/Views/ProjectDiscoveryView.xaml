@@ -11,9 +11,9 @@
     <DockPanel Margin="28,18,28,16">
         <!-- Header with back link and step indicator -->
         <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-            <Button Style="{StaticResource Link}" Content="← Verbindungen" Command="{Binding CancelCommand}" HorizontalAlignment="Left" FontSize="12.5" />
+            <Button Style="{StaticResource Link}" Content="← Connections" Command="{Binding CancelCommand}" HorizontalAlignment="Left" FontSize="12.5" />
             <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" FontSize="26" Margin="0,4,0,0" />
-            <ItemsControl ItemsSource="{Binding Steps}" Margin="0,8,0,0" AutomationProperties.Name="Schritte">
+            <ItemsControl ItemsSource="{Binding Steps}" Margin="0,8,0,0" AutomationProperties.Name="Steps">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -39,9 +39,9 @@
         <!-- Footer: message + buttons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Style="{StaticResource Btn}" Content="Abbrechen" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
-                <Button Style="{StaticResource Btn}" Content="Zurück" Command="{Binding BackCommand}" Margin="0,0,8,0" />
-                <Button Style="{StaticResource Btn}" Content="Übrige mit Voreinstellung" Command="{Binding SkipRestCommand}" Margin="0,0,8,0"
+                <Button Style="{StaticResource Btn}" Content="Cancel" Command="{Binding CancelCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource Btn}" Content="Back" Command="{Binding BackCommand}" Margin="0,0,8,0" />
+                <Button Style="{StaticResource Btn}" Content="Rest with default" Command="{Binding SkipRestCommand}" Margin="0,0,8,0"
                         Visibility="{Binding IsProjectStep, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource BtnPrimary}" Content="{Binding NextText}" Command="{Binding NextCommand}"
                         Visibility="{Binding IsSummaryStep, Converter={StaticResource InvBoolToVis}}" />
@@ -49,7 +49,7 @@
                         Visibility="{Binding IsSummaryStep, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Bitte warten – Azure DevOps wird abgefragt …" Style="{StaticResource Muted}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Text="Please wait – querying Azure DevOps …" Style="{StaticResource Muted}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Text="{Binding Message}" Foreground="{StaticResource ErrFg}" FontSize="13" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource NullToVis}}" />
             </StackPanel>
         </DockPanel>
@@ -65,21 +65,21 @@
                 <Border Style="{StaticResource Card}" Padding="20,16">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,14,0">
-                            <WrapPanel Margin="0,0,0,12" AutomationProperties.Name="Server-Typ">
+                            <WrapPanel Margin="0,0,0,12" AutomationProperties.Name="Server type">
                                 <RadioButton Content="Azure DevOps Services" IsChecked="{Binding IsServices}" GroupName="wtyp" FontSize="14" Margin="0,0,22,4" />
                                 <RadioButton Content="Azure DevOps Server (on-prem)" IsChecked="{Binding IsServer}" GroupName="wtyp" FontSize="14" Margin="0,0,0,4" />
                             </WrapPanel>
-                            <TextBlock Text="Collection-URL" Style="{StaticResource Label}" />
+                            <TextBlock Text="Collection URL" Style="{StaticResource Label}" />
                             <TextBox Style="{StaticResource Input}" FontFamily="{StaticResource MonoFont}" FontSize="13" Text="{Binding CollectionUrl, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="Collection-URL" />
-                            <TextBlock Text="z. B. https://dev.azure.com/&lt;Organisation&gt; oder https://&lt;server&gt;/&lt;Collection&gt;" Style="{StaticResource Hint}" Margin="0,5,0,12" />
+                                     AutomationProperties.Name="Collection URL" />
+                            <TextBlock Text="e.g. https://dev.azure.com/&lt;organization&gt; or https://&lt;server&gt;/&lt;collection&gt;" Style="{StaticResource Hint}" Margin="0,5,0,12" />
 
-                            <TextBlock Text="Personal Access Token" Style="{StaticResource Label}" />
+                            <TextBlock Text="Personal access token" Style="{StaticResource Label}" />
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="PAT erstellen ↗" Command="{Binding CreatePatCommand}" Margin="8,0,0,0" />
-                                <PasswordBox x:Name="Pat" Height="32" FontSize="14" PasswordChanged="OnPatChanged" AutomationProperties.Name="Personal Access Token" />
+                                <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Create PAT ↗" Command="{Binding CreatePatCommand}" Margin="8,0,0,0" />
+                                <PasswordBox x:Name="Pat" Height="32" FontSize="14" PasswordChanged="OnPatChanged" AutomationProperties.Name="Personal access token" />
                             </DockPanel>
-                            <TextBlock Text="Ein PAT gilt für alle Projekte dieser Collection. Empfohlene Scopes: Work Items (Read &amp; write), Code (Read), Test Management (Read). Verschlüsselt mit Windows DPAPI."
+                            <TextBlock Text="One PAT applies to all projects of this collection. Recommended scopes: Work Items (Read &amp; write), Code (Read), Test Management (Read). Encrypted with Windows DPAPI."
                                        Style="{StaticResource Hint}" Margin="0,5,0,12" />
 
                             <Grid Margin="0,0,0,12">
@@ -89,25 +89,25 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="PAT gültig bis" Style="{StaticResource Label}" />
+                                    <TextBlock Text="PAT valid until" Style="{StaticResource Label}" />
                                     <DatePicker SelectedDate="{Binding PatExpires}" Height="32" FontSize="14" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Erinnerung" Style="{StaticResource Label}" />
+                                    <TextBlock Text="Reminder" Style="{StaticResource Label}" />
                                     <ComboBox Height="32" FontSize="14" ItemsSource="{x:Static vmc:ConnectionsViewModel.ReminderOptions}" SelectedItem="{Binding Reminder}" DisplayMemberPath="Text" />
                                 </StackPanel>
                             </Grid>
 
-                            <TextBlock Text="Name der Verbindung" Style="{StaticResource Label}" />
-                            <TextBox Style="{StaticResource Input}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name der Verbindung" />
-                            <TextBlock Text="Wird nach dem Test aus dem Servernamen vorgeschlagen." Style="{StaticResource Hint}" Margin="0,5,0,0" />
+                            <TextBlock Text="Connection name" Style="{StaticResource Label}" />
+                            <TextBox Style="{StaticResource Input}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Connection name" />
+                            <TextBlock Text="Suggested from the server name after the test." Style="{StaticResource Hint}" Margin="0,5,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="Verbindungstest" Style="{StaticResource H2}" Margin="0,0,0,8" />
-                        <Button Style="{StaticResource BtnPrimary}" Content="Verbindung testen" Command="{Binding TestCommand}" HorizontalAlignment="Stretch" />
+                        <TextBlock Text="Connection test" Style="{StaticResource H2}" Margin="0,0,0,8" />
+                        <Button Style="{StaticResource BtnPrimary}" Content="Test connection" Command="{Binding TestCommand}" HorizontalAlignment="Stretch" />
                         <TextBlock Text="{Binding LastTested}" Style="{StaticResource Hint}" Margin="0,6,0,2" />
                         <ItemsControl ItemsSource="{Binding TestResults}">
                             <ItemsControl.ItemTemplate>
@@ -137,7 +137,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="PAT-Scope (gilt für alle Projekte)" FontSize="13" FontWeight="Bold" Margin="0,12,0,6" />
+                        <TextBlock Text="PAT scope (applies to all projects)" FontSize="13" FontWeight="Bold" Margin="0,12,0,6" />
                         <ContentControl Content="{Binding Scope}" ContentTemplate="{StaticResource RightsTable}" Focusable="False" />
                         <TextBlock Text="{Binding ScopeFootnoteText}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
@@ -148,7 +148,7 @@
             <DockPanel Visibility="{Binding IsProjectsStep, Converter={StaticResource BoolToVis}}">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource Btn}" Content="Alle auswählen" Command="{Binding SelectAllCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource Btn}" Content="Select all" Command="{Binding SelectAllCommand}" Margin="0,0,8,0" />
                         <ComboBox Width="210" Height="32" FontSize="14" ItemsSource="{x:Static vmc:SetupWizardViewModel.Filters}" SelectedItem="{Binding Filter}" AutomationProperties.Name="Filter" />
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
@@ -160,9 +160,9 @@
                 </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
                     <TextBlock Text="{Binding DefaultsHintText}" FontSize="12.5" TextWrapping="Wrap"><TextBlock.Foreground><SolidColorBrush Color="#333333" /></TextBlock.Foreground></TextBlock>
-                    <TextBlock Text="Im nächsten Schritt gehst du jedes ausgewählte Projekt einzeln durch und kannst Kurzname, Schreibschalter und Modus je Tool-Gruppe setzen."
+                    <TextBlock Text="In the next step you go through each selected project and can set short name, write switch and mode per tool group."
                                Style="{StaticResource Hint}" Margin="0,3,0,0" />
-                    <TextBlock Text="¹ Je Bereich Lesen | Schreiben: Grün = ja · Rot = nein (Tools für diesen Bereich werden im Projekt gesperrt) · Grau = n/a (nicht prüfbar ohne echtes Schreiben) oder ? (noch nicht geprüft). WI = Work Items, Iter = Iterationen. ² Gezeigt wird das effektive Recht: PAT-Scope kombiniert mit deinen Projektrechten in Azure DevOps."
+                    <TextBlock Text="¹ Per area read | write: green = yes · red = no (tools for this area are blocked in the project) · grey = n/a (not testable without a real write) or ? (not checked yet). WI = work items, Iter = iterations. ² Shown is the effective permission: PAT scope combined with your project permissions in Azure DevOps."
                                FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
                 <Border Style="{StaticResource Card}">
@@ -174,8 +174,8 @@
                                 <ColumnDefinition Width="300" />
                                 <ColumnDefinition Width="170" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Auswahl" Style="{StaticResource TableHeader}" Margin="12,7" />
-                            <TextBlock Grid.Column="1" Text="Projekt" Style="{StaticResource TableHeader}" Margin="12,7" />
+                            <TextBlock Grid.Column="0" Text="Selection" Style="{StaticResource TableHeader}" Margin="12,7" />
+                            <TextBlock Grid.Column="1" Text="Project" Style="{StaticResource TableHeader}" Margin="12,7" />
                             <ContentControl Grid.Column="2" ContentTemplate="{StaticResource RightsHeader}" Content="{Binding}" Focusable="False" Margin="12,7" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="3" Text="Status" Style="{StaticResource TableHeader}" Margin="12,7" />
                         </Grid>
@@ -227,25 +227,25 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
-                                    <TextBlock Text="Kurzname" Style="{StaticResource Label}" />
-                                    <TextBox Style="{StaticResource Input}" Text="{Binding Alias, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Kurzname" CharacterCasing="Upper" MaxLength="10" />
+                                    <TextBlock Text="Short name" Style="{StaticResource Label}" />
+                                    <TextBox Style="{StaticResource Input}" Text="{Binding Alias, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Short name" CharacterCasing="Upper" MaxLength="10" />
                                     <TextBlock Text="{Binding AliasHint}" Style="{StaticResource Hint}" Margin="0,5,0,0" />
                                     <TextBlock Text="{x:Static vmc:ProjectSetup.RuleText}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
                                     <TextBlock Text="{Binding AliasError}" FontSize="12" Foreground="{StaticResource ErrFg}" Visibility="{Binding AliasError, Converter={StaticResource NullToVis}}" />
                                 </StackPanel>
-                                <CheckBox Grid.Column="2" Content="Standardprojekt" IsChecked="{Binding IsDefault}" VerticalAlignment="Top" Margin="0,26,0,0" FontSize="13.5" />
+                                <CheckBox Grid.Column="2" Content="Default project" IsChecked="{Binding IsDefault}" VerticalAlignment="Top" Margin="0,26,0,0" FontSize="13.5" />
                             </Grid>
 
                             <Border Padding="12,10" CornerRadius="6" Background="#F5F8FC" BorderBrush="#DCE6F2" BorderThickness="1" Margin="0,0,0,14">
                                 <StackPanel>
                                     <CheckBox IsChecked="{Binding AllowWrite}" IsEnabled="{Binding CanWrite}" FontSize="13.5">
-                                        <TextBlock><Run Text="Schreibschalter" FontWeight="Bold" /><Run Text=" – Schreib-Tools für dieses Projekt zulassen" Foreground="{StaticResource TextMuted}" FontSize="12" /></TextBlock>
+                                        <TextBlock><Run Text="Write switch" FontWeight="Bold" /><Run Text=" – allow write tools for this project" Foreground="{StaticResource TextMuted}" FontSize="12" /></TextBlock>
                                     </CheckBox>
                                     <TextBlock Text="{Binding WriteHint}" Style="{StaticResource Hint}" Margin="26,3,0,0" />
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="Modus je Tool-Gruppe" Style="{StaticResource Label}" />
+                            <TextBlock Text="Mode per tool group" Style="{StaticResource Label}" />
                             <ItemsControl ItemsSource="{Binding Groups}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -255,9 +255,9 @@
                                                            VerticalAlignment="Center" Margin="10,0,0,0" Visibility="{Binding LockReason, Converter={StaticResource NullToVis}}" />
                                                 <Border DockPanel.Dock="Right" BorderBrush="{StaticResource ButtonBorder}" BorderThickness="1" CornerRadius="4" ClipToBounds="True" IsEnabled="{Binding IsEditable}">
                                                     <StackPanel Orientation="Horizontal">
-                                                        <RadioButton Style="{StaticResource SegAllowed}" Content="Erlaubt" IsChecked="{Binding IsAllowed, Mode=TwoWay}" />
-                                                        <RadioButton Style="{StaticResource SegAsk}" Content="Nachfragen" IsChecked="{Binding IsAsk, Mode=TwoWay}" />
-                                                        <RadioButton Style="{StaticResource SegBlocked}" Content="Gesperrt" IsChecked="{Binding IsBlocked, Mode=TwoWay}" />
+                                                        <RadioButton Style="{StaticResource SegAllowed}" Content="Allowed" IsChecked="{Binding IsAllowed, Mode=TwoWay}" />
+                                                        <RadioButton Style="{StaticResource SegAsk}" Content="Ask" IsChecked="{Binding IsAsk, Mode=TwoWay}" />
+                                                        <RadioButton Style="{StaticResource SegBlocked}" Content="Blocked" IsChecked="{Binding IsBlocked, Mode=TwoWay}" />
                                                     </StackPanel>
                                                 </Border>
                                                 <TextBlock Text="{Binding Title}" FontSize="13.5" VerticalAlignment="Center" />
@@ -266,16 +266,16 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <TextBlock Text="Feiner (pro Tool) unter «Tools &amp; Rechte». Voreinstellung: Lesen = Erlaubt · Schreiben = Nachfragen." Style="{StaticResource Hint}" Margin="0,8,0,0" />
+                            <TextBlock Text="Finer (per tool) under “Tools &amp; permissions”. Default: read = Allowed · write = Ask." Style="{StaticResource Hint}" Margin="0,8,0,0" />
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="{Binding Name}" Style="{StaticResource H2}" />
-                        <TextBlock Text="Effektives Recht²" Style="{StaticResource Hint}" Margin="0,2,0,8" />
+                        <TextBlock Text="Effective permission²" Style="{StaticResource Hint}" Margin="0,2,0,8" />
                         <ContentControl Content="{Binding Rights}" ContentTemplate="{StaticResource RightsTable}" Focusable="False" />
-                        <TextBlock Text="PAT-Scope kombiniert mit deinen Projektrechten; nur „nein“ sperrt. n/a = nicht prüfbar ohne echtes Schreiben, ? = noch nicht geprüft. Ein Modus kann es nur einschränken." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                        <TextBlock Text="PAT scope combined with your project permissions; only “no” blocks. n/a = not testable without a real write, ? = not checked yet. A mode can only restrict it." Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -292,18 +292,18 @@
                             <ColumnDefinition Width="140" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Projekt" Style="{StaticResource TableHeader}" Margin="12,7" />
-                        <TextBlock Grid.Column="1" Text="Kurzname" Style="{StaticResource TableHeader}" Margin="12,7" />
+                        <TextBlock Grid.Column="0" Text="Project" Style="{StaticResource TableHeader}" Margin="12,7" />
+                        <TextBlock Grid.Column="1" Text="Short name" Style="{StaticResource TableHeader}" Margin="12,7" />
                         <ContentControl Grid.Column="2" ContentTemplate="{StaticResource RightsHeader}" Content="{Binding}" Focusable="False" Margin="12,7" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="Schreibschalter" Style="{StaticResource TableHeader}" Margin="12,7" />
-                        <TextBlock Grid.Column="4" Text="Geänderte Modi" Style="{StaticResource TableHeader}" Margin="12,7" />
+                        <TextBlock Grid.Column="3" Text="Write switch" Style="{StaticResource TableHeader}" Margin="12,7" />
+                        <TextBlock Grid.Column="4" Text="Changed modes" Style="{StaticResource TableHeader}" Margin="12,7" />
                     </Grid>
                     <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource CardBorder}" />
                     <TextBlock DockPanel.Dock="Bottom" Margin="14,10" Style="{StaticResource Hint}"
-                               Text="«Übernehmen» speichert die Verbindung (PAT einmal, verschlüsselt), die Projekte und nur die Modi, die du gegenüber der Voreinstellung geändert hast. Laufende Server lesen danach neu ein." />
+                               Text="“Apply” saves the connection (PAT once, encrypted), the projects and only the modes you changed from the default. Running servers reload afterwards." />
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Keine neuen Projekte ausgewählt – es werden nur die Rechte der bestehenden Projekte aktualisiert." Margin="14,12">
+                            <TextBlock Text="No new projects selected – only the permissions of the existing projects are updated." Margin="14,12">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -329,7 +329,7 @@
                                                     <TextBlock Text="{Binding Name}" FontSize="13.5" />
                                                     <Border Margin="6,0,0,0" CornerRadius="9" Height="18" Padding="7,0" Background="{StaticResource NeutralBg}"
                                                             Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}}">
-                                                        <TextBlock Text="Standard" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource NeutralFg}" VerticalAlignment="Center" />
+                                                        <TextBlock Text="Default" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource NeutralFg}" VerticalAlignment="Center" />
                                                     </Border>
                                                 </StackPanel>
                                                 <TextBlock Grid.Column="1" Text="{Binding Alias}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Margin="12,0" VerticalAlignment="Center" />
@@ -338,9 +338,9 @@
                                                 <TextBlock Grid.Column="3" Margin="12,0" VerticalAlignment="Center" FontSize="13">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="aus" />
+                                                            <Setter Property="Text" Value="off" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding AllowWrite}" Value="True"><Setter Property="Text" Value="an" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding AllowWrite}" Value="True"><Setter Property="Text" Value="on" /></DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>

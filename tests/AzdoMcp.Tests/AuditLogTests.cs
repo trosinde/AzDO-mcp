@@ -71,7 +71,7 @@ public class AuditLogTests
         AuditLog.ExportCsv(shop, csv);
 
         var lines = File.ReadAllLines(csv);
-        Assert.Equal("Zeit;Client;Tool;Verbindung;Dauer (s);Ergebnis", lines[0].TrimStart('﻿'));
+        Assert.Equal("Time;Client;Tool;Connection;Duration (s);Result", lines[0].TrimStart('﻿'));
         Assert.Equal(2, lines.Length);
         Assert.Contains(";get_work_item;SHOP;0,2;OK", lines[1]);
     }

@@ -25,7 +25,7 @@ public class ClientPromptTests
         var p = s.Prompt(ClientKind.ClaudeCode);
         Assert.Contains(s.ClaudeCodeCommand, p);
         Assert.Contains("claude mcp list", p);
-        Assert.Equal("In Claude Code einfügen", ClientSetupService.PromptTarget(ClientKind.ClaudeCode));
+        Assert.Equal("Paste into Claude Code", ClientSetupService.PromptTarget(ClientKind.ClaudeCode));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class ClientPromptTests
         Assert.Contains(s.OpenCodeConfig, p);
         Assert.Contains("\"azure-devops\": " + s.OpenCodeEntry().ToJsonString(), p);
         Assert.Contains("\"type\":\"local\"", p);
-        Assert.Contains("Zwischenschlüssel „servers“", p);
+        Assert.Contains("intermediate key “servers”", p);
         Assert.Contains("Sicherungskopie", p);
     }
 
@@ -46,10 +46,10 @@ public class ClientPromptTests
     {
         using var dir = new TempDir();
         var s = Setup(dir);
-        Assert.Equal("für einen Assistenten mit Dateizugriff (z. B. Claude Code)", ClientSetupService.PromptTarget(ClientKind.ClaudeDesktop));
+        Assert.Equal("for an assistant with file access (e.g. Claude Code)", ClientSetupService.PromptTarget(ClientKind.ClaudeDesktop));
         var p = s.Prompt(ClientKind.ClaudeDesktop);
         Assert.Contains("claude_desktop_config.json", p);
-        Assert.Contains("„mcpServers“", p);
+        Assert.Contains("“mcpServers”", p);
     }
 
     [Fact]
@@ -87,11 +87,11 @@ public class ClientPromptTests
     {
         await using (var empty = new ManagerHarness())
         {
-            Assert.Equal("Testfrage nach dem Neustart: „Welche Azure-DevOps-Projekte kennst du?“", new ClientsViewModel(empty.Ctx).Cards[0].TestQuestion);
+            Assert.Equal("Test question after the restart: “Which Azure DevOps projects do you know?”", new ClientsViewModel(empty.Ctx).Cards[0].TestQuestion);
         }
 
         await using var m = new ManagerHarness("SHOP");
-        Assert.Contains("„Zeig die offenen Bugs in SHOP“", new ClientsViewModel(m.Ctx).Cards[0].TestQuestion);
+        Assert.Contains("“Show the open bugs in SHOP”", new ClientsViewModel(m.Ctx).Cards[0].TestQuestion);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public class ClientPromptTests
         var state = m.Ctx.Clients.Detect(ClientKind.OpenCode);
         Assert.Equal(ClientSetupService.OpenCodeWrapperWarning, state.Warning);
         var card = new ClientsViewModel(m.Ctx).Cards.Single(c => c.Kind == ClientKind.OpenCode);
-        Assert.Equal(("prüfen", "y"), (card.Status.Text, card.Status.Tone));
+        Assert.Equal(("check", "y"), (card.Status.Text, card.Status.Tone));
         Assert.Equal(ClientSetupService.OpenCodeWrapperWarning, card.Warning);
 
         File.WriteAllText(path, """{ "mcp": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] } } }""");

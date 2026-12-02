@@ -31,8 +31,8 @@ public static class Access
     /// <summary>"ja", "nein", "n/a" or "?".</summary>
     public static string Display(this Check? check) => check switch
     {
-        Check.Yes => "ja",
-        Check.No => "nein",
+        Check.Yes => "yes",
+        Check.No => "no",
         Check.NotTestable => "n/a",
         _ => "?",
     };
@@ -40,8 +40,8 @@ public static class Access
     /// <summary>Tooltip for values that are not a checked fact; null for ja/nein.</summary>
     public static string? Explain(this Check? check) => check switch
     {
-        Check.NotTestable => "nicht prüfbar ohne echtes Schreiben",
-        null => "noch nicht geprüft – Neu einlesen",
+        Check.NotTestable => "not testable without a real write",
+        null => "not checked yet – Rescan",
         _ => null,
     };
 
@@ -51,10 +51,10 @@ public static class Access
         AccessArea.Code => "Code",
         AccessArea.Test => "Test",
         AccessArea.Pipelines => "Pipelines",
-        _ => "Iterationen",
+        _ => "Iterations",
     };
 
-    public static string Display(this AccessColumn column) => column == AccessColumn.Read ? "Lesen" : "Schreiben";
+    public static string Display(this AccessColumn column) => column == AccessColumn.Read ? "Read" : "Write";
 
     /// <summary>nein beats ?, ? beats n/a, n/a beats ja.</summary>
     public static Check? Combine(Check? a, Check? b) =>

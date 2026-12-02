@@ -10,13 +10,13 @@ internal static class PlanningTools
 {
     public static IEnumerable<ToolDefinition> All()
     {
-        yield return new("get_iterations", ToolGroup.Planning, "Listet die Iterationen (Sprints) eines Teams.",
-            Schema.Create().Str("team", "Teamname (Standard: Standardteam des Projekts)")
-                .Str("timeframe", "Nur current liefert den aktuellen Sprint", false, "current").Project().Build(), GetIterations);
+        yield return new("get_iterations", ToolGroup.Planning, "Lists the iterations (sprints) of a team.",
+            Schema.Create().Str("team", "Team name (default: default team of the project)")
+                .Str("timeframe", "Only current returns the current sprint", false, "current").Project().Build(), GetIterations);
 
-        yield return new("get_iteration_capacity", ToolGroup.Planning, "Liefert die Kapazität der Teammitglieder in einer Iteration.",
-            Schema.Create().Str("iterationId", "ID (GUID) der Iteration, siehe get_iterations", required: true)
-                .Str("team", "Teamname (Standard: Standardteam des Projekts)").Project().Build(), GetCapacity);
+        yield return new("get_iteration_capacity", ToolGroup.Planning, "Returns the capacity of the team members in an iteration.",
+            Schema.Create().Str("iterationId", "ID (GUID) of the iteration, see get_iterations", required: true)
+                .Str("team", "Team name (default: default team of the project)").Project().Build(), GetCapacity);
     }
 
     private static string TeamBase(ToolInvocation t) =>
@@ -48,7 +48,7 @@ internal static class PlanningTools
         var iteration = t.Args.RequiredString("iterationId");
         if (!Guid.TryParse(iteration, out var id))
         {
-            throw new ToolArgumentException("Parameter „iterationId“ muss eine GUID sein.");
+            throw new ToolArgumentException("Parameter “iterationId” must be a GUID.");
         }
 
         var res = await t.Azdo.GetAsync($"{TeamBase(t)}/_apis/work/teamsettings/iterations/{id}/capacities?api-version={AzdoClient.ApiVersion}", t.CancellationToken).ConfigureAwait(false);
@@ -75,10 +75,10 @@ internal static class SystemTools
     public static IEnumerable<ToolDefinition> All()
     {
         yield return new("list_projects", ToolGroup.System,
-            "Listet die eingerichteten Projekte (Kurzname, Verbindung, Server, Standard, Schreibschalter, effektive Rechte je Bereich als read/write mit ja, nein, n/a = nicht prüfbar oder ? = noch nicht geprüft, Status, PAT-Status). Den Kurznamen als „project“ an andere Tools übergeben.",
+            "Lists the configured projects (short name, connection, server, default, write switch, effective permissions per area as read/write with yes, no, n/a = not testable or ? = not checked yet, status, PAT status). Pass the short name as “project” to other tools.",
             Schema.Create().Build(), ListProjects, NeedsConnection: false);
 
-        yield return new("ping", ToolGroup.System, "Prüft, ob der Server einer Verbindung erreichbar ist und der PAT gilt.",
+        yield return new("ping", ToolGroup.System, "Checks whether the server of a connection is reachable and the PAT is valid.",
             Schema.Create().Project().Build(), Ping);
     }
 
@@ -126,7 +126,7 @@ internal static class SystemTools
             ["project"] = t.Azdo.ProjectName,
             ["connection"] = t.Azdo.Connection.Name,
             ["status"] = "OK",
-            ["message"] = user is null ? "Server erreichbar, PAT gültig." : $"Server erreichbar, angemeldet als {user}.",
+            ["message"] = user is null ? "Server reachable, PAT valid." : $"Server reachable, signed in as {user}.",
         });
     }
 }

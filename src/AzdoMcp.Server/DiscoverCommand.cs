@@ -31,8 +31,8 @@ internal static class DiscoverCommand
         var connection = name is null ? null : store.FindConnection(name);
         if (connection is null)
         {
-            error.WriteLine(name is null ? "Aufruf: azdo-mcp discover <verbindung> [--apply]" : $"Unbekannte Verbindung „{name}“.");
-            error.WriteLine(all.Count == 0 ? "Keine Verbindung eingerichtet." : "Verbindungen: " + string.Join(", ", all.Select(c => c.Name)));
+            error.WriteLine(name is null ? "Usage: azdo-mcp discover <connection> [--apply]" : $"Unknown connection “{name}”.");
+            error.WriteLine(all.Count == 0 ? "No connection configured." : "Connections: " + string.Join(", ", all.Select(c => c.Name)));
             return 1;
         }
 
@@ -59,21 +59,21 @@ internal static class DiscoverCommand
         }
 
         var diff = DiscoveryMerger.Diff(connection, result);
-        output.WriteLine($"Verbindung {connection.Name} · {connection.Host}{(result.UserName is null ? "" : " · angemeldet als " + result.UserName)}");
-        output.WriteLine("PAT-Scope (Lesen/Schreiben): " + string.Join(" · ", Access.Areas.Select(a => $"{a.Display()} {Cell(result.PatScope[a])}")));
+        output.WriteLine($"Connection {connection.Name} · {connection.Host}{(result.UserName is null ? "" : " · signed in as " + result.UserName)}");
+        output.WriteLine("PAT scope (read/write): " + string.Join(" · ", Access.Areas.Select(a => $"{a.Display()} {Cell(result.PatScope[a])}")));
         foreach (var note in result.Notes)
         {
-            output.WriteLine("Hinweis: " + note);
+            output.WriteLine("Note: " + note);
         }
 
         output.WriteLine();
-        output.WriteLine("Rechte je Bereich als Lesen/Schreiben: ja, nein, n/a = nicht prüfbar, ? = noch nicht geprüft.");
-        output.WriteLine($"{"Projekt",-32} {"Work Items",-13} {"Code",-13} {"Pipelines",-13} {"Test",-13} {"Iterationen",-13} Status");
+        output.WriteLine("Permissions per area as read/write: yes, no, n/a = not testable, ? = not checked yet.");
+        output.WriteLine($"{"Project",-32} {"Work items",-13} {"Code",-13} {"Pipelines",-13} {"Test",-13} {"Iterations",-13} Status");
         foreach (var d in result.Projects)
         {
-            var status = diff.New.Contains(d) ? "neu"
-                : diff.Changed.Any(c => c.Now == d) ? "geändert"
-                : "eingerichtet";
+            var status = diff.New.Contains(d) ? "new"
+                : diff.Changed.Any(c => c.Now == d) ? "changed"
+                : "configured";
             if (!diff.New.Contains(d) && connection.Projects.FirstOrDefault(p => p.AzdoId == d.AzdoId || p.Name.Equals(d.Name, StringComparison.OrdinalIgnoreCase)) is { } entry)
             {
                 var updated = entry.Clone();
@@ -87,20 +87,20 @@ internal static class DiscoverCommand
 
         foreach (var m in diff.Missing)
         {
-            output.WriteLine($"{Trim(m.Name, 32),-32} {"",-13} {"",-13} {"",-13} {"",-13} {"",-13} nicht mehr sichtbar");
+            output.WriteLine($"{Trim(m.Name, 32),-32} {"",-13} {"",-13} {"",-13} {"",-13} {"",-13} no longer visible");
         }
 
         output.WriteLine();
         if (!apply)
         {
-            output.WriteLine($"{diff.New.Count} neu, {diff.Changed.Count} geändert, {diff.Missing.Count} nicht mehr sichtbar. Nichts geändert – mit --apply übernehmen.");
+            output.WriteLine($"{diff.New.Count} new, {diff.Changed.Count} changed, {diff.Missing.Count} no longer visible. Nothing changed – apply with --apply.");
             return 0;
         }
 
         var choices = DiscoveryMerger.DefaultChoices(diff, store.SuggestAlias);
         var merged = DiscoveryMerger.Apply(connection, result, choices);
         store.Save(merged.Connection, null);
-        output.WriteLine($"Übernommen: {choices.Count} neue Projekte (Lesen erlaubt, Schreiben nachfragen, Schreibschalter aus), Rechte von {diff.Changed.Count + diff.Unchanged.Count} Projekten aktualisiert, {diff.Missing.Count} als nicht mehr sichtbar markiert.");
+        output.WriteLine($"Applied: {choices.Count} new projects (read allowed, write ask, write switch off), permissions of {diff.Changed.Count + diff.Unchanged.Count} projects updated, {diff.Missing.Count} marked as no longer visible.");
         return 0;
     }
 

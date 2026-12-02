@@ -16,12 +16,12 @@ public static class ToolGroupNames
 {
     public static string Display(this ToolGroup group) => group switch
     {
-        ToolGroup.WorkItemsRead => "Work Items lesen",
-        ToolGroup.WorkItemsWrite => "Work Items schreiben",
+        ToolGroup.WorkItemsRead => "Read work items",
+        ToolGroup.WorkItemsWrite => "Write work items",
         ToolGroup.Git => "Git",
         ToolGroup.Pipelines => "Pipelines",
         ToolGroup.Test => "Test",
-        ToolGroup.Planning => "Planung",
+        ToolGroup.Planning => "Planning",
         ToolGroup.System => "System",
         _ => group.ToString(),
     };

@@ -30,7 +30,7 @@
                 <TextBlock Text="{Binding FooterVersion}" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0"
                            Visibility="{Binding CanUpdate, Converter={StaticResource InvBoolToVis}}" />
                 <Button Style="{StaticResource Link}" Content="{Binding FooterVersion}" FontSize="12" Margin="0,3,0,0" HorizontalAlignment="Left"
-                        Command="{Binding UpdateCommand}" ToolTip="Jetzt aktualisieren"
+                        Command="{Binding UpdateCommand}" ToolTip="Update now"
                         Visibility="{Binding CanUpdate, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
             <ListBox x:Name="Nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding Current, Mode=TwoWay}"

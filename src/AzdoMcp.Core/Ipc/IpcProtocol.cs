@@ -99,7 +99,7 @@ public static class IpcFraming
         var json = JsonSerializer.SerializeToUtf8Bytes(message, Options);
         if (json.Length > MaxMessageBytes)
         {
-            throw new InvalidDataException("Nachricht zu groß.");
+            throw new InvalidDataException("Message too large.");
         }
 
         var frame = new byte[4 + json.Length];
@@ -120,13 +120,13 @@ public static class IpcFraming
         var length = BinaryPrimitives.ReadInt32LittleEndian(header);
         if (length is <= 0 or > MaxMessageBytes)
         {
-            throw new InvalidDataException($"Ungültige Nachrichtenlänge {length}.");
+            throw new InvalidDataException($"Invalid message length {length}.");
         }
 
         var body = new byte[length];
         if (!await ReadExactlyOrEof(stream, body, ct).ConfigureAwait(false))
         {
-            throw new EndOfStreamException("Nachricht unvollständig.");
+            throw new EndOfStreamException("Message incomplete.");
         }
 
         return JsonSerializer.Deserialize<IpcMessage>(body, Options);
@@ -145,7 +145,7 @@ public static class IpcFraming
                     return false;
                 }
 
-                throw new EndOfStreamException("Nachricht unvollständig.");
+                throw new EndOfStreamException("Message incomplete.");
             }
 
             read += n;

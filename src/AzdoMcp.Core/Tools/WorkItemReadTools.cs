@@ -19,46 +19,46 @@ internal static class WorkItemReadTools
     public static IEnumerable<ToolDefinition> All()
     {
         yield return new("get_work_item", ToolGroup.WorkItemsRead,
-            "Liest ein Work Item per ID (optional ausgewählte Felder und Relationen).",
-            Schema.Create().Int("id", "Work-Item-ID", required: true)
-                .StrArray("fields", "Feld-Referenznamen, z. B. System.Title. Ohne Angabe: alle Felder.")
-                .Bool("includeRelations", "Relationen mitliefern").Project().Build(),
+            "Reads a work item by ID (optionally selected fields and relations).",
+            Schema.Create().Int("id", "Work item ID", required: true)
+                .StrArray("fields", "Field reference names, e.g. System.Title. If omitted: all fields.")
+                .Bool("includeRelations", "Include relations").Project().Build(),
             GetWorkItem);
 
         yield return new("query_by_id", ToolGroup.WorkItemsRead,
-            "Führt eine gespeicherte Abfrage per ID (GUID) aus und liefert die Work Items.",
-            Schema.Create().Str("queryId", "ID der gespeicherten Abfrage", required: true)
-                .Int("top", $"Maximale Anzahl (Standard {DefaultLimit})").StrArray("fields", "Felder").Project().Build(),
+            "Runs a saved query by ID (GUID) and returns the work items.",
+            Schema.Create().Str("queryId", "ID of the saved query", required: true)
+                .Int("top", $"Maximum count (default {DefaultLimit})").StrArray("fields", "Fields").Project().Build(),
             QueryById);
 
         yield return new("execute_wiql", ToolGroup.WorkItemsRead,
-            "Führt eine WIQL-Abfrage aus und liefert die gefundenen Work Items.",
+            "Runs a WIQL query and returns the work items found.",
             Schema.Create().Str("wiql", "WIQL-Text, z. B. SELECT [System.Id] FROM WorkItems WHERE ...", required: true)
-                .Int("top", $"Maximale Anzahl (Standard {DefaultLimit}, höchstens {MaxLimit})").StrArray("fields", "Felder").Project().Build(),
+                .Int("top", $"Maximum count (default {DefaultLimit}, at most {MaxLimit})").StrArray("fields", "Fields").Project().Build(),
             ExecuteWiql);
 
         yield return new("query_work_items", ToolGroup.WorkItemsRead,
-            "Sucht Work Items nach einfachen Filtern (Typ, Status, Zuweisung, Bereich, Iteration).",
-            Schema.Create().Str("type", "Work-Item-Typ, z. B. Bug").Str("state", "Status, z. B. Active")
-                .Str("assignedTo", "Zugewiesen an (Name, E-Mail oder @Me)").Str("areaPath", "Bereichspfad (inkl. Unterbereiche)")
-                .Str("iterationPath", "Iterationspfad (inkl. Unteriterationen)").Str("titleContains", "Text im Titel")
-                .Int("top", "Maximale Anzahl (Standard 50)").Project().Build(),
+            "Searches work items by simple filters (type, state, assignee, area, iteration).",
+            Schema.Create().Str("type", "Work item type, e.g. Bug").Str("state", "State, e.g. Active")
+                .Str("assignedTo", "Assigned to (name, email or @Me)").Str("areaPath", "Area path (including sub-areas)")
+                .Str("iterationPath", "Iteration path (including sub-iterations)").Str("titleContains", "Text in the title")
+                .Int("top", "Maximum count (default 50)").Project().Build(),
             QueryWorkItems);
 
         yield return new("get_work_items_with_relations", ToolGroup.WorkItemsRead,
-            "Liest mehrere Work Items per ID inklusive aller Relationen.",
-            Schema.Create().IntArray("ids", "Work-Item-IDs", required: true).Project().Build(),
+            "Reads several work items by ID including all relations.",
+            Schema.Create().IntArray("ids", "Work item IDs", required: true).Project().Build(),
             GetWithRelations);
 
         yield return new("get_linked_work_items", ToolGroup.WorkItemsRead,
-            "Liefert die mit einem Work Item verknüpften Work Items (optional nach Relationstyp gefiltert).",
-            Schema.Create().Int("id", "Work-Item-ID", required: true)
-                .Str("relationType", "parent, child, related, predecessor, successor, duplicate, duplicate-of, tests, tested-by oder Referenzname").Project().Build(),
+            "Returns the work items linked to a work item (optionally filtered by relation type).",
+            Schema.Create().Int("id", "Work item ID", required: true)
+                .Str("relationType", "parent, child, related, predecessor, successor, duplicate, duplicate-of, tests, tested-by or reference name").Project().Build(),
             GetLinked);
 
         yield return new("get_work_item_revisions", ToolGroup.WorkItemsRead,
-            "Liefert die Änderungshistorie (Revisionen) eines Work Items.",
-            Schema.Create().Int("id", "Work-Item-ID", required: true).Int("top", "Maximale Anzahl Revisionen (Standard 50)").Project().Build(),
+            "Returns the change history (revisions) of a work item.",
+            Schema.Create().Int("id", "Work item ID", required: true).Int("top", "Maximum number of revisions (default 50)").Project().Build(),
             GetRevisions);
     }
 
@@ -86,7 +86,7 @@ internal static class WorkItemReadTools
         var queryId = t.Args.RequiredString("queryId");
         if (!Guid.TryParse(queryId, out var guid))
         {
-            throw new ToolArgumentException("Parameter „queryId“ muss eine GUID sein.");
+            throw new ToolArgumentException("Parameter “queryId” must be a GUID.");
         }
 
         var limit = t.Args.IntOr("top", DefaultLimit, 1, MaxLimit);
@@ -134,7 +134,7 @@ internal static class WorkItemReadTools
         var ids = t.Args.IntList("ids");
         if (ids.Count == 0)
         {
-            throw new ToolArgumentException("Parameter „ids“ fehlt.");
+            throw new ToolArgumentException("Parameter “ids” is missing.");
         }
 
         if (ids.Count == 1)
@@ -151,7 +151,7 @@ internal static class WorkItemReadTools
         var result = new JsonObject { ["count"] = own.Count, ["workItems"] = new JsonArray(own.Select(i => i?.DeepClone()).ToArray()) };
         if (foreign.Count > 0)
         {
-            result["note"] = $"Nicht in {t.ProjectAlias ?? project}, ausgelassen: {string.Join(", ", foreign)}";
+            result["note"] = $"Not in {t.ProjectAlias ?? project}, left out: {string.Join(", ", foreign)}";
         }
 
         return Output(result);
@@ -244,7 +244,7 @@ internal static class WorkItemReadTools
         var output = new JsonObject { ["count"] = ids.Count, ["returned"] = items.Count, ["workItems"] = items };
         if (ids.Count > selected.Count)
         {
-            output["note"] = $"{ids.Count - selected.Count} weitere Work Items ausgelassen (Limit {limit}). Abfrage eingrenzen oder top erhöhen.";
+            output["note"] = $"{ids.Count - selected.Count} more work items left out (limit {limit}). Narrow the query or raise top.";
         }
 
         return Output(output);

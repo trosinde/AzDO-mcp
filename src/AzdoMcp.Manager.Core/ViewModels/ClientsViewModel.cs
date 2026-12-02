@@ -10,7 +10,7 @@ public sealed record ClientAction(string Text, ICommand Command, bool IsPrimary 
 
 public sealed class ClientCard : ObservableObject
 {
-    private Pill _status = new("offen", null);
+    private Pill _status = new("not set up", null);
 
     public ClientCard(ClientKind kind, string name, string snippet)
     {
@@ -46,8 +46,8 @@ public sealed class ClientCard : ObservableObject
 /// <summary>Page "MCP-Clients einbinden".</summary>
 public sealed class ClientsViewModel : ObservableObject
 {
-    public const string Intro = "PATs bleiben im Benutzerprofil, in keiner Client-Konfiguration.";
-    public const string PathNote = "Pfad bleibt nach Updates gleich. Beim Eintragen wird eine Sicherung der Client-Konfiguration angelegt.";
+    public const string Intro = "PATs stay in your user profile, never in a client configuration.";
+    public const string PathNote = "The path stays the same after updates. Adding the server makes a backup of the client configuration.";
 
     private readonly ManagerContext _ctx;
 
@@ -58,20 +58,20 @@ public sealed class ClientsViewModel : ObservableObject
         var exe = setup.ExePath.Replace("\\", "\\\\");
 
         var claudeCode = new ClientCard(ClientKind.ClaudeCode, "Claude Code", setup.ClaudeCodeCommand);
-        claudeCode.Actions.Add(new("Befehl kopieren", new RelayCommand(() => _ctx.Dialogs.CopyText(setup.ClaudeCodeCommand))));
-        claudeCode.Actions.Add(new("Ausführen", new AsyncCommand(RunClaudeCodeAsync, onError: Fail)));
+        claudeCode.Actions.Add(new("Copy command", new RelayCommand(() => _ctx.Dialogs.CopyText(setup.ClaudeCodeCommand))));
+        claudeCode.Actions.Add(new("Run", new AsyncCommand(RunClaudeCodeAsync, onError: Fail)));
 
         var desktop = new ClientCard(ClientKind.ClaudeDesktop, "Claude Desktop",
             $"\"azure-devops\": {{ \"command\": \"{exe}\", \"args\": [\"--stdio\"] }}");
-        desktop.Actions.Add(new("In claude_desktop_config.json eintragen", new RelayCommand(() => Write(() => setup.WriteClaudeDesktop())), true));
+        desktop.Actions.Add(new("Add to claude_desktop_config.json", new RelayCommand(() => Write(() => setup.WriteClaudeDesktop())), true));
 
         var openCode = new ClientCard(ClientKind.OpenCode, "OpenCode",
             $"\"azure-devops\": {{ \"type\": \"local\", \"command\": [\"{exe}\", \"--stdio\"] }}");
-        openCode.Actions.Add(new($"In {Path.GetFileName(setup.OpenCodeConfig)} eintragen", new RelayCommand(() => Write(() => setup.WriteOpenCode()))));
+        openCode.Actions.Add(new($"Add to {Path.GetFileName(setup.OpenCodeConfig)}", new RelayCommand(() => Write(() => setup.WriteOpenCode()))));
 
         var vscode = new ClientCard(ClientKind.VsCode, "VS Code / GitHub Copilot",
             $"\"servers\": {{ \"azure-devops\": {{ \"type\": \"stdio\", \"command\": \"{exe}\", \"args\": [\"--stdio\"] }} }}");
-        vscode.Actions.Add(new("Benutzer-mcp.json", new RelayCommand(() => Write(() => setup.WriteVsCode()))));
+        vscode.Actions.Add(new("User mcp.json", new RelayCommand(() => Write(() => setup.WriteVsCode()))));
         vscode.Actions.Add(new("Workspace .vscode/mcp.json …", new RelayCommand(WriteWorkspace)));
 
         string? kurzname = null;
@@ -109,7 +109,7 @@ public sealed class ClientsViewModel : ObservableObject
 
     public string IntroText => Intro;
 
-    public const string PortablePathNote = "Portable: Pfad ändert sich, wenn der Ordner verschoben wird – dann neu eintragen. Beim Eintragen wird eine Sicherung der Client-Konfiguration angelegt.";
+    public const string PortablePathNote = "Portable: the path changes when the folder is moved – then add the server again. Adding the server makes a backup of the client configuration.";
 
     public string PathNoteText => _ctx.Environment.IsInstalled ? PathNote : PortablePathNote;
 
@@ -125,9 +125,9 @@ public sealed class ClientsViewModel : ObservableObject
         {
             var card = Cards.First(c => c.Kind == state.Kind);
             card.Status = state.Problem is not null
-                ? new Pill("Datei fehlerhaft", StatusLevel.Error)
-                : state.Warning is not null ? new Pill("prüfen", StatusLevel.Warning)
-                : state.IsConfigured ? new Pill("eingerichtet", StatusLevel.Ok) : new Pill("offen", null);
+                ? new Pill("File faulty", StatusLevel.Error)
+                : state.Warning is not null ? new Pill("check", StatusLevel.Warning)
+                : state.IsConfigured ? new Pill("set up", StatusLevel.Ok) : new Pill("not set up", null);
             card.Warning = state.Problem ?? state.Warning;
         }
     }
@@ -137,17 +137,17 @@ public sealed class ClientsViewModel : ObservableObject
         try
         {
             var result = write();
-            _ctx.Dialogs.Info("Eingetragen", result.BackupPath is null
-                ? $"Eingetragen in\n{result.Path}\n\nClient neu starten, damit er den Server lädt."
-                : $"Eingetragen in\n{result.Path}\n\nSicherung: {Path.GetFileName(result.BackupPath)}\nClient neu starten, damit er den Server lädt.");
+            _ctx.Dialogs.Info("Added", result.BackupPath is null
+                ? $"Added to\n{result.Path}\n\nRestart the client so it loads the server."
+                : $"Added to\n{result.Path}\n\nBackup: {Path.GetFileName(result.BackupPath)}\nRestart the client so it loads the server.");
         }
         catch (ClientConfigException ex)
         {
-            _ctx.Dialogs.Error("Nicht eingetragen", $"Die Datei wurde nicht verändert.\n{ex.Message}");
+            _ctx.Dialogs.Error("Not added", $"The file was not changed.\n{ex.Message}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _ctx.Dialogs.Error("Nicht eingetragen", ex.Message);
+            _ctx.Dialogs.Error("Not added", ex.Message);
         }
 
         Refresh();
@@ -155,7 +155,7 @@ public sealed class ClientsViewModel : ObservableObject
 
     private void WriteWorkspace()
     {
-        var folder = _ctx.Dialogs.PickFolder("Workspace-Ordner wählen");
+        var folder = _ctx.Dialogs.PickFolder("Choose workspace folder");
         if (folder is not null)
         {
             Write(() => _ctx.Clients.WriteVsCode(folder));
@@ -167,7 +167,7 @@ public sealed class ClientsViewModel : ObservableObject
         var (ok, output) = await _ctx.Clients.RunClaudeCodeAsync();
         if (ok)
         {
-            _ctx.Dialogs.Info("Claude Code", string.IsNullOrWhiteSpace(output) ? "Eingetragen." : output);
+            _ctx.Dialogs.Info("Claude Code", string.IsNullOrWhiteSpace(output) ? "Added." : output);
         }
         else
         {
@@ -177,5 +177,5 @@ public sealed class ClientsViewModel : ObservableObject
         Refresh();
     }
 
-    private void Fail(Exception ex) => _ctx.Dialogs.Error("Fehler", ex.Message);
+    private void Fail(Exception ex) => _ctx.Dialogs.Error("Error", ex.Message);
 }

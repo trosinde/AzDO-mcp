@@ -32,14 +32,14 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
         {
             var text = Kind switch
             {
-                AccessStatusKind.NotVisible => "nicht mehr sichtbar",
-                AccessStatusKind.NoAccess => "kein Zugriff",
-                AccessStatusKind.Direct => "schreibt direkt",
-                AccessStatusKind.WithApproval => "schreibt mit Freigabe",
-                _ => "nur Lesen · " + ReasonText(Reason),
+                AccessStatusKind.NotVisible => "no longer visible",
+                AccessStatusKind.NoAccess => "no access",
+                AccessStatusKind.Direct => "writes directly",
+                AccessStatusKind.WithApproval => "writes with approval",
+                _ => "read only · " + ReasonText(Reason),
             };
             return WriteUntested && Kind is AccessStatusKind.Direct or AccessStatusKind.WithApproval
-                ? text + " · Schreibrecht nicht geprüft"
+                ? text + " · write permission not checked"
                 : text;
         }
     }
@@ -49,18 +49,18 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
     public static string ReasonText(ReadOnlyReason? reason) => reason switch
     {
         ReadOnlyReason.Pat => "PAT",
-        ReadOnlyReason.ProjectRight => "Projektrecht",
-        ReadOnlyReason.WriteSwitch => "Schreibschalter aus",
-        _ => "Schreib-Tools gesperrt",
+        ReadOnlyReason.ProjectRight => "project permission",
+        ReadOnlyReason.WriteSwitch => "write switch off",
+        _ => "write tools blocked",
     };
 
     /// <summary>Why the Schreibschalter cannot be switched on, or null when it can.</summary>
     public static string? WriteLockHint(AreaRights? patScope, AreaRights? projectRights) =>
-        patScope?[AccessArea.WorkItems].Write == Check.No ? "PAT ohne Schreibrecht"
-        : projectRights?[AccessArea.WorkItems].Write == Check.No ? "kein Projektrecht zum Bearbeiten"
+        patScope?[AccessArea.WorkItems].Write == Check.No ? "PAT without write permission"
+        : projectRights?[AccessArea.WorkItems].Write == Check.No ? "no project permission to edit"
         : null;
 
-    public const string UntestedHint = "Schreibrecht nicht prüfbar – Azure DevOps entscheidet beim Schreiben";
+    public const string UntestedHint = "Write permission not testable – Azure DevOps decides when writing";
 
     public static ProjectAccessStatus For(ProjectRef p, PermissionSettings settings)
     {
@@ -76,8 +76,8 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
 
         var derivation = new List<string>
         {
-            $"Work Items Schreiben: PAT {pat.Write.Display()} · Projektrecht {proj.Write.Display()} → {wi.Write.Display()}",
-            $"Schreibschalter {(p.Project.AllowWrite ? "an" : "aus")} · Modus Schreib-Tools: {ModeText(bestMode)}",
+            $"Work items write: PAT {pat.Write.Display()} · project permission {proj.Write.Display()} → {wi.Write.Display()}",
+            $"Write switch {(p.Project.AllowWrite ? "on" : "off")} · mode of write tools: {ModeText(bestMode)}",
         };
 
         AccessStatusKind kind;
@@ -116,8 +116,8 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
 
     private static string ModeText(PermissionMode m) => m switch
     {
-        PermissionMode.Allowed => "Erlaubt",
-        PermissionMode.Ask => "Nachfragen",
-        _ => "Gesperrt",
+        PermissionMode.Allowed => "Allowed",
+        PermissionMode.Ask => "Ask",
+        _ => "Blocked",
     };
 }

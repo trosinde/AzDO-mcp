@@ -45,7 +45,7 @@ public sealed class ProjectDiscovery(AzdoClientFactory factory, TimeProvider? ti
         var rights = await reader.ReadAsync(projects, ct).ConfigureAwait(false);
         if (!reader.UsedSecurityApi)
         {
-            notes.Add("Security-API nicht verfügbar – Projektrechte per Lese-Test ermittelt (Schreiben: n/a).");
+            notes.Add("Security API not available – project permissions determined by a read test (write: n/a).");
         }
 
         // 4. PAT scope (collection-wide), probed on the project with the best rights so that a missing
@@ -117,7 +117,7 @@ public static class PatScopeProbe
         {
             var probe = await Probe(() => projectClient.JsonPatchAsync(HttpMethod.Post,
                 $"{p}/_apis/wit/workitems/$Task?validateOnly=true&api-version={AzdoClient.ApiVersion}",
-                new JsonArray(new JsonObject { ["op"] = "add", ["path"] = "/fields/System.Title", ["value"] = "Berechtigungsprüfung" }), ct)).ConfigureAwait(false);
+                new JsonArray(new JsonObject { ["op"] = "add", ["path"] = "/fields/System.Title", ["value"] = "Permission check" }), ct)).ConfigureAwait(false);
             // A missing "Task" type (400/404) says nothing about the scope; only 401/403 deny writing.
             wiWrite = probe == ProbeResult.Denied ? Check.No : Check.Yes;
         }

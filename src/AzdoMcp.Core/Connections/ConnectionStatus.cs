@@ -24,7 +24,7 @@ public static class ExpiryClassifier
 
         if (c.PatExpires is { } expires && expires < today)
         {
-            return new(StatusLevel.Error, "abgelaufen", c.LastAuthFailure is null ? "abgelaufen" : "401");
+            return new(StatusLevel.Error, "expired", c.LastAuthFailure is null ? "expired" : "401");
         }
 
         if (c.LastAuthFailure is not null)
@@ -34,7 +34,7 @@ public static class ExpiryClassifier
 
         if (c.PatExpires is { } exp && exp.DayNumber - today.DayNumber <= c.ReminderDays)
         {
-            return new(StatusLevel.Warning, ExpiryText(c, today), "PAT erneuern");
+            return new(StatusLevel.Warning, ExpiryText(c, today), "Renew PAT");
         }
 
         return new(StatusLevel.Ok, ExpiryText(c, today), "OK");
@@ -44,16 +44,16 @@ public static class ExpiryClassifier
     {
         if (c.PatExpires is not { } expires)
         {
-            return "unbekannt";
+            return "unknown";
         }
 
         var days = expires.DayNumber - today.DayNumber;
         return days switch
         {
-            < 0 => "abgelaufen",
-            0 => "heute",
-            1 => "in 1 Tag",
-            _ => $"in {days} Tagen",
+            < 0 => "expired",
+            0 => "today",
+            1 => "in 1 day",
+            _ => $"in {days} days",
         };
     }
 

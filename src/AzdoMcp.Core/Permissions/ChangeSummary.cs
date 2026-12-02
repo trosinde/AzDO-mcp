@@ -15,19 +15,19 @@ public static class ChangeSummary
     private static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
     {
         ["System.State"] = "Status",
-        ["System.Title"] = "Titel",
-        ["System.AssignedTo"] = "Zugewiesen an",
-        ["System.AreaPath"] = "Bereich",
+        ["System.Title"] = "Title",
+        ["System.AssignedTo"] = "Assigned to",
+        ["System.AreaPath"] = "Area",
         ["System.IterationPath"] = "Iteration",
         ["System.Tags"] = "Tags",
-        ["System.Description"] = "Beschreibung",
-        ["System.Reason"] = "Grund",
-        ["Microsoft.VSTS.Common.Priority"] = "Priorität",
-        ["Microsoft.VSTS.Common.Severity"] = "Schweregrad",
-        ["Microsoft.VSTS.Scheduling.RemainingWork"] = "Restarbeit",
-        ["Microsoft.VSTS.Scheduling.OriginalEstimate"] = "Schätzung",
+        ["System.Description"] = "Description",
+        ["System.Reason"] = "Reason",
+        ["Microsoft.VSTS.Common.Priority"] = "Priority",
+        ["Microsoft.VSTS.Common.Severity"] = "Severity",
+        ["Microsoft.VSTS.Scheduling.RemainingWork"] = "Remaining work",
+        ["Microsoft.VSTS.Scheduling.OriginalEstimate"] = "Original estimate",
         ["Microsoft.VSTS.Scheduling.StoryPoints"] = "Story Points",
-        ["Microsoft.VSTS.Common.AcceptanceCriteria"] = "Akzeptanzkriterien",
+        ["Microsoft.VSTS.Common.AcceptanceCriteria"] = "Acceptance criteria",
     };
 
     public static string Label(string field) => Labels.TryGetValue(field, out var l) ? l : field;
@@ -38,9 +38,9 @@ public static class ChangeSummary
         var id = args.Has("id") ? SafeInt(args, "id") : null;
         return tool.Name switch
         {
-            "create_work_item" => $"{client} möchte ein {args.String("type") ?? "Work Item"}{where} anlegen",
-            _ when tool.IsWrite && id is not null => $"{client} möchte #{id}{where} ändern",
-            _ => $"{client} möchte {tool.Name}{where} ausführen",
+            "create_work_item" => $"{client} wants to create a {args.String("type") ?? "work item"}{where}",
+            _ when tool.IsWrite && id is not null => $"{client} wants to change #{id}{where}",
+            _ => $"{client} wants to run {tool.Name}{where}",
         };
     }
 
@@ -55,11 +55,11 @@ public static class ChangeSummary
             detail = tool.Name switch
             {
                 "update_work_item" => await UpdateSummary(args, client, ct).ConfigureAwait(false),
-                "create_work_item" => $"Typ {args.String("type")}, Titel „{Short(args.String("title"))}“" + FieldList(args.Object("fields")),
-                "add_work_item_comment" => $"Kommentar: „{Short(args.String("text"))}“",
-                "update_work_item_comment" => $"Kommentar {args.String("commentId")} ändern: „{Short(args.String("text"))}“",
-                "add_work_item_relation" => $"Verknüpfung {args.String("relationType")} → #{args.String("targetId")}",
-                "add_work_item_attachment" => $"Anhang {args.String("fileName") ?? Path.GetFileName(args.String("filePath") ?? "")}",
+                "create_work_item" => $"Type {args.String("type")}, title “{Short(args.String("title"))}”" + FieldList(args.Object("fields")),
+                "add_work_item_comment" => $"Comment: “{Short(args.String("text"))}”",
+                "update_work_item_comment" => $"Change comment {args.String("commentId")}: “{Short(args.String("text"))}”",
+                "add_work_item_relation" => $"Link {args.String("relationType")} → #{args.String("targetId")}",
+                "add_work_item_attachment" => $"Attachment {args.String("fileName") ?? Path.GetFileName(args.String("filePath") ?? "")}",
                 _ => GenericSummary(args),
             };
         }
@@ -92,7 +92,7 @@ public static class ChangeSummary
 
         if (changes.Count == 0)
         {
-            return "keine Änderung angegeben";
+            return "no change given";
         }
 
         JsonNode? current = null;
@@ -120,7 +120,7 @@ public static class ChangeSummary
     private static string FieldList(System.Text.Json.Nodes.JsonObject? fields) =>
         fields is null || fields.Count == 0 ? "" : ", " + string.Join(", ", fields.Select(kv => $"{Label(kv.Key)} = {Format(kv.Value)}"));
 
-    private static string GenericSummary(ToolArgs args) => "Aufruf mit den angegebenen Parametern";
+    private static string GenericSummary(ToolArgs args) => "Call with the given parameters";
 
     private static string Format(JsonNode? node) => node switch
     {
