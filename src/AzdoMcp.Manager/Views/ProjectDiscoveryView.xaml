@@ -55,7 +55,7 @@
         </DockPanel>
 
         <Grid>
-            <!-- ── Step 1: Verbindung ─────────────────────────── -->
+            <!-- ── Step 1: Connection ─────────────────────────── -->
             <Grid Visibility="{Binding IsConnectionStep, Converter={StaticResource BoolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -144,7 +144,7 @@
                 </Border>
             </Grid>
 
-            <!-- ── Step 2: Projekte (artboard "Erkennung") ────── -->
+            <!-- ── Step 2: Projects (artboard "Erkennung") ────── -->
             <DockPanel Visibility="{Binding IsProjectsStep, Converter={StaticResource BoolToVis}}">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -208,7 +208,7 @@
                 </Border>
             </DockPanel>
 
-            <!-- ── Step 3..n: Projekt k von n ─────────────────── -->
+            <!-- ── Step 3..n: Project k of n ─────────────────── -->
             <Border Visibility="{Binding IsProjectStep, Converter={StaticResource BoolToVis}}">
             <Grid DataContext="{Binding CurrentSetup}">
                 <Grid.ColumnDefinitions>
@@ -281,7 +281,7 @@
             </Grid>
             </Border>
 
-            <!-- ── Zusammenfassung ────────────────────────────── -->
+            <!-- ── Summary ────────────────────────────── -->
             <Border Style="{StaticResource Card}" Visibility="{Binding IsSummaryStep, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top">

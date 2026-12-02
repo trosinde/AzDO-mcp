@@ -12,19 +12,19 @@ using AzdoMcp.Core.Tools;
 namespace AzdoMcp.Tests;
 
 /// <summary>Placeholder values only – no real servers or tokens in tests.</summary>
-/// <summary>Shorthands for Lesen/Schreiben values.</summary>
+/// <summary>Shorthands for read/Write values.</summary>
 internal static class Acc
 {
-    /// <summary>ja/ja</summary>
+    /// <summary>yes/ja</summary>
     public static readonly AreaAccess W = new(Check.Yes, Check.Yes);
 
-    /// <summary>ja/nein – reading allowed, writing checked and denied.</summary>
+    /// <summary>yes/no – reading allowed, writing checked and denied.</summary>
     public static readonly AreaAccess Ro = new(Check.Yes, Check.No);
 
-    /// <summary>ja/n/a – reading allowed, writing not testable.</summary>
+    /// <summary>yes/n/a – reading allowed, writing not testable.</summary>
     public static readonly AreaAccess Rn = new(Check.Yes, Check.NotTestable);
 
-    /// <summary>nein/nein</summary>
+    /// <summary>no/no</summary>
     public static readonly AreaAccess N = new(Check.No, Check.No);
 
     public static AreaRights Of(AreaAccess wi, AreaAccess? code = null, AreaAccess? test = null, AreaAccess? iter = null, AreaAccess? pipelines = null)

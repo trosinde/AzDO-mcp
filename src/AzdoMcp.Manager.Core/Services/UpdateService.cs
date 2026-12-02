@@ -51,7 +51,7 @@ public enum UpdateState
     Failed,
 }
 
-/// <summary>Footer status and "Jetzt aktualisieren".</summary>
+/// <summary>Footer status and "Update now".</summary>
 public sealed class UpdateService : ObservableObject
 {
     private readonly IUpdateBackend? _backend;

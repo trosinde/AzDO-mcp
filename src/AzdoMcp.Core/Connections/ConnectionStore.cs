@@ -207,7 +207,7 @@ public sealed partial class ConnectionStore
         }
     }
 
-    /// <summary>Proposes a Kurzname that meets the rules and is not used yet ("DPO", "OPS2", …).</summary>
+    /// <summary>Proposes a Short name that meets the rules and is not used yet ("DPO", "OPS2", …).</summary>
     public string SuggestAlias(string projectName, IEnumerable<string>? reserved = null) =>
         ShortName.Suggest(projectName, AllProjects().Select(p => p.Alias).Concat(reserved ?? []));
 
@@ -252,7 +252,7 @@ public sealed partial class ConnectionStore
 
         Validate(copy);
 
-        // Strict Kurzname rules for new or changed names; unchanged legacy aliases stay valid.
+        // Strict Short name rules for new or changed names; unchanged legacy aliases stay valid.
         var stored = list.FirstOrDefault(c => c.Id == copy.Id)?.Projects.ToDictionary(p => p.Key) ?? [];
         foreach (var p in copy.Projects)
         {
@@ -475,8 +475,8 @@ public sealed partial class ConnectionStore
 public static class SchemaMigration
 {
     /// <summary>
-    /// Converts schema 2 rights ("levels": Write/Read/None) to Lesen/Schreiben. "Read" becomes ja/n/a,
-    /// except Work Items, which becomes ja/nein so no write is possible before the next discovery.
+    /// Converts schema 2 rights ("levels": Write/Read/None) to read/Write. "Read" becomes yes/n/a,
+    /// except Work Items, which becomes yes/no so no write is possible before the next discovery.
     /// </summary>
     public static string FromV2(string json)
     {

@@ -80,7 +80,7 @@ public interface IRunKey
     void Delete(string name);
 }
 
-/// <summary>"Autostart bei Anmeldung" – per-user Run key, no admin rights.</summary>
+/// <summary>"Start at sign-in" – per-user Run key, no admin rights.</summary>
 public sealed class AutostartService(IRunKey runKey, string managerExePath)
 {
     public const string ValueName = "AzdoMcpManager";

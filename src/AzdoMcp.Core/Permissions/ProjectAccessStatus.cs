@@ -22,7 +22,7 @@ public enum ReadOnlyReason
 
 /// <summary>
 /// What the server does in a project, with the reason when it only reads. One place for the
-/// Übersicht, the wizard, "Tools &amp; Rechte", list_projects and the discover command.
+/// Overview, the wizard, "Tools &amp; permissions", list_projects and the discover command.
 /// </summary>
 public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? Reason, bool WriteUntested, IReadOnlyList<string> Derivation)
 {
@@ -54,7 +54,7 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
         _ => "write tools blocked",
     };
 
-    /// <summary>Why the Schreibschalter cannot be switched on, or null when it can.</summary>
+    /// <summary>Why the Write switch cannot be switched on, or null when it can.</summary>
     public static string? WriteLockHint(AreaRights? patScope, AreaRights? projectRights) =>
         patScope?[AccessArea.WorkItems].Write == Check.No ? "PAT without write permission"
         : projectRights?[AccessArea.WorkItems].Write == Check.No ? "no project permission to edit"

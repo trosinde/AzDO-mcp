@@ -1,6 +1,6 @@
 namespace AzdoMcp.Core;
 
-/// <summary>Tool groups as shown on the "Tools &amp; Rechte" page.</summary>
+/// <summary>Tool groups as shown on the "Tools &amp; permissions" page.</summary>
 public enum ToolGroup
 {
     WorkItemsRead,

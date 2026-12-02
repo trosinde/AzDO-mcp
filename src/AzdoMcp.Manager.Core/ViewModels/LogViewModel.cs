@@ -14,7 +14,7 @@ public sealed record LogRow(AuditRecord Record, string Time, string Client, stri
     public bool IsPending => Record.Outcome == AuditOutcome.Pending;
 }
 
-/// <summary>Page "Protokoll" with the "Freigabe nötig" panel.</summary>
+/// <summary>Page "Log" with the "Approval required" panel.</summary>
 public sealed class LogViewModel : ObservableObject
 {
     public const string AllConnections = "All connections";
@@ -77,7 +77,7 @@ public sealed class LogViewModel : ObservableObject
         }
     }
 
-    /// <summary>Request shown in the "Freigabe nötig" panel.</summary>
+    /// <summary>Request shown in the "Approval required" panel.</summary>
     public ApprovalRequest? SelectedApproval
     {
         get => _selectedApproval;
@@ -108,7 +108,7 @@ public sealed class LogViewModel : ObservableObject
         ? string.Join("\n", r.Summary[(r.Summary.IndexOf(':') + 1)..].Split(", ").Select(s => s.Trim()))
         : "";
 
-    /// <summary>"offen 0:42".</summary>
+    /// <summary>"open 0:42".</summary>
     public string Remaining { get => _remaining; private set => Set(ref _remaining, value); }
 
     /// <summary>Most recent first; pending + final records of one approval shown as one row.</summary>

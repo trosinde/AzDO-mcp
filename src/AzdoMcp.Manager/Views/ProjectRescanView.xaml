@@ -31,7 +31,7 @@
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,10,0">
-                <!-- + Neu sichtbar -->
+                <!-- + Newly visible -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Style="{StaticResource GroupHead}"><Run Text="+ " Foreground="{StaticResource OkFg}" /><Run Text="{Binding NewRows.Count, Mode=OneWay}" /><Run Text=" Newly visible – check = set up" /></TextBlock>
@@ -61,7 +61,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- − Nicht mehr sichtbar -->
+                <!-- − No longer visible -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Style="{StaticResource GroupHead}"><Run Text="− " Foreground="{StaticResource ErrFg}" /><Run Text="{Binding MissingRows.Count, Mode=OneWay}" /><Run Text=" No longer visible – stays set up, is not deleted" /></TextBlock>
@@ -82,7 +82,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ≠ Rechte geändert -->
+                <!-- ≠ Permissions changed -->
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Style="{StaticResource GroupHead}"><Run Text="≠ " Foreground="{StaticResource WarnFg}" /><Run Text="{Binding ChangedRows.Count, Mode=OneWay}" /><Run Text=" Permissions changed (old → new)" /><Run Text=" – only changes from or to “no”" FontWeight="Normal" Foreground="{StaticResource TextMuted}" /></TextBlock>

@@ -21,13 +21,13 @@ public sealed class ToolInvocation
 
     public required TimeProvider Time { get; init; }
 
-    /// <summary>Kurzname of the target project (for messages).</summary>
+    /// <summary>Short name of the target project (for messages).</summary>
     public string? ProjectAlias { get; init; }
 
     /// <summary>Target project; null for tools without a connection.</summary>
     public ProjectRef? Target { get; init; }
 
-    /// <summary>False only when the effective Lesen of <paramref name="area"/> was checked and denied.</summary>
+    /// <summary>False only when the effective read of <paramref name="area"/> was checked and denied.</summary>
     public bool CanRead(AccessArea area) => Target is null || Target.Effective[area].Read != Check.No;
 
     /// <summary>Note for data of an area that was left out.</summary>

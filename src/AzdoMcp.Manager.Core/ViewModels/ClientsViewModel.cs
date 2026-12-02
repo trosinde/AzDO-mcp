@@ -43,7 +43,7 @@ public sealed class ClientCard : ObservableObject
     public ObservableCollection<ClientAction> Actions { get; } = [];
 }
 
-/// <summary>Page "MCP-Clients einbinden".</summary>
+/// <summary>Page "Connect MCP clients".</summary>
 public sealed class ClientsViewModel : ObservableObject
 {
     public const string Intro = "PATs stay in your user profile, never in a client configuration.";

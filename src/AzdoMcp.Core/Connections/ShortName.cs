@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace AzdoMcp.Core.Connections;
 
 /// <summary>
-/// Kurzname of a project: what the user and the AI write in prompts ("offene Bugs in SHOP").
+/// Short name of a project: what the user and the AI write in prompts ("open bugs in SHOP").
 /// 2–10 characters (letters, digits, "-"), starts with a letter, stored in capitals.
 /// </summary>
 public static partial class ShortName
@@ -13,7 +13,7 @@ public static partial class ShortName
 
     public static readonly IReadOnlySet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PR", "BUG", "ID", "TEST", "TASK", "ALL" };
 
-    /// <summary>Error text for a new or edited Kurzname, or null when it is valid.</summary>
+    /// <summary>Error text for a new or edited Short name, or null when it is valid.</summary>
     public static string? Validate(string? value)
     {
         var v = (value ?? "").Trim();

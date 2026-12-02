@@ -45,7 +45,7 @@ public static class ChangeSummary
     }
 
     /// <summary>
-    /// Summary line; for update_work_item the current values are read first (read call) to show "alt → neu".
+    /// Summary line; for update_work_item the current values are read first (read call) to show "old → new".
     /// </summary>
     public static async Task<string> BuildAsync(ToolDefinition tool, ToolArgs args, AzdoClient? client, CancellationToken ct)
     {

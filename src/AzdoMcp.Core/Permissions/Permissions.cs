@@ -10,13 +10,13 @@ namespace AzdoMcp.Core.Permissions;
 [JsonConverter(typeof(JsonStringEnumConverter<PermissionMode>))]
 public enum PermissionMode
 {
-    /// <summary>Erlaubt – runs immediately.</summary>
+    /// <summary>Allowed – runs immediately.</summary>
     Allowed = 0,
 
-    /// <summary>Nachfragen – needs approval per call.</summary>
+    /// <summary>Ask – needs approval per call.</summary>
     Ask = 1,
 
-    /// <summary>Gesperrt – not offered to the AI.</summary>
+    /// <summary>Blocked – not offered to the AI.</summary>
     Blocked = 2,
 }
 
@@ -44,7 +44,7 @@ public sealed class ScopeModes
     public ScopeModes Clone() => new() { Groups = new(Groups), Tools = new(Tools) };
 }
 
-/// <summary>Where a mode came from – for the "wie Gruppe / Ausnahme" hints and messages.</summary>
+/// <summary>Where a mode came from – for the "as group / Override" hints and messages.</summary>
 public enum ModeSource
 {
     Default,
@@ -224,7 +224,7 @@ public static class PermissionEvaluator
 
             var effective = target.Effective;
             var area = Access.AreaOf(tool.Group);
-            // Only a checked "nein" restricts; "n/a" and "?" leave the decision to Azure DevOps.
+            // Only a checked "no" restricts; "n/a" and "?" leave the decision to Azure DevOps.
             if (effective[area].Read == Check.No)
             {
                 return new(PermissionMode.Blocked, $"403 scope missing – {area.Display()}: no access in {alias}", PermissionBlockKind.MissingScope);
@@ -376,11 +376,11 @@ public static class ToolListing
         return result;
     }
 
-    /// <summary>Stable fingerprint to detect when list_changed must be sent (includes the Kurznamen).</summary>
+    /// <summary>Stable fingerprint to detect when list_changed must be sent (includes the Short names).</summary>
     public static string Signature(IEnumerable<ToolDefinition> tools) =>
         string.Join("\n", tools.Select(t => t.Name + "|" + t.Description + "|" + t.InputSchema.ToJsonString()));
 
-    /// <summary>The "project" parameter lists the configured Kurznamen as allowed values.</summary>
+    /// <summary>The "project" parameter lists the configured Short names as allowed values.</summary>
     public static System.Text.Json.Nodes.JsonObject WithShortNames(System.Text.Json.Nodes.JsonObject schema, IReadOnlyList<ProjectRef> projects)
     {
         if (projects.Count == 0 || schema["properties"]?["project"] is null)

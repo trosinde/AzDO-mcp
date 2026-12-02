@@ -9,8 +9,8 @@ public enum StatusLevel
 }
 
 /// <param name="Level">Ampel colour.</param>
-/// <param name="ExpiryText">Text for "PAT läuft ab", e.g. "in 4 Tagen" or "abgelaufen".</param>
-/// <param name="StatusText">Text for "Status", e.g. "OK", "PAT erneuern", "401".</param>
+/// <param name="ExpiryText">Text for "PAT expires", e.g. "in 4 days" or "expired".</param>
+/// <param name="StatusText">Text for "Status", e.g. "OK", "Renew PAT", "401".</param>
 public sealed record ConnectionStatus(StatusLevel Level, string ExpiryText, string StatusText);
 
 public static class ExpiryClassifier

@@ -41,7 +41,7 @@ public sealed class ToolExecutor
 
     public PermissionStore Permissions => _permissions;
 
-    /// <summary>Instructions for MCP initialize with the current Kurznamen.</summary>
+    /// <summary>Instructions for MCP initialize with the current Short names.</summary>
     public string Instructions()
     {
         try

@@ -26,7 +26,7 @@ public sealed class AzdoApiException(AzdoErrorKind kind, int? status, string mes
 
     public int? StatusCode { get; } = status;
 
-    /// <summary>Short text for the protocol column "Ergebnis".</summary>
+    /// <summary>Short text for the protocol column "Result".</summary>
     public string ShortResult => Kind switch
     {
         AzdoErrorKind.Unauthorized => "401 PAT expired",

@@ -3,7 +3,7 @@ using AzdoMcp.Core.Connections;
 namespace AzdoMcp.Core.Tools;
 
 /// <summary>
-/// Instructions sent at MCP initialize: the Kurznamen of all visible projects, so the AI knows from the
+/// Instructions sent at MCP initialize: the Short names of all visible projects, so the AI knows from the
 /// first message that "SHOP" means an Azure DevOps project. Contains no PAT and no collection URL.
 /// </summary>
 public static class ServerInstructions

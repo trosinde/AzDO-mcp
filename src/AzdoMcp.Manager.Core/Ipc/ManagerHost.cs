@@ -104,7 +104,7 @@ public sealed class ManagerHost : IAsyncDisposable
         return true;
     }
 
-    /// <summary>"Stoppen": every server rejects calls until <see cref="ResumeAsync"/>.</summary>
+    /// <summary>"Stop": every server rejects calls until <see cref="ResumeAsync"/>.</summary>
     public Task PauseAsync()
     {
         _paused = true;
@@ -133,7 +133,7 @@ public sealed class ManagerHost : IAsyncDisposable
         return Instances.Count;
     }
 
-    /// <summary>"Neu starten": servers re-read configuration and refresh their tool list.</summary>
+    /// <summary>"Restart": servers re-read configuration and refresh their tool list.</summary>
     public Task ReloadAsync() => BroadcastAsync(new IpcMessage { Type = MessageTypes.Reload });
 
     private async Task BroadcastAsync(IpcMessage message)

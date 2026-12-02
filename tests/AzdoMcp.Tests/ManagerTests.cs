@@ -835,10 +835,10 @@ public class ProjectRescanTests
         Assert.False(vm.NewRows.Single().IsSelected); // no access → not preselected
         Assert.Equal(["QA"], vm.MissingRows.Select(r => r.Alias));
         var beta = vm.ChangedRows.Single(r => r.Name == "BETA");
-        // Security API now answers: WI readable, contribute/test plans denied → moves to or from "nein"
+        // Security API now answers: WI readable, contribute/test plans denied → moves to or from "no"
         Assert.Equal(["Work Items Read no→yes", "Code Write n/a→no", "Test Write n/a→no"],
             beta.Changes.Select(c => $"{c.Area} {c.Old.Text}→{c.New.Text}"));
-        // Alpha: Code Schreiben ja → n/a is not a move to or from "nein"
+        // Alpha: Code Write yes → n/a is not a move to or from "no"
         Assert.DoesNotContain(vm.ChangedRows, r => r.Name == "ALPHA");
         Assert.Contains("3 change", vm.Summary);
     }

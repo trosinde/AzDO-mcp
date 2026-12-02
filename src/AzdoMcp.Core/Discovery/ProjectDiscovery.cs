@@ -142,7 +142,7 @@ public static class PatScopeProbe
         Other,
     }
 
-    /// <summary>Ok → ja, 401/403 → nein, any other failure → n/a.</summary>
+    /// <summary>Ok → ja, 401/403 → no, any other failure → n/a.</summary>
     internal static Check ToCheck(ProbeResult r) => r switch
     {
         ProbeResult.Ok => Check.Yes,
@@ -270,7 +270,7 @@ public sealed class ProjectRightsReader(AzdoClient client)
     /// <summary>Without reading an area there is no writing in it either.</summary>
     private static AreaAccess Pair(Check read, Check write) => new(read, read == Check.No ? Check.No : write);
 
-    /// <summary>Answered permission → ja/nein; action not offered by this server → n/a.</summary>
+    /// <summary>Answered permission → yes/no; action not offered by this server → n/a.</summary>
     private static Check Bit(Dictionary<string, bool>? answers, string id) =>
         answers is null ? Check.NotTestable : answers.GetValueOrDefault(id) ? Check.Yes : Check.No;
 

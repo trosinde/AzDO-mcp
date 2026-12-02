@@ -8,7 +8,7 @@ using AzdoMcp.Manager.Core.Mvvm;
 
 namespace AzdoMcp.Manager.Core.ViewModels;
 
-/// <summary>One line of "Verbindung / Projekt": a connection (IsProject = false) or a project below it.</summary>
+/// <summary>One line of "Connection / project": a connection (IsProject = false) or a project below it.</summary>
 public sealed record OverviewRow(
     bool IsProject,
     string ConnectionId,
@@ -24,7 +24,7 @@ public sealed record OverviewRow(
 
 public sealed record ClientRow(ClientKind Kind, string Name, string Detail, Pill Status);
 
-/// <summary>Page "Übersicht".</summary>
+/// <summary>Page "Overview".</summary>
 public sealed class OverviewViewModel : ObservableObject
 {
     public const string Footnote1 = "Per area read | write: green = yes · red = no · grey = n/a (not testable without a real write) or ? (not checked yet). WI = work items, Iter = iterations.";
@@ -212,7 +212,7 @@ public sealed class OverviewViewModel : ObservableObject
         OnPropertyChanged(nameof(LegacyText));
     }
 
-    /// <summary>"schreibt direkt", "schreibt mit Freigabe", "nur Lesen", "kein Zugriff", "nicht mehr sichtbar".</summary>
+    /// <summary>"writes directly", "writes with approval", "read only", "no access", "no longer visible".</summary>
     public static string ProjectStatus(ProjectRef p, PermissionSettings settings) => ProjectAccessStatus.For(p, settings).Text;
 
     private static string CollectionName(Connection c) =>

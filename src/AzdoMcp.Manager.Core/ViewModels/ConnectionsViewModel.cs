@@ -9,7 +9,7 @@ public sealed record ConnectionListItem(string Id, string Name, string Detail, P
 
 public sealed record ProjectListItem(string Alias, bool IsDefault, bool Visible);
 
-/// <summary>Editable Kurzname of one project in the connection editor.</summary>
+/// <summary>Editable Short name of one project in the connection editor.</summary>
 public sealed class ShortNameItem : ObservableObject
 {
     private readonly ConnectionsViewModel _owner;
@@ -57,7 +57,7 @@ public sealed record ReminderOption(int Days, string Text);
 
 public sealed record DefaultProjectOption(string ConnectionId, string ProjectKey, string Text);
 
-/// <summary>Page "Verbindungen &amp; PATs": one connection = one collection + one PAT; projects via the wizard.</summary>
+/// <summary>Page "Connections &amp; PATs": one connection = one collection + one PAT; projects via the wizard.</summary>
 public sealed class ConnectionsViewModel : ObservableObject
 {
     public const string PatMask = "••••••••••••••••••••••••••••";
@@ -252,7 +252,7 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public ReminderOption Reminder { get => _reminder; set => Edit(ref _reminder, value); }
 
-    /// <summary>Standardprojekt across all connections.</summary>
+    /// <summary>Default project across all connections.</summary>
     public DefaultProjectOption? DefaultProject
     {
         get => _defaultProject;

@@ -257,7 +257,7 @@ public partial class App : Application
         _tray = null;
         if (_host is not null)
         {
-            // Pending approvals end with "Manager beendet" on the server side.
+            // Pending approvals end with "Manager exited" on the server side.
             _host.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2));
         }
 

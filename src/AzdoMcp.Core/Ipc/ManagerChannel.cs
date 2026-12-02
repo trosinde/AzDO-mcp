@@ -76,7 +76,7 @@ public sealed class ManagerChannel : IManagerChannel, IAsyncDisposable
 
     public bool IsConnected => _writer is not null;
 
-    /// <summary>Raised when the Manager asks to reload configuration ("Neu starten").</summary>
+    /// <summary>Raised when the Manager asks to reload configuration ("Restart").</summary>
     public event Action? ReloadRequested;
 
     /// <summary>Raised when the Manager asks this server to exit (before an update).</summary>

@@ -19,14 +19,14 @@ public sealed class RescanNewRow(DiscoveredProject project) : ObservableObject
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 }
 
-/// <summary>"Work Items Schreiben" with old → new.</summary>
+/// <summary>"Work Items Write" with old → new.</summary>
 public sealed record RescanChange(string Area, Pill Old, Pill New);
 
 public sealed record RescanChangedRow(string Name, IReadOnlyList<RescanChange> Changes, string Note);
 
 public sealed record RescanMissingRow(string Alias, string ProjectKey);
 
-/// <summary>Page "Projekte neu einlesen": diff against the stored projects.</summary>
+/// <summary>Page "Rescan projects": diff against the stored projects.</summary>
 public sealed class ProjectRescanViewModel : ObservableObject
 {
     public const string ApplyNote = "What “Apply” changes: new projects with the default (read = Allowed, write = Ask, write switch off). More permissions never enable write automatically; fewer permissions block immediately.";

@@ -18,7 +18,7 @@ public enum WizardStepKind
 
 public sealed record WizardStepInfo(string Title, bool IsCurrent, bool IsDone);
 
-/// <summary>A row of step "Projekte".</summary>
+/// <summary>A row of step "Projects".</summary>
 public sealed class DiscoveryRow : ObservableObject
 {
     private bool _isSelected;
@@ -69,7 +69,7 @@ public sealed class GroupModeChoice : ObservableObject
     /// <summary>The value the project would inherit; only differences are stored.</summary>
     public PermissionMode Inherited { get; }
 
-    /// <summary>"kein Zugriff" / "nur Lesen" when the effective right does not allow the group.</summary>
+    /// <summary>"no access" / "read only" when the effective right does not allow the group.</summary>
     public string? LockReason { get; }
 
     public bool IsLocked => LockReason is not null;
@@ -100,7 +100,7 @@ public sealed class GroupModeChoice : ObservableObject
     public bool IsChanged => !IsLocked && Mode != Inherited;
 }
 
-/// <summary>State of one "Projekt k von n" step.</summary>
+/// <summary>State of one "Project k of n" step.</summary>
 public sealed class ProjectSetup : ObservableObject
 {
     private string _alias;
@@ -124,10 +124,10 @@ public sealed class ProjectSetup : ObservableObject
 
     public IReadOnlyList<GroupModeChoice> Groups { get; }
 
-    /// <summary>Kurzname for prompts; checked against the rules while typing.</summary>
+    /// <summary>Short name for prompts; checked against the rules while typing.</summary>
     public string Alias { get => _alias; set { if (Set(ref _alias, value)) { AliasError = ShortName.Validate(value); OnPropertyChanged(nameof(AliasHint)); } } }
 
-    /// <summary>Preview of how the Kurzname is used in a prompt.</summary>
+    /// <summary>Preview of how the Short name is used in a prompt.</summary>
     public string AliasHint => $"How to address it: “open bugs in {(string.IsNullOrWhiteSpace(Alias) ? "…" : ShortName.Normalize(Alias))}”";
 
     public static string RuleText => ShortName.RuleText + "; not PR, BUG, ID, TEST, TASK, ALL.";
@@ -136,12 +136,12 @@ public sealed class ProjectSetup : ObservableObject
 
     public bool IsDefault { get => _isDefault; set => Set(ref _isDefault, value); }
 
-    /// <summary>Schreibschalter; locked only by a checked "nein" for Work Items Schreiben.</summary>
+    /// <summary>Write switch; locked only by a checked "no" for Work Items Write.</summary>
     public bool AllowWrite { get => _allowWrite; set => Set(ref _allowWrite, value && CanWrite); }
 
     public bool CanWrite => Project.Effective[AccessArea.WorkItems].Write != Check.No;
 
-    /// <summary>Reason the switch is locked: the project right if it says "nein", otherwise the PAT.</summary>
+    /// <summary>Reason the switch is locked: the project right if it says "no", otherwise the PAT.</summary>
     public string? WriteLockReason => CanWrite ? null
         : Project.ProjectRights[AccessArea.WorkItems].Write == Check.No ? "no project permission to edit" : "PAT without write permission";
 
@@ -165,8 +165,8 @@ public sealed class ProjectSetup : ObservableObject
 }
 
 /// <summary>
-/// Einrichtungs-Wizard: Verbindung → Projekte → one step per selected project → Zusammenfassung.
-/// Nothing is saved before "Übernehmen".
+/// Setup wizard: Connection → Projects → one step per selected project → Summary.
+/// Nothing is saved before "Apply".
 /// </summary>
 public sealed class SetupWizardViewModel : ObservableObject
 {
@@ -315,7 +315,7 @@ public sealed class SetupWizardViewModel : ObservableObject
 
     public string NextText => Step == WizardStepKind.Projects && SelectedCount == 0 ? "Continue to summary" : "Next";
 
-    // ── step Verbindung ────────────────────────────────────────
+    // ── step Connection ────────────────────────────────────────
 
     public ServerType ServerType { get => _serverType; set { if (Set(ref _serverType, value)) { InvalidateTest(); OnPropertyChanged(nameof(IsServices)); OnPropertyChanged(nameof(IsServer)); } } }
 
@@ -341,7 +341,7 @@ public sealed class SetupWizardViewModel : ObservableObject
 
     public string LastTested { get => _lastTested; private set => Set(ref _lastTested, value); }
 
-    // ── step Projekte ──────────────────────────────────────────
+    // ── step Projects ──────────────────────────────────────────
 
     public ObservableCollection<DiscoveryRow> Rows { get; } = [];
 
@@ -380,7 +380,7 @@ public sealed class SetupWizardViewModel : ObservableObject
 
     // ── entry points ───────────────────────────────────────────
 
-    /// <summary>"+ Neue Verbindung".</summary>
+    /// <summary>"+ New connection".</summary>
     public void StartNew()
     {
         _isNewConnection = true;
@@ -403,7 +403,7 @@ public sealed class SetupWizardViewModel : ObservableObject
         Raise();
     }
 
-    /// <summary>"Projekte erkennen" for an existing connection: starts at "Projekte".</summary>
+    /// <summary>"Discover projects" for an existing connection: starts at "Projects".</summary>
     public async Task StartForConnectionAsync(string connectionId)
     {
         StartNew();
@@ -414,7 +414,7 @@ public sealed class SetupWizardViewModel : ObservableObject
         await DiscoverAsync();
     }
 
-    /// <summary>From "Neu einlesen": continue with the project steps for the checked new projects.</summary>
+    /// <summary>From "Rescan": continue with the project steps for the checked new projects.</summary>
     public void StartFromRescan(Connection connection, string pat, DiscoveryResult result, IReadOnlyCollection<string> newProjectIds)
     {
         StartNew();

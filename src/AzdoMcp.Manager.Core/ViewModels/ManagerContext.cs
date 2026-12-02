@@ -111,10 +111,10 @@ public static class RelativeTime
     }
 }
 
-/// <summary>Lesen and Schreiben of one area as two pills.</summary>
+/// <summary>read and Write of one area as two pills.</summary>
 public sealed record RightsRow(AccessArea Area, string Name, string Short, Pill Read, Pill Write);
 
-/// <summary>Pills for check values: ja = green, nein = red, n/a and ? = grey with an explanation.</summary>
+/// <summary>Pills for check values: ja = green, no = red, n/a and ? = grey with an explanation.</summary>
 public static class RightPills
 {
     public static Pill Cell(Check? check, string? label = null)

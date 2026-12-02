@@ -81,7 +81,7 @@ public sealed class MainViewModel : ObservableObject
 
     public RelayCommand ToggleAutostartCommand { get; }
 
-    /// <summary>Click on "Update verfügbar" in the footer.</summary>
+    /// <summary>Click on "Update available" in the footer.</summary>
     public AsyncCommand UpdateCommand { get; }
 
     public bool CanUpdate => _ctx.Updates?.CanApply == true;
@@ -109,7 +109,7 @@ public sealed class MainViewModel : ObservableObject
 
     public StatusLevel OverallLevel { get => _overallLevel; private set => Set(ref _overallLevel, value); }
 
-    /// <summary>"Server läuft · 2 Clients aktiv" or "Server pausiert".</summary>
+    /// <summary>"Server running · 2 clients active" or "Server paused".</summary>
     public string TrayStatus { get => _trayStatus; private set => Set(ref _trayStatus, value); }
 
     public int PendingCount => _ctx.Host.PendingApprovals.Count;
@@ -171,7 +171,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
-        // Wizard and rescan belong to "Verbindungen & PATs" in the navigation.
+        // Wizard and rescan belong to "Connections & PATs" in the navigation.
         var navKey = key is "wizard" or "wizard-continue" or "rescan" ? "connections" : key;
         var item = NavItems.FirstOrDefault(n => n.Key == navKey) ?? NavItems[0];
         _current = item;
@@ -228,7 +228,7 @@ public sealed class MainViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>Opens "Protokoll" with a request selected (Details in the notification).</summary>
+    /// <summary>Opens "Log" with a request selected (Details in the notification).</summary>
     public void ShowApproval(string requestId)
     {
         Navigate("log");

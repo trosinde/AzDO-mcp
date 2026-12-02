@@ -57,7 +57,7 @@
         </Border>
     </DataTemplate>
 
-    <!-- Small value pill (ja / nein / n/a / ?) for the Lesen/Schreiben grid -->
+    <!-- Small value pill (yes / no / n/a / ?) for the read/Write grid -->
     <DataTemplate x:Key="MiniPill" DataType="{x:Type vm:Pill}">
         <Border CornerRadius="7" Height="17" Width="30" Margin="0,0,2,0" VerticalAlignment="Center"
                 Background="{Binding Tone, Converter={StaticResource ToneBg}}" ToolTip="{Binding Tooltip}">
@@ -66,7 +66,7 @@
         </Border>
     </DataTemplate>
 
-    <!-- Compact grid cell: Lesen | Schreiben of one area (items: vm:RightsRow); area names sit in RightsHeader -->
+    <!-- Compact grid cell: read | Write of one area (items: vm:RightsRow); area names sit in RightsHeader -->
     <DataTemplate x:Key="RightsCompactItem" DataType="{x:Type vm:RightsRow}">
         <StackPanel Orientation="Horizontal" Width="68" VerticalAlignment="Center">
             <ContentPresenter Content="{Binding Read}" ContentTemplate="{StaticResource MiniPill}" />
@@ -97,7 +97,7 @@
         <StackPanel Orientation="Horizontal" />
     </ItemsPanelTemplate>
 
-    <!-- Full table: Bereich | Lesen | Schreiben (content: list of vm:RightsRow) -->
+    <!-- Full table: Area | read | Write (content: list of vm:RightsRow) -->
     <DataTemplate x:Key="RightsTable">
         <StackPanel>
             <Grid Margin="0,0,0,2">
@@ -247,7 +247,7 @@
         </Setter>
     </Style>
 
-    <!-- Segmented switch Erlaubt / Nachfragen / Gesperrt -->
+    <!-- Segmented switch Allowed / Ask / Blocked -->
     <Style x:Key="SegBase" TargetType="RadioButton">
         <Setter Property="Height" Value="28" />
         <Setter Property="Padding" Value="10,0" />

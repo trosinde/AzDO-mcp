@@ -28,7 +28,7 @@ public static class Access
 {
     public static readonly AccessArea[] Areas = [AccessArea.WorkItems, AccessArea.Code, AccessArea.Pipelines, AccessArea.Test, AccessArea.Iterations];
 
-    /// <summary>"ja", "nein", "n/a" or "?".</summary>
+    /// <summary>"yes", "no", "n/a" or "?".</summary>
     public static string Display(this Check? check) => check switch
     {
         Check.Yes => "yes",
@@ -37,7 +37,7 @@ public static class Access
         _ => "?",
     };
 
-    /// <summary>Tooltip for values that are not a checked fact; null for ja/nein.</summary>
+    /// <summary>Tooltip for values that are not a checked fact; null for yes/no.</summary>
     public static string? Explain(this Check? check) => check switch
     {
         Check.NotTestable => "not testable without a real write",
@@ -56,7 +56,7 @@ public static class Access
 
     public static string Display(this AccessColumn column) => column == AccessColumn.Read ? "Read" : "Write";
 
-    /// <summary>nein beats ?, ? beats n/a, n/a beats ja.</summary>
+    /// <summary>no beats ?, ? beats n/a, n/a beats ja.</summary>
     public static Check? Combine(Check? a, Check? b) =>
         a == Check.No || b == Check.No ? Check.No
         : a is null || b is null ? null
@@ -89,7 +89,7 @@ public enum AccessColumn
     Write,
 }
 
-/// <summary>Lesen and Schreiben of one area.</summary>
+/// <summary>read and Write of one area.</summary>
 public sealed record AreaAccess(Check? Read = null, Check? Write = null)
 {
     public static readonly AreaAccess Unknown = new();
@@ -99,7 +99,7 @@ public sealed record AreaAccess(Check? Read = null, Check? Write = null)
     public static AreaAccess Combine(AreaAccess a, AreaAccess b) => new(Access.Combine(a.Read, b.Read), Access.Combine(a.Write, b.Write));
 }
 
-/// <summary>Lesen/Schreiben per area. A missing area or column means "?" (not checked yet).</summary>
+/// <summary>read/Write per area. A missing area or column means "?" (not checked yet).</summary>
 public sealed class AreaRights
 {
     public Dictionary<AccessArea, AreaAccess> Areas { get; set; } = [];
@@ -156,7 +156,7 @@ public sealed class ProjectEntry
 
     public bool IsDefault { get; set; }
 
-    /// <summary>Schreibschalter. New projects start with it off.</summary>
+    /// <summary>Write switch. New projects start with it off.</summary>
     public bool AllowWrite { get; set; }
 
     /// <summary>The user's rights in this project (Security API); null = unknown.</summary>
@@ -180,7 +180,7 @@ public sealed class Connection
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
-    /// <summary>Name der Verbindung, e.g. the server name.</summary>
+    /// <summary>Connection name, e.g. the server name.</summary>
     public string Name { get; set; } = "";
 
     public ServerType ServerType { get; set; } = ServerType.Server;
@@ -190,7 +190,7 @@ public sealed class Connection
 
     public DateOnly? PatExpires { get; set; }
 
-    /// <summary>Erinnerung: days before expiry that count as "bald".</summary>
+    /// <summary>Reminder: days before expiry that count as "soon".</summary>
     public int ReminderDays { get; set; } = 7;
 
     /// <summary>PAT scope per area from the last test/discovery; null = unknown.</summary>

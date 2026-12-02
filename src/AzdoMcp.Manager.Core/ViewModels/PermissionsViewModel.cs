@@ -15,7 +15,7 @@ public enum PermissionLevel
     Project,
 }
 
-/// <summary>Schreibschalter of one project, shared by all its rows.</summary>
+/// <summary>Write switch of one project, shared by all its rows.</summary>
 public sealed class WriteSwitch(PermissionsViewModel owner, ProjectRef project) : ObservableObject
 {
     private bool _allowWrite = project.Project.AllowWrite;
@@ -41,7 +41,7 @@ public sealed class WriteSwitch(PermissionsViewModel owner, ProjectRef project) 
     public bool IsChanged => _allowWrite != project.Project.AllowWrite;
 }
 
-/// <summary>One row of the "Tools &amp; Rechte" tree.</summary>
+/// <summary>One row of the "Tools &amp; permissions" tree.</summary>
 public sealed class PermissionNode : ObservableObject
 {
     private readonly PermissionsViewModel _owner;
@@ -157,7 +157,7 @@ public sealed class PermissionNode : ObservableObject
     }
 }
 
-/// <summary>Page "Tools &amp; Rechte": Gruppe → Tool → Verbindung → Projekt.</summary>
+/// <summary>Page "Tools &amp; permissions": Group → Tool → Connection → Project.</summary>
 public sealed class PermissionsViewModel : ObservableObject
 {
     public const string Subtitle = "Levels: group → tool → connection → project. The deepest level that is set applies; the write switch and the effective permission² always limit.";
@@ -437,14 +437,14 @@ public sealed class PermissionsViewModel : ObservableObject
         };
     }
 
-    /// <summary>The value a group needs: Lesen of its area, or Work Items Schreiben for write groups.</summary>
+    /// <summary>The value a group needs: read of its area, or Work Items Write for write groups.</summary>
     internal static Check? Needed(AreaAccess access, ToolGroup group) => group == ToolGroup.WorkItemsWrite ? access.Write : access.Read;
 
     internal static Check? NeededFor(ProjectRef p, ToolGroup group) => Needed(p.Effective[Access.AreaOf(group)], group);
 
     private static string Label(ToolGroup group) => $"{Access.AreaOf(group).Display()} {(group == ToolGroup.WorkItemsWrite ? "write" : "read")}";
 
-    /// <summary>Why a needed value is "nein": the PAT or the project right.</summary>
+    /// <summary>Why a needed value is "no": the PAT or the project right.</summary>
     internal static string DeniedReason(ProjectRef p, ToolGroup group)
     {
         var area = Access.AreaOf(group);

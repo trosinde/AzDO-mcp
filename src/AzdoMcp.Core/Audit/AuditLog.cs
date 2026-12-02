@@ -33,7 +33,7 @@ public sealed record AuditRecord
 
     public AuditOutcome Outcome { get; init; }
 
-    /// <summary>Text for the "Ergebnis" column, e.g. "OK", "403 Scope fehlt", "abgelehnt".</summary>
+    /// <summary>Text for the "Result" column, e.g. "OK", "403 scope missing", "denied".</summary>
     public string Result { get; init; } = "";
 
     public bool IsWrite { get; init; }

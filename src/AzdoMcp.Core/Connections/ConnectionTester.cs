@@ -3,7 +3,7 @@ using AzdoMcp.Core.Discovery;
 
 namespace AzdoMcp.Core.Connections;
 
-/// <param name="Code">Pill text: "OK", "401", "403", "Fehler", "Hinweis".</param>
+/// <param name="Code">Pill text: "OK", "401", "403", "Error", "Note".</param>
 public sealed record TestArea(string Name, StatusLevel Level, string Code, string Text, string? Hint = null);
 
 public sealed record ConnectionTestResult(
@@ -22,7 +22,7 @@ public sealed record ConnectionTestResult(
 }
 
 /// <summary>
-/// "Verbindung testen": reachability, login, expiry and the PAT scope per area.
+/// "Test connection": reachability, login, expiry and the PAT scope per area.
 /// The only non-read request is the validateOnly Work Items probe, which stores nothing.
 /// </summary>
 public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? time = null)
