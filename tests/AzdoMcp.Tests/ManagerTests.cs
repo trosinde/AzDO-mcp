@@ -176,7 +176,7 @@ public class OverviewViewModelTests
         var vm = new OverviewViewModel(m.Ctx);
         Assert.Equal(15, vm.CallsToday);
         Assert.Equal(3, vm.WritesToday);
-        Assert.Equal("davon 3 schreibend", vm.WritesTodayText);
+        Assert.Equal("3 of them writing", vm.WritesTodayText);
         Assert.Equal(2, vm.Errors24h);
         Assert.Contains("403", vm.ErrorsHint);
         Assert.Contains("401", vm.ErrorsHint);
