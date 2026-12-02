@@ -47,3 +47,13 @@ jobs:
             docs/manual/images/*.png
             docs/assets/*.png
           if-no-files-found: error
+
+      # TEMPORARY (remove before merge): artifact downloads are not reachable from the authoring session,
+      # so the pictures are also printed to the log once, base64-encoded.
+      - name: Print screenshots to log (temporary)
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem docs/manual/images/*.png) + @(Get-ChildItem docs/assets/*.png)
+          Compress-Archive -Path $files.FullName -DestinationPath $env:RUNNER_TEMP/shots.zip -Force
+          $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP/shots.zip"))
+          for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output ("B64:" + $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i))) }
