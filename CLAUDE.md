@@ -32,12 +32,12 @@ that manages connections/PATs, tool permissions and approvals. Windows only.
 | `src/AzdoMcp.Manager` | WPF tray app, views `*View.xaml` (net10.0-windows) |
 | `tests/AzdoMcp.Tests` | xUnit v3, runs as an executable, fakes for HTTP and DPAPI |
 | `openspec/` | specs and changes (spec-driven); read before changing behaviour |
-| `docs/ui-proposal/` | UI artboards (German texts are authoritative) |
+| `docs/ui-proposal/` | original UI artboards (German, historical; the app texts are authoritative) |
 | `build/` | `Build-Release.ps1` (release), `Build-Manual.ps1` + `ManualBuilder/` (manual, not in `AzdoMcp.sln`) |
-| `docs/manual/` | user manual (German, Sie-Form, Swiss spelling), `images/` rendered from the artboards |
+| `docs/manual/` | user manual (English), `images/` are screenshots of the real views from `tools/Screenshots` |
 | `docs/assets/` | README images |
-| `docs/entwicklung.md` | developer docs: build, tests, release, workflows |
-| `tools/` | dev-only Node tools (`render-images.mjs`, Playwright); not in CI |
+| `docs/development.md` | developer docs: build, tests, screenshots, release, workflows |
+| `tools/Screenshots` | dev-only WPF tool that renders the real views to PNG (Windows, workflow `screenshots.yml`) |
 
 ## Commands
 
@@ -47,7 +47,7 @@ dotnet run --project tests/AzdoMcp.Tests          # all tests
 openspec validate --all --strict
 pwsh ./build/Build-Manual.ps1 -SkipPdf            # manual as HTML -> artifacts/manual
 ./build/Build-Release.ps1 -Version x.y.z          # release build -> artifacts/release (Windows)
-node tools/render-images.mjs                      # re-render manual/README images (npm install --prefix tools)
+dotnet run -c Release --project tools/Screenshots -- .   # re-render manual/README screenshots (Windows)
 ```
 
 From WSL use the Windows SDK: `/mnt/c/Users/<user>/AppData/Local/Microsoft/dotnet/dotnet.exe`.
@@ -56,5 +56,5 @@ Set `AZDOMCP_DATA` to a temp folder for manual server runs so the real profile s
 ## Conventions
 
 - C# latest, nullable on, warnings are errors.
-- User-facing strings in German (as in `docs/ui-proposal`), code and commits in English.
+- Everything in English: user-facing strings, server messages, docs, code and commits.
 - Small thematic commits, English messages.

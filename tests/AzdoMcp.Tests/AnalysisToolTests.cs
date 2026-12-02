@@ -315,7 +315,7 @@ public class GitAnalysisToolTests
         });
         h.Http.On("/threads", Az.List());
         var r = Az.Json(await h.Call("get_pull_requests", new { include = new[] { "threads" }, top = 1000 }));
-        Assert.Contains("Details für 5 PRs nicht geladen", r["notes"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Contains("Details for 5 PRs not loaded", r["notes"]!.AsArray().Select(n => n!.GetValue<string>()));
         Assert.Equal(GitTools.IncludeCap, h.Http.Requests.Count(q => q.Url.Contains("/threads")));
     }
 
@@ -324,17 +324,17 @@ public class GitAnalysisToolTests
     {
         using var h = new Harness("SHOP");
         var pr = Az.Pr(9, "active", "2026-11-01T00:00:00Z");
-        pr["description"] = "Beschreibung";
+        pr["description"] = "Description";
         h.Http.On("/_apis/git/pullrequests/9?", pr.ToJsonString());
         h.Http.On("/pullRequests/9/", Az.List());
         var ok = Az.Json(await h.Call("get_pull_request", new { id = 9 }));
-        Assert.Equal("Beschreibung", ok["description"]!.GetValue<string>());
+        Assert.Equal("Description", ok["description"]!.GetValue<string>());
         Assert.NotNull(ok["threads"]);
 
         h.Http.On("/_apis/git/pullrequests/10?", "{}", HttpStatusCode.NotFound);
         var missing = await h.Call("get_pull_request", new { id = 10 });
         Assert.True(missing.IsError);
-        Assert.Contains("Pull Request 10 gibt es in SHOP nicht", missing.Text);
+        Assert.Contains("Pull request 10 does not exist in SHOP", missing.Text);
     }
 
     private static Harness PrHarness()
@@ -435,7 +435,7 @@ public class PipelineAndTestToolTests
         h.Http.On("/_apis/release/releases", "{}", HttpStatusCode.NotFound);
         var r = await h.Call("get_releases", new { });
         Assert.True(r.IsError);
-        Assert.Contains("nicht verfügbar", r.Text);
+        Assert.Contains("Not available", r.Text);
     }
 
     [Fact]
@@ -483,7 +483,7 @@ public class PipelineAndTestToolTests
         using var h = new Harness("SHOP");
         var r = await h.Call("get_test_results", new { runId = 1, releaseId = 42 });
         Assert.True(r.IsError);
-        Assert.Contains("Genau eines von runId, buildId, releaseId oder planId", r.Text);
+        Assert.Contains("Give exactly one of runId, buildId, releaseId or planId", r.Text);
     }
 
     [Fact]
@@ -618,7 +618,7 @@ public class TraceToolTests
         var summary = r["summaries"]![0]!["summary"]!.GetValue<string>();
         Assert.Contains("1 PRs (1 gemergt)", summary);
         Assert.Contains("1 Tests (1 rot)", summary);
-        Assert.Contains("1 Verknüpfung in andere Projekte", summary);
+        Assert.Contains("1 link into other projects", summary);
         Assert.DoesNotContain(h.Http.Requests, q => q.Url.Contains("pullrequests/99"));
         var keys = r["nodes"]!.AsArray().Select(n => n!["key"]!.GetValue<string>()).ToList();
         Assert.Contains("ref:REQ-020", keys);
@@ -644,7 +644,7 @@ public class TraceToolTests
         h.SetConn("SHOP", c => c.PatScope = Acc.Of(Acc.W, test: Acc.N));
         h.Http.On("/_apis/wit/workitemsbatch", Az.List(Wi(4711, "User Story", "Story", relations: Rel("Microsoft.VSTS.Common.TestedBy-Forward", WiUrl(501))), Wi(501, "Test Case", "Case")));
         var r = Az.Json(await h.Call("trace_links", new { workItems = new[] { 4711 }, include = new[] { "testCases", "testResults" } }));
-        Assert.Contains("Test: kein Lesezugriff – ausgelassen", r["notes"]!.AsArray().Select(n => n!.GetValue<string>()));
+        Assert.Contains("Test: no read access – left out", r["notes"]!.AsArray().Select(n => n!.GetValue<string>()));
         Assert.DoesNotContain(h.Http.Requests, q => q.Url.Contains("/_apis/test/"));
     }
 
@@ -654,7 +654,7 @@ public class TraceToolTests
         using var h = new Harness("SHOP");
         var r = await h.Call("trace_links", new { workItems = new[] { 1 }, pullRequest = 2 });
         Assert.True(r.IsError);
-        Assert.Contains("Genau einen Start", r.Text);
+        Assert.Contains("Give exactly one start", r.Text);
     }
 }
 
@@ -683,10 +683,10 @@ public class PipelinesAreaTests
         h.SetConn("SHOP", c => c.PatScope = Acc.Of(Acc.W, pipelines: Acc.N));
         var blocked = await h.Call("get_builds", new { });
         Assert.True(blocked.IsError);
-        Assert.Contains("Pipelines: kein Zugriff", blocked.Text);
+        Assert.Contains("Pipelines: no access", blocked.Text);
 
         var tags = await h.Call("get_test_runs", new { tags = new[] { "nightly" } });
         Assert.True(tags.IsError);
-        Assert.Contains("braucht Pipelines Lesen", tags.Text);
+        Assert.Contains("needs Pipelines read", tags.Text);
     }
 }

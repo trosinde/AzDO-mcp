@@ -100,7 +100,7 @@ public class ToolExecutorTests
         using var h = new Harness();
         var r = await h.Call("get_work_item", new { id = 1 });
         Assert.True(r.IsError);
-        Assert.Contains("Kein Projekt eingerichtet", r.Text);
+        Assert.Contains("No project configured", r.Text);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public class ToolExecutorTests
         Assert.True(r.IsError);
         Assert.Contains("401", r.Text);
         Assert.NotNull(h.Conn("SHOP").LastAuthFailure);
-        Assert.Equal("401 PAT abgelaufen", h.Records().Single().Result);
+        Assert.Equal("401 PAT expired", h.Records().Single().Result);
 
         h.Http.On("_apis/wit/workitems/2", WorkItem);
         var ok = await h.Call("get_work_item", new { id = 2 });
@@ -136,7 +136,7 @@ public class ToolExecutorTests
         using var h = new Harness("SHOP");
         var r = await h.Call("get_work_item", new { });
         Assert.True(r.IsError);
-        Assert.Contains("„id“ fehlt", r.Text);
+        Assert.Contains("“id” is missing", r.Text);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class ToolExecutorTests
         var json = JsonNode.Parse(r.Text)!;
         Assert.Equal(250, json["count"]!.GetValue<int>());
         Assert.Equal(WorkItemReadTools.DefaultLimit, json["returned"]!.GetValue<int>());
-        Assert.Contains("50 weitere", json["note"]!.GetValue<string>());
+        Assert.Contains("50 more", json["note"]!.GetValue<string>());
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class ToolExecutorTests
         Assert.Equal("application/json-patch+json", req.ContentType);
         Assert.Contains("System.LinkTypes.Hierarchy-Reverse", req.Body);
         Assert.True(h.Records().Last().IsWrite);
-        Assert.Equal(["wartet auf Freigabe", "OK"], h.Records().Select(x => x.Result));
+        Assert.Equal(["waiting for approval", "OK"], h.Records().Select(x => x.Result));
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public class ToolExecutorTests
         using var h = new Harness("SHOP");
         var r = await h.Call("get_test_runs"); // no route -> HTML 404
         Assert.True(r.IsError);
-        Assert.Contains("Auf diesem Server nicht verfügbar", r.Text);
+        Assert.Contains("Not available on this server", r.Text);
     }
 
     [Fact]
@@ -359,6 +359,6 @@ public class ToolExecutorTests
     [InlineData("claude-ai", "Claude Desktop")]
     [InlineData("opencode", "OpenCode")]
     [InlineData("Visual Studio Code", "VS Code / Copilot")]
-    [InlineData(null, "unbekannt")]
+    [InlineData(null, "unknown")]
     public void Client_names(string? raw, string expected) => Assert.Equal(expected, ClientNames.Display(raw));
 }

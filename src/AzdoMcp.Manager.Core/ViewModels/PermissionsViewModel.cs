@@ -15,7 +15,7 @@ public enum PermissionLevel
     Project,
 }
 
-/// <summary>Schreibschalter of one project, shared by all its rows.</summary>
+/// <summary>Write switch of one project, shared by all its rows.</summary>
 public sealed class WriteSwitch(PermissionsViewModel owner, ProjectRef project) : ObservableObject
 {
     private bool _allowWrite = project.Project.AllowWrite;
@@ -41,7 +41,7 @@ public sealed class WriteSwitch(PermissionsViewModel owner, ProjectRef project) 
     public bool IsChanged => _allowWrite != project.Project.AllowWrite;
 }
 
-/// <summary>One row of the "Tools &amp; Rechte" tree.</summary>
+/// <summary>One row of the "Tools &amp; permissions" tree.</summary>
 public sealed class PermissionNode : ObservableObject
 {
     private readonly PermissionsViewModel _owner;
@@ -66,10 +66,10 @@ public sealed class PermissionNode : ObservableObject
 
     public string LevelText => Level switch
     {
-        PermissionLevel.Group => "Gruppe",
+        PermissionLevel.Group => "Group",
         PermissionLevel.Tool => "Tool",
-        PermissionLevel.Connection => "Verbindung",
-        _ => "Projekt",
+        PermissionLevel.Connection => "Connection",
+        _ => "Project",
     };
 
     public ToolGroup Group { get; }
@@ -157,13 +157,13 @@ public sealed class PermissionNode : ObservableObject
     }
 }
 
-/// <summary>Page "Tools &amp; Rechte": Gruppe → Tool → Verbindung → Projekt.</summary>
+/// <summary>Page "Tools &amp; permissions": Group → Tool → Connection → Project.</summary>
 public sealed class PermissionsViewModel : ObservableObject
 {
-    public const string Subtitle = "Ebenen: Gruppe → Tool → Verbindung → Projekt. Die tiefste gesetzte Ebene gilt; Schreibschalter und effektives Recht² begrenzen immer.";
-    public const string Footnote1 = "Erlaubt = KI führt sofort aus · Nachfragen = Freigabe-Fenster mit Erlauben/Ablehnen, ohne Antwort nach 2 min abgelehnt · Gesperrt = Tool wird nicht angeboten. Blasser Modus = geerbt von der Ebene darüber.";
-    public const string Footnote2 = "Effektives Recht = der Wert, den die Gruppe braucht (Lesen ihres Bereichs, bei «Work Items schreiben» Work Items Schreiben): PAT-Scope kombiniert mit deinen Projektrechten in Azure DevOps. Grün = ja · Rot = nein (sperrt) · Grau = n/a (nicht prüfbar) oder ? (noch nicht geprüft). Ein Modus hier kann es nur einschränken.";
-    public const string Footnote3 = "PAT-Scope = die beim Erstellen des PAT freigegebenen Bereiche; gilt für alle Projekte der Verbindung.";
+    public const string Subtitle = "Levels: group → tool → connection → project. The deepest level that is set applies; the write switch and the effective permission² always limit.";
+    public const string Footnote1 = "Allowed = the AI runs it right away · Ask = approval window with Allow/Deny, denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above.";
+    public const string Footnote2 = "Effective permission = the value the group needs (read of its area, for “Write work items” work items write): PAT scope combined with your project permissions in Azure DevOps. Green = yes · red = no (blocks) · grey = n/a (not testable) or ? (not checked yet). A mode here can only restrict it.";
+    public const string Footnote3 = "PAT scope = the areas granted when the PAT was created; valid for all projects of the connection.";
 
     private static readonly ToolGroup[] Groups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
 
@@ -217,7 +217,7 @@ public sealed class PermissionsViewModel : ObservableObject
         }
         catch (ConfigurationException ex)
         {
-            _ctx.Dialogs.Error("Rechte", ex.Message);
+            _ctx.Dialogs.Error("Permissions", ex.Message);
             _draft = new PermissionSettings();
         }
 
@@ -262,12 +262,12 @@ public sealed class PermissionsViewModel : ObservableObject
     {
         foreach (var c in _connections)
         {
-            var title = tool is null ? $"{c.Name} · alle Tools" : c.Name;
+            var title = tool is null ? $"{c.Name} · all tools" : c.Name;
             var conn = new PermissionNode(this, PermissionLevel.Connection, g, tool, c, null, title, "/ " + c.Host, depth);
             foreach (var p in c.Projects)
             {
                 var r = new ProjectRef(c, p);
-                var node = new PermissionNode(this, PermissionLevel.Project, g, tool, c, r, p.Alias, p.Visible ? null : "nicht mehr sichtbar", depth + 1);
+                var node = new PermissionNode(this, PermissionLevel.Project, g, tool, c, r, p.Alias, p.Visible ? null : "no longer visible", depth + 1);
                 if (g == ToolGroup.WorkItemsWrite)
                 {
                     node.WriteSwitch = _switches[r.PermissionKey];
@@ -402,26 +402,26 @@ public sealed class PermissionsViewModel : ObservableObject
         if (n.Level == PermissionLevel.Project && n.Project is { } denied && NeededFor(denied, n.Group) == Check.No)
         {
             var reason = DeniedReason(denied, n.Group);
-            return n.Own is null ? reason : "Ausnahme · " + reason;
+            return n.Own is null ? reason : "Override · " + reason;
         }
 
         if (n.Own is not null)
         {
             if (n.Project is { } p && n.Group == ToolGroup.WorkItemsWrite && !p.Project.AllowWrite)
             {
-                return "Ausnahme · Schreibschalter aus";
+                return "Override · write switch off";
             }
 
-            return "Ausnahme";
+            return "Override";
         }
 
         return n.Resolved.Source switch
         {
-            ModeSource.Group => "wie Gruppe",
-            ModeSource.Tool => "wie Tool",
-            ModeSource.ConnectionGroup or ModeSource.ConnectionTool => "wie Verbindung",
-            ModeSource.ProjectGroup => "wie Projekt (alle Tools)",
-            ModeSource.Default => "wie Gruppe",
+            ModeSource.Group => "as group",
+            ModeSource.Tool => "as tool",
+            ModeSource.ConnectionGroup or ModeSource.ConnectionTool => "as connection",
+            ModeSource.ProjectGroup => "as project (all tools)",
+            ModeSource.Default => "as group",
             _ => "",
         };
     }
@@ -431,20 +431,20 @@ public sealed class PermissionsViewModel : ObservableObject
         var area = Access.AreaOf(n.Group);
         return n.Level switch
         {
-            PermissionLevel.Project when n.Project is { } p => p.Project.Visible ? RightPills.Cell(NeededFor(p, n.Group), Label(n.Group)) : new Pill("nicht sichtbar", StatusLevel.Error),
+            PermissionLevel.Project when n.Project is { } p => p.Project.Visible ? RightPills.Cell(NeededFor(p, n.Group), Label(n.Group)) : new Pill("not visible", StatusLevel.Error),
             PermissionLevel.Connection when n.Connection is { } c => RightPills.Cell(Needed(c.PatScope?[area] ?? AreaAccess.Unknown, n.Group), Label(n.Group)),
             _ => null,
         };
     }
 
-    /// <summary>The value a group needs: Lesen of its area, or Work Items Schreiben for write groups.</summary>
+    /// <summary>The value a group needs: read of its area, or Work Items Write for write groups.</summary>
     internal static Check? Needed(AreaAccess access, ToolGroup group) => group == ToolGroup.WorkItemsWrite ? access.Write : access.Read;
 
     internal static Check? NeededFor(ProjectRef p, ToolGroup group) => Needed(p.Effective[Access.AreaOf(group)], group);
 
-    private static string Label(ToolGroup group) => $"{Access.AreaOf(group).Display()} {(group == ToolGroup.WorkItemsWrite ? "Schreiben" : "Lesen")}";
+    private static string Label(ToolGroup group) => $"{Access.AreaOf(group).Display()} {(group == ToolGroup.WorkItemsWrite ? "write" : "read")}";
 
-    /// <summary>Why a needed value is "nein": the PAT or the project right.</summary>
+    /// <summary>Why a needed value is "no": the PAT or the project right.</summary>
     internal static string DeniedReason(ProjectRef p, ToolGroup group)
     {
         var area = Access.AreaOf(group);
@@ -452,10 +452,10 @@ public sealed class PermissionsViewModel : ObservableObject
         var pat = Needed(p.Connection.PatScope?[area] ?? AreaAccess.Unknown, group) == Check.No;
         return (pat, write) switch
         {
-            (true, true) => "PAT ohne Schreibrecht",
-            (true, false) => "PAT ohne Zugriff",
-            (false, true) => "kein Projektrecht zum Bearbeiten",
-            _ => "kein Projektrecht",
+            (true, true) => "PAT without write permission",
+            (true, false) => "PAT without access",
+            (false, true) => "no project permission to edit",
+            _ => "no project permission",
         };
     }
 
@@ -480,7 +480,7 @@ public sealed class PermissionsViewModel : ObservableObject
 
         var none = projects.Count(p => NeededFor(p, n.Group) == Check.No);
         var readable = projects.Count - none;
-        return none > 0 ? $"„nein“ in {none} Projekt(en)" : $"{readable} Projekt(e) {(n.Group == ToolGroup.WorkItemsWrite ? "erreichbar" : "lesbar")}";
+        return none > 0 ? $"“no” in {none} project(s)" : $"{readable} project(s) {(n.Group == ToolGroup.WorkItemsWrite ? "reachable" : "readable")}";
     }
 
     public bool Save()
@@ -505,7 +505,7 @@ public sealed class PermissionsViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException or ConnectionValidationException)
         {
-            _ctx.Dialogs.Error("Speichern fehlgeschlagen", ex.Message);
+            _ctx.Dialogs.Error("Saving failed", ex.Message);
             return false;
         }
 
@@ -522,7 +522,7 @@ public sealed class PermissionsViewModel : ObservableObject
             return true;
         }
 
-        return _ctx.Dialogs.AskSaveChanges("Geänderte Rechte speichern?") switch
+        return _ctx.Dialogs.AskSaveChanges("Save changed permissions?") switch
         {
             true => Save(),
             false => Discard(),

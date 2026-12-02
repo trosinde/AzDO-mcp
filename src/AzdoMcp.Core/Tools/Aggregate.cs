@@ -67,7 +67,7 @@ internal static class Aggregate
         var unknown = requested.Where(m => !allowed.Contains(m, StringComparer.OrdinalIgnoreCase)).ToList();
         if (unknown.Count > 0)
         {
-            throw new ToolArgumentException($"Unbekannte Kennzahl „{string.Join(", ", unknown)}“. Erlaubt: {string.Join(", ", allowed)}.");
+            throw new ToolArgumentException($"Unknown metric “{string.Join(", ", unknown)}”. Allowed: {string.Join(", ", allowed)}.");
         }
 
         return requested.Select(m => allowed.First(a => a.Equals(m, StringComparison.OrdinalIgnoreCase))).Distinct().ToList();
@@ -81,7 +81,7 @@ internal static class Aggregate
         }
 
         return allowed.FirstOrDefault(a => a.Equals(value, StringComparison.OrdinalIgnoreCase))
-            ?? throw new ToolArgumentException($"Unbekannter Wert „{value}“ für {name}. Erlaubt: {string.Join(", ", allowed)}.");
+            ?? throw new ToolArgumentException($"Unknown value “{value}” for {name}. Allowed: {string.Join(", ", allowed)}.");
     }
 
     /// <summary>ISO week key, e.g. 2026-W07.</summary>
@@ -102,7 +102,7 @@ internal static class Aggregate
 
         if (pattern.Length > 200)
         {
-            throw new ToolArgumentException($"„{name}“ ist zu lang (höchstens 200 Zeichen).");
+            throw new ToolArgumentException($"“{name}” is too long (at most 200 characters).");
         }
 
         try
@@ -113,7 +113,7 @@ internal static class Aggregate
         }
         catch (ArgumentException)
         {
-            throw new ToolArgumentException($"„{name}“ ist kein gültiger regulärer Ausdruck.");
+            throw new ToolArgumentException($"“{name}” is not a valid regular expression.");
         }
     }
 
@@ -130,7 +130,7 @@ internal static class Aggregate
         }
         catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
         {
-            throw new ToolArgumentException($"„{name}“ braucht zu lange – Muster vereinfachen.");
+            throw new ToolArgumentException($"“{name}” takes too long – simplify the pattern.");
         }
     }
 }

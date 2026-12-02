@@ -32,12 +32,12 @@ public static class SecretProtectors
             return new DpapiSecretProtector();
         }
 
-        throw new PlatformNotSupportedException("PAT-Speicherung benötigt Windows (DPAPI).");
+        throw new PlatformNotSupportedException("Storing PATs needs Windows (DPAPI).");
     }
 }
 
 public sealed class SecretUnreadableException(string connection, Exception? inner = null)
-    : Exception($"PAT für {connection} nicht lesbar – bitte ersetzen", inner)
+    : Exception($"PAT for {connection} not readable – please replace it", inner)
 {
-    public const string ShortText = "PAT nicht lesbar – bitte ersetzen";
+    public const string ShortText = "PAT not readable – please replace it";
 }

@@ -1,19 +1,19 @@
 ## Purpose
 
-Defines the German user manual that ships with every release, how it is kept complete against the software, and the README as the entry point for users.
+Defines the English user manual that ships with every release, how it is kept complete against the software, and the README as the entry point for users.
 
 ## ADDED Requirements
 
 ### Requirement: User manual in release
-Every release SHALL contain the user manual as PDF `AzdoMcp-Handbuch-<v>.pdf` with the release version on its title page. The same PDF SHALL be included as `AzdoMcp-Handbuch.pdf` in the installation folder and in the portable zip. The manual is written in German for users and IT administrators, uses the formal "Sie" and Swiss spelling, and contains only placeholder data such as `https://azdo.example.local/DefaultCollection` and "Max Muster".
+Every release SHALL contain the user manual as PDF `AzdoMcp-Manual-<v>.pdf` with the release version on its title page. The same PDF SHALL be included as `AzdoMcp-Manual.pdf` in the installation folder and in the portable zip. The manual is written in English for users and IT administrators and contains only placeholder data such as `https://azdo.example.local/DefaultCollection` and "Max Muster".
 
 #### Scenario: Manual readable without installation
-- **WHEN** a user downloads `AzdoMcp-Handbuch-2.5.0-rc.2.pdf` from the release
+- **WHEN** a user downloads `AzdoMcp-Manual-2.5.0-rc.2.pdf` from the release
 - **THEN** the PDF opens and its title page shows version 2.5.0-rc.2
 
 #### Scenario: Manual next to the program
 - **WHEN** the setup is installed or the portable zip is unpacked
-- **THEN** `AzdoMcp-Handbuch.pdf` is in the program folder
+- **THEN** `AzdoMcp-Manual.pdf` is in the program folder
 
 ### Requirement: Manual builds in CI
 CI SHALL build the manual as HTML on every push and pull request and fail if the manual cannot be built; the HTML SHALL be available as build artifact `manual-html`.
@@ -27,7 +27,7 @@ An automated test SHALL fail when the manual does not describe every tool the se
 
 #### Scenario: Required texts
 - **WHEN** the completeness test runs
-- **THEN** it checks the permission modes "Erlaubt", "Nachfragen" and "Gesperrt", the footer texts "Updates: aktuell", "Update verfügbar", "Updates: nicht konfiguriert" and "Portable", and the commands `--stdio`, `discover` and `--apply`
+- **THEN** it checks the permission modes "Allowed", "Ask" and "Blocked", the footer texts "Updates: up to date", "Update available", "Updates: not configured" and "Portable", and the commands `--stdio`, `discover` and `--apply`
 
 #### Scenario: New tool without manual entry
 - **WHEN** a tool is added to the server and not described in the tools chapter
@@ -38,7 +38,7 @@ An automated test SHALL fail when the manual does not describe every tool the se
 - **THEN** the completeness test passes
 
 ### Requirement: README as entry point
-The README SHALL present the product to users in German: name, one-line claim, overview image, benefits with images, a "Loslegen" section from download to the first test question, and links to the manual, development documentation, security policy and contribution guide. Technical reference content (tool lists, data paths, build steps) SHALL live in the manual or under `docs/`, not in the README. Images SHALL show placeholder data only.
+The README SHALL present the product to users in English: name, one-line claim, overview image, benefits with images, a "Get started" section from download to the first test question, and links to the manual, development documentation, security policy and contribution guide. Technical reference content (tool lists, data paths, build steps) SHALL live in the manual or under `docs/`, not in the README. Images SHALL show placeholder data only.
 
 #### Scenario: First visit
 - **WHEN** a user opens the repository page

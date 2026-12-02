@@ -54,7 +54,7 @@ public static class FileUtil
 
             if (!owned)
             {
-                throw new TimeoutException($"Sperre {name} nicht erhalten.");
+                throw new TimeoutException($"Could not acquire lock {name}.");
             }
 
             return action();

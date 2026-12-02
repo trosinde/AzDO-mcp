@@ -1,9 +1,9 @@
-# Sicherheitsrichtlinie
+# Security policy
 
-Schwachstellen bitte vertraulich über
+Please report vulnerabilities confidentially through
 [GitHub Security Advisories](https://github.com/trosinde/AzDO-mcp/security/advisories/new)
-melden («Report a vulnerability»). Bitte kein öffentliches Issue anlegen.
+(“Report a vulnerability”). Please do not open a public issue.
 
-Bitte keine echten PATs, Server-URLs oder Kundendaten in die Meldung kopieren; Platzhalter genügen.
+Do not copy real PATs, server URLs or customer data into the report; placeholders are enough.
 
-Du bekommst eine Antwort, sobald der Maintainer die Meldung geprüft hat.
+You will get an answer as soon as the maintainer has reviewed the report.

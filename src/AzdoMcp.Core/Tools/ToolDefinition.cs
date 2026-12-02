@@ -21,17 +21,17 @@ public sealed class ToolInvocation
 
     public required TimeProvider Time { get; init; }
 
-    /// <summary>Kurzname of the target project (for messages).</summary>
+    /// <summary>Short name of the target project (for messages).</summary>
     public string? ProjectAlias { get; init; }
 
     /// <summary>Target project; null for tools without a connection.</summary>
     public ProjectRef? Target { get; init; }
 
-    /// <summary>False only when the effective Lesen of <paramref name="area"/> was checked and denied.</summary>
+    /// <summary>False only when the effective read of <paramref name="area"/> was checked and denied.</summary>
     public bool CanRead(AccessArea area) => Target is null || Target.Effective[area].Read != Check.No;
 
     /// <summary>Note for data of an area that was left out.</summary>
-    public static string LeftOut(AccessArea area) => $"{area.Display()}: kein Lesezugriff – ausgelassen";
+    public static string LeftOut(AccessArea area) => $"{area.Display()}: no read access – left out";
 
     /// <summary>Permission settings at call time (for status texts).</summary>
     public PermissionSettings Permissions { get; init; } = new();
@@ -41,7 +41,7 @@ public sealed class ToolInvocation
     /// <summary>Set by handlers so the audit record can show the item ID.</summary>
     public int? WorkItemId { get; set; }
 
-    public AzdoClient Azdo => Client ?? throw new InvalidOperationException("Tool braucht eine Verbindung.");
+    public AzdoClient Azdo => Client ?? throw new InvalidOperationException("Tool needs a connection.");
 }
 
 public sealed record ToolDefinition(
@@ -109,7 +109,7 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
             return j;
         }
 
-        throw new ToolArgumentException($"Parameter „{name}“ muss eine ganze Zahl sein.");
+        throw new ToolArgumentException($"Parameter “{name}” must be an integer.");
     }
 
     public int RequiredInt(string name) => Int(name) ?? throw Missing(name);
@@ -137,7 +137,7 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
             return v.GetString()!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList();
         }
 
-        throw new ToolArgumentException($"Parameter „{name}“ muss eine Liste von IDs sein.");
+        throw new ToolArgumentException($"Parameter “{name}” must be a list of IDs.");
     }
 
     public IReadOnlyList<string> StringList(string name)
@@ -151,7 +151,7 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
         {
             JsonValueKind.Array => v.EnumerateArray().Select(e => e.ToString()).ToList(),
             JsonValueKind.String => v.GetString()!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
-            _ => throw new ToolArgumentException($"Parameter „{name}“ muss eine Liste sein."),
+            _ => throw new ToolArgumentException($"Parameter “{name}” must be a list."),
         };
     }
 
@@ -172,10 +172,10 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
             return o;
         }
 
-        throw new ToolArgumentException($"Parameter „{name}“ muss ein Objekt sein.");
+        throw new ToolArgumentException($"Parameter “{name}” must be an object.");
     }
 
-    private static ToolArgumentException Missing(string name) => new($"Parameter „{name}“ fehlt.");
+    private static ToolArgumentException Missing(string name) => new($"Parameter “{name}” is missing.");
 }
 
 /// <summary>Small builder for JSON input schemas.</summary>
@@ -211,7 +211,7 @@ internal sealed class Schema
         Add(name, new JsonObject { ["type"] = "object", ["description"] = description, ["additionalProperties"] = true }, required);
 
     public Schema Project() =>
-        Str("project", "Kurzname des Azure-DevOps-Projekts (siehe list_projects). Ohne Angabe: Standardprojekt.");
+        Str("project", "Short name of the Azure DevOps project (see list_projects). If omitted: default project.");
 
     public JsonObject Build()
     {

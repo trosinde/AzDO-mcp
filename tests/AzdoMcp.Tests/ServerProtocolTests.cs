@@ -61,7 +61,7 @@ public sealed class ServerProtocolTests : IAsyncDisposable
         Assert.NotNull(init["result"]!["capabilities"]!["tools"]);
         var instructions = init["result"]!["instructions"]!.GetValue<string>();
         Assert.Contains("SHOP = SHOP (SHOP)", instructions);
-        Assert.Contains("ist dieses Azure-DevOps-Projekt gemeint", instructions);
+        Assert.Contains("that Azure DevOps project is meant", instructions);
         await Send(new JsonObject { ["jsonrpc"] = "2.0", ["method"] = "notifications/initialized" });
     }
 

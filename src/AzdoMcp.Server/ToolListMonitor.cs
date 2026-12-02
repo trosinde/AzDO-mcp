@@ -8,7 +8,7 @@ namespace AzdoMcp.Server;
 
 /// <summary>
 /// Sends notifications/tools/list_changed when the visible tool set changes (permissions or
-/// connections edited, or "Neu starten" in the Manager).
+/// connections edited, or "Restart" in the Manager).
 /// </summary>
 internal sealed class ToolListMonitor : IDisposable
 {

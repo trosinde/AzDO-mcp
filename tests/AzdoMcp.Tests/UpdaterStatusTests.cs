@@ -31,14 +31,14 @@ public class UpdaterStatusTests
     public void Portable_never_offers_updates()
     {
         var s = new UpdateService(new FakeUpdateBackend { Available = "2.0.1" }, isInstalled: false);
-        Assert.Equal("Updates: aus", s.StatusText);
+        Assert.Equal("Updates: off", s.StatusText);
         Assert.False(s.CanApply);
     }
 
     [Fact]
     public void Installed_without_source()
     {
-        Assert.Equal("Updates: nicht konfiguriert", new UpdateService(null, isInstalled: true).StatusText);
+        Assert.Equal("Updates: not configured", new UpdateService(null, isInstalled: true).StatusText);
     }
 
     [Fact]
@@ -47,11 +47,11 @@ public class UpdaterStatusTests
         var backend = new FakeUpdateBackend();
         var s = new UpdateService(backend, isInstalled: true);
         await s.CheckAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("Updates: aktuell", s.StatusText);
+        Assert.Equal("Updates: up to date", s.StatusText);
 
         backend.Available = "2.0.1";
         await s.CheckAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("Update verfügbar (2.0.1)", s.StatusText);
+        Assert.Equal("Update available (2.0.1)", s.StatusText);
         Assert.True(s.CanApply);
     }
 
@@ -92,7 +92,7 @@ public class UpdaterStatusTests
     {
         var s = new UpdateService(new FakeUpdateBackend { Fail = new HttpRequestException("offline") }, true);
         await s.CheckAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("Updates: Fehler", s.StatusText);
+        Assert.Equal("Updates: error", s.StatusText);
     }
 
     [Fact]
@@ -108,10 +108,10 @@ public class UpdaterStatusTests
             Updates = new UpdateService(backend, true),
         };
         var main = new MainViewModel(ctx);
-        Assert.Equal("v2.0.0 · Updates: aktuell", main.FooterVersion);
+        Assert.Equal("v2.0.0 · Updates: up to date", main.FooterVersion);
 
         await ctx.Updates.CheckAsync(TestContext.Current.CancellationToken);
-        Assert.Equal("v2.0.0 · Update verfügbar (2.0.1)", main.FooterVersion);
+        Assert.Equal("v2.0.0 · Update available (2.0.1)", main.FooterVersion);
         Assert.True(main.CanUpdate);
 
         m.Dialogs.ConfirmAnswer = false;

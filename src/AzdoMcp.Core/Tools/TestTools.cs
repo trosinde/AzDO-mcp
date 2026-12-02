@@ -30,30 +30,30 @@ internal static class TestTools
 
     public static IEnumerable<ToolDefinition> All()
     {
-        yield return new("get_test_plans", ToolGroup.Test, "Listet die Testpläne des Projekts (ID, Name, Status, Root-Suite).",
+        yield return new("get_test_plans", ToolGroup.Test, "Lists the test plans of the project (ID, name, status, root suite).",
             Schema.Create().Project().Build(), GetPlans);
 
         yield return new("get_test_runs", ToolGroup.Test,
-            "Testläufe, neueste zuerst, mit Build (Nummer, Pipeline, Branch) und Release (Name, Stage). Filter: from/to (Standard letzte 30 Tage), planId, buildId, releaseId, releaseDefinitionId, pipelineId, branch, tags, runName, state.",
-            RunSchema().Int("top", "Maximale Anzahl (Standard 100, höchstens 1000)").Project().Build(), GetRuns);
+            "Test runs, newest first, with build (number, pipeline, branch) and release (name, stage). Filters: from/to (default last 30 days), planId, buildId, releaseId, releaseDefinitionId, pipelineId, branch, tags, runName, state.",
+            RunSchema().Int("top", "Maximum count (default 100, at most 1000)").Project().Build(), GetRuns);
 
         yield return new("get_test_results", ToolGroup.Test,
-            "Testergebnisse eines Laufs, Builds, Releases oder Testplans (genau eines davon). Beginnt mit der Anzahl je Ergebnis. latest=testCase+configuration liefert nur das neueste Ergebnis je Testfall und Konfiguration.",
-            Schema.Create().Int("runId", "ID des Testlaufs").Int("buildId", "Alle Läufe dieses Builds").Int("releaseId", "Alle Läufe dieses Releases")
-                .Int("planId", "Alle Läufe dieses Testplans im Zeitraum")
-                .Str("from", "Ab Datum für releaseId/planId (Standard: vor 30 Tagen)").Str("to", "Bis Datum (Standard: jetzt)")
-                .Str("outcome", "Nur dieses Ergebnis, z. B. Failed")
-                .Str("latest", "none (Standard) oder testCase+configuration", false, "none", "testCase+configuration")
-                .Int("top", "Maximale Anzahl (Standard 500, höchstens 5000)").Project().Build(), GetResults);
+            "Test results of a run, build, release or test plan (exactly one of them). Starts with the count per outcome. latest=testCase+configuration returns only the newest result per test case and configuration.",
+            Schema.Create().Int("runId", "ID of the test run").Int("buildId", "All runs of this build").Int("releaseId", "All runs of this release")
+                .Int("planId", "All runs of this test plan in the period")
+                .Str("from", "From date for releaseId/planId (default: 30 days ago)").Str("to", "To date (default: now)")
+                .Str("outcome", "Only this outcome, e.g. Failed")
+                .Str("latest", "none (default) or testCase+configuration", false, "none", "testCase+configuration")
+                .Int("top", "Maximum count (default 500, at most 5000)").Project().Build(), GetResults);
     }
 
     internal static Schema RunSchema() =>
         Schema.Create()
-            .Str("from", "Ab Datum (ISO 8601, Standard: vor 30 Tagen)").Str("to", "Bis Datum (Standard: jetzt)")
-            .Int("planId", "Testplan").Int("buildId", "Build").Int("releaseId", "Release").Int("releaseDefinitionId", "Release-Definition")
-            .Int("pipelineId", "Build-Pipeline (Definition)").Str("branch", "Branch des Builds, z. B. main")
-            .StrArray("tags", "Nur Läufe von Builds mit diesen Tags (braucht Pipelines Lesen)")
-            .Str("runName", "Laufname enthält").Str("state", "z. B. Completed, InProgress");
+            .Str("from", "From date (ISO 8601, default: 30 days ago)").Str("to", "To date (default: now)")
+            .Int("planId", "Test plan").Int("buildId", "Build").Int("releaseId", "Release").Int("releaseDefinitionId", "Release definition")
+            .Int("pipelineId", "Build pipeline (definition)").Str("branch", "Branch of the build, e.g. main")
+            .StrArray("tags", "Only runs of builds with these tags (needs Pipelines read)")
+            .Str("runName", "Run name contains").Str("state", "e.g. Completed, InProgress");
 
     internal static RunFilter RunFilterFrom(ToolInvocation t)
     {
@@ -62,7 +62,7 @@ internal static class TestTools
         var from = Shape.DateArg(a, "from") ?? to.AddDays(-DefaultDays);
         if (from > to)
         {
-            throw new ToolArgumentException("„from“ liegt nach „to“.");
+            throw new ToolArgumentException("“from” is after “to”.");
         }
 
         return new(from, to, a.Int("planId"), a.Int("buildId"), a.Int("releaseId"), a.Int("releaseDefinitionId"), a.Int("pipelineId"),
@@ -121,7 +121,7 @@ internal static class TestTools
         }, t.CancellationToken).ConfigureAwait(false);
         if (missing.Count > DetailCap)
         {
-            notes.Add($"Build/Release für {missing.Count - DetailCap} Läufe nicht geladen");
+            notes.Add($"Build/release for {missing.Count - DetailCap} runs not loaded");
         }
 
         return Output(Shape.Envelope("runs", Shape.Array(runs.Select(r => (JsonNode?)CompactRun(t, r))), load.Processed, load.Truncated, notes));
@@ -133,7 +133,7 @@ internal static class TestTools
         var chosen = new[] { "runId", "buildId", "releaseId", "planId" }.Where(a.Has).ToList();
         if (chosen.Count != 1)
         {
-            throw new ToolArgumentException("Genau eines von runId, buildId, releaseId oder planId angeben.");
+            throw new ToolArgumentException("Give exactly one of runId, buildId, releaseId or planId.");
         }
 
         var to = Shape.DateArg(a, "to") ?? t.Time.GetUtcNow();
@@ -169,7 +169,7 @@ internal static class TestTools
     {
         null or "" or "none" => false,
         "testCase+configuration" => true,
-        _ => throw new ToolArgumentException("„latest“ muss none oder testCase+configuration sein."),
+        _ => throw new ToolArgumentException("“latest” must be none or testCase+configuration."),
     };
 
     internal static JsonObject Counts(IEnumerable<JsonObject> results)
@@ -193,14 +193,14 @@ internal static class TestTools
         {
             if (!t.CanRead(AccessArea.Pipelines))
             {
-                throw new ToolArgumentException("Der Filter „tags“ braucht Pipelines Lesen – in diesem Projekt nicht erlaubt.");
+                throw new ToolArgumentException("The filter “tags” needs Pipelines read – not allowed in this project.");
             }
 
             var builds = await PipelineTools.LoadBuildsAsync(t, f.PipelineId, f.Branch, f.Tags, null, f.From, f.To, 1000).ConfigureAwait(false);
             buildIds = builds.Items.Select(x => Shape.Int(x["id"])).OfType<int>().ToList();
             if (buildIds.Count == 0)
             {
-                return new([], builds.Processed, false, ["Kein Build mit diesen Tags im Zeitraum."]);
+                return new([], builds.Processed, false, ["No build with these tags in the period."]);
             }
         }
 
@@ -406,7 +406,7 @@ internal static class TestTools
         var notes = runs.Notes.Concat(load.Notes).ToList();
         if (runs.Truncated)
         {
-            notes.Add("Mehr als 1000 Testläufe – nur die neuesten 1000 ausgewertet.");
+            notes.Add("More than 1000 test runs – only the newest 1000 evaluated.");
         }
 
         return load with { Notes = notes, Truncated = load.Truncated || runs.Truncated };
@@ -445,7 +445,7 @@ internal static class TestTools
         if (all.Count >= MaxResultsLoaded)
         {
             truncated = true;
-            notes.Add($"Mehr als {MaxResultsLoaded} Ergebnisse – Auswahl eingrenzen.");
+            notes.Add($"More than {MaxResultsLoaded} results – narrow the selection.");
         }
 
         return new(ordered.ToList(), processed, truncated, notes);

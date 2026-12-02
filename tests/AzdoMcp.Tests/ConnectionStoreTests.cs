@@ -18,7 +18,7 @@ public class ConnectionStoreTests
     {
         using var h = new Harness("SHOP");
         var ex = Assert.Throws<ConnectionValidationException>(() => h.Store.Save(Conn("other", "shop"), Fake.Pat));
-        Assert.Contains("bereits verwendet", ex.Message);
+        Assert.Contains("already in use", ex.Message);
         Assert.Single(h.Store.GetAll());
     }
 
@@ -106,7 +106,7 @@ public class ConnectionStoreTests
         var c = h.Conn("SHOP");
         File.WriteAllBytes(h.Dir.AppPaths.SecretFile(c.Id), [1, 2, 3, 4, 5, 6]);
         var ex = Assert.Throws<SecretUnreadableException>(() => h.Store.GetPat(c));
-        Assert.Contains("PAT für SHOP nicht lesbar – bitte ersetzen", ex.Message);
+        Assert.Contains("PAT for SHOP not readable – please replace it", ex.Message);
         Assert.Equal(StatusLevel.Error, ExpiryClassifier.Classify(c, DateOnly.FromDateTime(DateTime.Today), h.Store.CanReadPat(c)).Level);
     }
 

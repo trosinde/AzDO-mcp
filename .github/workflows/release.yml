@@ -98,13 +98,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           # Case-sensitive (-cmatch): Velopack's AzdoMcp-win-Portable.zip must not match '-portable\.zip'.
-          $filter = '\.(nupkg|json)$|^AzdoMcp-win-Setup\.exe$|^AzdoMcp-.+-portable\.zip$|^AzdoMcp-Handbuch-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$'
+          $filter = '\.(nupkg|json)$|^AzdoMcp-win-Setup\.exe$|^AzdoMcp-.+-portable\.zip$|^AzdoMcp-Manual-.+\.pdf$|^RELEASES$|^SHA256SUMS\.txt$'
           $files = @(Get-ChildItem artifacts/release -File | Where-Object { $_.Name -cmatch $filter })
           $names = @($files | ForEach-Object Name)
           $required = [ordered]@{
             'setup AzdoMcp-win-Setup.exe'        = '^AzdoMcp-win-Setup\.exe$'
             'portable zip AzdoMcp-<v>-portable.zip' = '^AzdoMcp-.+-portable\.zip$'
-            'manual AzdoMcp-Handbuch-<v>.pdf'    = '^AzdoMcp-Handbuch-.+\.pdf$'
+            'manual AzdoMcp-Manual-<v>.pdf'    = '^AzdoMcp-Manual-.+\.pdf$'
             'checksums SHA256SUMS.txt'           = '^SHA256SUMS\.txt$'
             'full package *-full.nupkg'          = '-full\.nupkg$'
             'RELEASES'                           = '^RELEASES$'

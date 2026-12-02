@@ -1,161 +1,161 @@
 # Tools
 
-Der MCP-Server `azdo-mcp.exe` bietet Ihrem KI-Assistenten 31 Tools an. Sie rufen die Tools nicht selbst auf: Sie stellen eine Frage in normaler Sprache, der Assistent wählt das passende Tool und füllt die Parameter. Dieses Kapitel zeigt, was jedes Tool kann, damit Sie wissen, welche Fragen möglich sind, und unter «Tools & Rechte» gezielt einzelne Tools erlauben, nachfragen lassen oder sperren können ([Berechtigungen und Freigaben](06-berechtigungen-und-freigaben.md)).
+The MCP server `azdo-mcp.exe` offers your AI assistant 31 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
 
-![Seite «Tools & Rechte» mit den Tool-Gruppen](images/tools.png)
+![Page “Tools & permissions” with the tool groups](images/permissions.png)
 
-## Grundsätzliches
+## Basics
 
-**Tool-Gruppen.** Die Tools sind in sieben Gruppen eingeteilt. Die Gruppen erscheinen unter «Tools & Rechte» mit genau diesen Namen. Jede Gruppe gehört zu einem Bereich, dessen effektives Recht (Lesen bzw. Schreiben) das Tool braucht:
+**Tool groups.** The tools are divided into seven groups. The groups appear under “Tools & permissions” with exactly these names. Each group belongs to an area whose effective permission (read or write) the tool needs:
 
-| Tool-Gruppe | Bereich | Recht | Anzahl Tools |
+| Tool group | Area | Permission | Number of tools |
 |---|---|---|---|
-| Work Items lesen | Work Items | Lesen | 8 |
-| Work Items schreiben | Work Items | Schreiben | 6 |
-| Git | Code | Lesen | 6 |
-| Pipelines | Pipelines | Lesen | 3 |
-| Test | Test | Lesen | 4 |
-| Planung | Iterationen | Lesen | 2 |
+| Read work items | Work Items | read | 8 |
+| Write work items | Work Items | write | 6 |
+| Git | Code | read | 6 |
+| Pipelines | Pipelines | read | 3 |
+| Test | Test | read | 4 |
+| Planning | Iterations | read | 2 |
 | System | – | – | 2 |
 
-Nur die Gruppe «Work Items schreiben» ändert etwas in Azure DevOps. Alle anderen Tools lesen nur. Schreib-Tools stehen erst zur Verfügung, wenn für das Projekt der Schreibschalter an ist.
+Only the group “Write work items” changes anything in Azure DevOps. All other tools only read. Write tools are only available when the write switch is on for the project.
 
-**Parameter `project`.** Fast jedes Tool hat den optionalen Parameter `project`. Er nimmt den **Kurznamen** eines eingerichteten Projekts auf, z. B. `SHOP`, `OPS` oder `MUSTERLAB` – nicht den vollständigen Projektnamen in Azure DevOps. Fehlt die Angabe, gilt das Standardprojekt. Der Server nennt dem Assistenten beim Verbinden alle Kurznamen; Sie schreiben deshalb einfach «Zeig die offenen Bugs in SHOP». Ein unbekannter Kurzname ist ein Fehler, nicht eingerichtete Projekte sind nicht erreichbar ([Verbindungen und Projekte](04-verbindungen-und-projekte.md)).
+**Parameter `project`.** Almost every tool has the optional parameter `project`. It takes the **short name** of a configured project, e.g. `SHOP`, `OPS` or `MUSTERLAB` – not the full project name in Azure DevOps. If it is omitted, the default project applies. The server tells the assistant all short names when it connects; you therefore simply write “Show the open bugs in SHOP”. An unknown short name is an error; projects that are not configured are not reachable ([Connections and projects](04-connections-and-projects.md)).
 
-**Work-Item-IDs** gelten für die ganze Collection. Ein Tool liest oder ändert nur Work Items des angegebenen Projekts. Fragen Sie in SHOP nach einem Work Item, das in OPS liegt, lehnt der Server ab, noch bevor eine Freigabe angefragt wird (Meldung im Kapitel [Meldungen und Fehlerbehebung](09-meldungen-und-fehlerbehebung.md)).
+**Work item IDs** are unique across the whole collection. A tool reads or changes only work items of the given project. If you ask in SHOP for a work item that is in OPS, the server refuses even before an approval is requested (message in the chapter [Messages and troubleshooting](09-messages-and-troubleshooting.md)).
 
-**Mengen.** Listen liefern höchstens so viele Einträge, wie `top` angibt (die Voreinstellung steht beim Tool). Wird eine Liste gekürzt, steht das im Ergebnis, und der Assistent kann die Abfrage eingrenzen. Zeiträume (`from`, `to`) werden als Datum im Format ISO 8601 angegeben, z. B. `2026-11-01`. Ohne Angabe gelten bei Builds, Releases und Testläufen die letzten 30 Tage.
+**Amounts.** Lists return at most as many entries as `top` says (the default is given with the tool). If a list is cut, the result says so, and the assistant can narrow the query. Periods (`from`, `to`) are given as dates in ISO 8601 format, e.g. `2026-11-01`. Without them, builds, releases and test runs use the last 30 days.
 
-**Fehlende Leserechte.** Fehlt in einem Projekt das Lesen eines Bereichs, lassen Tools, die mehrere Bereiche verbinden (z. B. `trace_links`), diesen Teil aus und vermerken das im Ergebnis («… kein Lesezugriff – ausgelassen»).
+**Missing read permissions.** If read of an area is missing in a project, tools that combine several areas (e.g. `trace_links`) leave this part out and note it in the result (“… no read access – left out”).
 
-## Work Items lesen
+## Read work items
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `get_work_item` | Liest ein Work Item per ID, optional nur ausgewählte Felder und mit Relationen. | `id` (Pflicht), `fields` (Feld-Referenznamen, z. B. `System.Title`; ohne Angabe alle Felder), `includeRelations`, `project` |
-| `query_by_id` | Führt eine in Azure DevOps gespeicherte Abfrage aus und liefert die Work Items. | `queryId` (Pflicht, GUID der Abfrage), `top`, `fields`, `project` |
-| `execute_wiql` | Führt eine WIQL-Abfrage aus und liefert die gefundenen Work Items. | `wiql` (Pflicht, z. B. `SELECT [System.Id] FROM WorkItems WHERE ...`), `top`, `fields`, `project` |
-| `query_work_items` | Sucht Work Items nach einfachen Filtern, ohne dass WIQL nötig ist. | `type` (z. B. `Bug`), `state` (z. B. `Active`), `assignedTo` (Name, E-Mail oder `@Me`), `areaPath`, `iterationPath` (jeweils inkl. Unterpfade), `titleContains`, `top` (Standard 50), `project` |
-| `get_work_items_with_relations` | Liest mehrere Work Items per ID inklusive aller Relationen. | `ids` (Pflicht, Liste), `project` |
-| `get_linked_work_items` | Liefert die mit einem Work Item verknüpften Work Items, optional nach Relationstyp gefiltert. | `id` (Pflicht), `relationType` (`parent`, `child`, `related`, `predecessor`, `successor`, `duplicate`, `duplicate-of`, `tests`, `tested-by` oder Referenzname), `project` |
-| `get_work_item_revisions` | Liefert die Änderungshistorie (Revisionen) eines Work Items. | `id` (Pflicht), `top` (Standard 50), `project` |
-| `trace_links` | Verfolgt Verknüpfungen in beide Richtungen: von Work Items, einem Pull Request, einem Commit oder einem Testlauf zu Pull Requests, Commits, Branches, Builds, Testfällen, Testergebnissen, Bugs und auf Wunsch zu über- und untergeordneten Work Items. Liefert Knoten, Kanten und eine Zusammenfassung je Start. | genau ein Start: `workItems` (IDs) oder `wiql`, `pullRequest`, `commit` (mit `repository`), `testRun`; dazu `include` (Arten, Standard: alle ausser `children` und `parent`), `depth` (1 oder 2), `refPattern` (regulärer Ausdruck, z. B. `REQ-\d+`), `project` |
+| `get_work_item` | Reads a work item by ID, optionally only selected fields and with relations. | `id` (required), `fields` (field reference names, e.g. `System.Title`; all fields if omitted), `includeRelations`, `project` |
+| `query_by_id` | Runs a query saved in Azure DevOps and returns the work items. | `queryId` (required, GUID of the query), `top`, `fields`, `project` |
+| `execute_wiql` | Runs a WIQL query and returns the work items found. | `wiql` (required, e.g. `SELECT [System.Id] FROM WorkItems WHERE ...`), `top`, `fields`, `project` |
+| `query_work_items` | Searches work items by simple filters, without needing WIQL. | `type` (e.g. `Bug`), `state` (e.g. `Active`), `assignedTo` (name, email or `@Me`), `areaPath`, `iterationPath` (each including sub-paths), `titleContains`, `top` (default 50), `project` |
+| `get_work_items_with_relations` | Reads several work items by ID including all relations. | `ids` (required, list), `project` |
+| `get_linked_work_items` | Returns the work items linked to a work item, optionally filtered by relation type. | `id` (required), `relationType` (`parent`, `child`, `related`, `predecessor`, `successor`, `duplicate`, `duplicate-of`, `tests`, `tested-by` or reference name), `project` |
+| `get_work_item_revisions` | Returns the change history (revisions) of a work item. | `id` (required), `top` (default 50), `project` |
+| `trace_links` | Follows links in both directions: from work items, a pull request, a commit or a test run to pull requests, commits, branches, builds, test cases, test results, bugs and, on request, to parent and child work items. Returns nodes, edges and a summary per start. | exactly one start: `workItems` (IDs) or `wiql`, `pullRequest`, `commit` (with `repository`), `testRun`; plus `include` (kinds, default: all except `children` and `parent`), `depth` (1 or 2), `refPattern` (regular expression, e.g. `REQ-\d+`), `project` |
 
-`refPattern` verbindet zusätzlich Objekte, deren Titel, Commit-Nachricht, Branch- oder Testname denselben Treffer enthalten – nützlich, wenn Anforderungsnummern nur im Text stehen.
+`refPattern` also connects objects whose title, commit message, branch or test name contains the same match – useful when requirement numbers are only in the text.
 
-## Work Items schreiben
+## Write work items
 
-Diese Tools ändern Daten in Azure DevOps. Sie sind nur verfügbar, wenn der Schreibschalter des Projekts an ist und das effektive Recht «Work Items Schreiben» nicht «nein» ist. Voreinstellung für neue Projekte ist «Nachfragen»: Vor jeder Änderung erscheint das Freigabefenster ([Berechtigungen und Freigaben](06-berechtigungen-und-freigaben.md)).
+These tools change data in Azure DevOps. They are only available when the write switch of the project is on and the effective permission “Work Items write” is not “no”. The default for new projects is “Ask”: before every change the approval window appears ([Permissions and approvals](06-permissions-and-approvals.md)).
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `create_work_item` | Legt ein Work Item an (Bug, Task, User Story, Feature, Epic oder jeden anderen Typ des Projekts). | `type` und `title` (Pflicht), `description` (HTML erlaubt), `assignedTo`, `areaPath`, `iterationPath`, `tags` (mit `;` getrennt), `parentId`, `fields` (weitere Felder als `{ "Referenzname": Wert }`), `project` |
-| `update_work_item` | Ändert Felder eines Work Items, z. B. Status, Zuweisung oder Priorität. | `id` (Pflicht), `title`, `state`, `assignedTo`, `fields` (z. B. `{ "System.State": "Resolved" }`), `project` |
-| `add_work_item_comment` | Fügt einem Work Item einen Kommentar hinzu. | `id` und `text` (Pflicht, HTML oder Markdown), `project` |
-| `update_work_item_comment` | Ändert einen bestehenden Kommentar eines Work Items. | `id`, `commentId` und `text` (Pflicht), `project` |
-| `add_work_item_relation` | Verknüpft zwei Work Items (`parent`, `child`, `related`, `predecessor`, `successor`, `duplicate`, …). | `id`, `targetId` und `relationType` (Pflicht), `comment`, `project` |
-| `add_work_item_attachment` | Hängt eine Datei an ein Work Item an, höchstens 60 MB. | `id` (Pflicht), `filePath` (lokaler Pfad) oder `contentBase64` mit `fileName`, `comment`, `project` |
+| `create_work_item` | Creates a work item (Bug, Task, User Story, Feature, Epic or any other type of the project). | `type` and `title` (required), `description` (HTML allowed), `assignedTo`, `areaPath`, `iterationPath`, `tags` (separated by `;`), `parentId`, `fields` (more fields as `{ "reference name": value }`), `project` |
+| `update_work_item` | Changes fields of a work item, e.g. state, assignee or priority. | `id` (required), `title`, `state`, `assignedTo`, `fields` (e.g. `{ "System.State": "Resolved" }`), `project` |
+| `add_work_item_comment` | Adds a comment to a work item. | `id` and `text` (required, HTML or Markdown), `project` |
+| `update_work_item_comment` | Changes an existing comment of a work item. | `id`, `commentId` and `text` (required), `project` |
+| `add_work_item_relation` | Links two work items (`parent`, `child`, `related`, `predecessor`, `successor`, `duplicate`, …). | `id`, `targetId` and `relationType` (required), `comment`, `project` |
+| `add_work_item_attachment` | Attaches a file to a work item, at most 60 MB. | `id` (required), `filePath` (local path) or `contentBase64` with `fileName`, `comment`, `project` |
 
-Bei `update_work_item` liest der Server vor der Freigabe die aktuellen Werte und zeigt im Freigabefenster «alt → neu», z. B. «Status Active → Resolved».
+For `update_work_item`, the server reads the current values before the approval and shows “old → new” in the approval window, e.g. “Status Active → Resolved”.
 
 ## Git
 
-Die Git-Tools lesen Repositories, Commits, Branches und Pull Requests als Daten für Auswertungen. Sie führen keine Git-Operationen aus (kein Klonen, kein Mergen, kein Push).
+The Git tools read repositories, commits, branches and pull requests as data for analysis. They run no Git operations (no clone, no merge, no push).
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `get_repositories` | Listet die Git-Repositories des Projekts. | `project` |
-| `get_commits` | Listet Commits eines Repositories, optional nach Branch, Autor und Zeitraum. | `repository` (Pflicht, Name oder ID), `branch`, `author`, `fromDate`, `toDate`, `top` (Standard 50), `project` |
-| `get_branches` | Branches eines Repositories mit letztem Commit, ahead/behind gegenüber dem Default-Branch und aktivem Pull Request. | `repository` (Pflicht), `prefix` (z. B. `feature/`), `staleDays` (nur Branches ohne Commit seit so vielen Tagen), `withoutPullRequest`, `project` |
-| `get_pull_requests` | Pull Requests als Daten für Auswertungen, auf Wunsch mit Reviewern, Kommentaren, Iterationen, Dateien und Work Items. | `status` (`active`, `completed`, `abandoned`, `all`), `repository`, `targetBranch`, `author`, `reviewer`, `from`/`to`, `include` (`reviewers`, `threads`, `iterations`, `files`, `workItems`), `includeSystem`, `top` (Standard 100, höchstens 1000), `project` |
-| `get_pull_request` | Ein Pull Request mit Beschreibung, Reviewern und Stimmen, allen Kommentar-Threads, Pushes, geänderten Dateien und verknüpften Work Items. | `id` (Pflicht), `includeSystem` (auch Systemeinträge wie Stimmen, Pushes, Richtlinien), `project` |
-| `analyze_pull_requests` | Kennzahlen zu Pull Requests, gruppiert (siehe [Auswertungen](07-tools.md#auswertungen)). | Filter wie `get_pull_requests`, dazu `groupBy`, `metrics`, `exclude`, `project` |
+| `get_repositories` | Lists the Git repositories of the project. | `project` |
+| `get_commits` | Lists commits of a repository, optionally by branch, author and period. | `repository` (required, name or ID), `branch`, `author`, `fromDate`, `toDate`, `top` (default 50), `project` |
+| `get_branches` | Branches of a repository with last commit, ahead/behind the default branch and active pull request. | `repository` (required), `prefix` (e.g. `feature/`), `staleDays` (only branches without a commit for this many days), `withoutPullRequest`, `project` |
+| `get_pull_requests` | Pull requests as data for analysis, on request with reviewers, comments, iterations, files and work items. | `status` (`active`, `completed`, `abandoned`, `all`), `repository`, `targetBranch`, `author`, `reviewer`, `from`/`to`, `include` (`reviewers`, `threads`, `iterations`, `files`, `workItems`), `includeSystem`, `top` (default 100, at most 1000), `project` |
+| `get_pull_request` | One pull request with description, reviewers and votes, all comment threads, pushes, changed files and linked work items. | `id` (required), `includeSystem` (also system entries such as votes, pushes, policies), `project` |
+| `analyze_pull_requests` | Pull request metrics, grouped (see [Analyses](07-tools.md#analyses)). | Filters as in `get_pull_requests`, plus `groupBy`, `metrics`, `exclude`, `project` |
 
-Bei `get_pull_requests` beziehen sich `from` und `to` bei abgeschlossenen und abgebrochenen Pull Requests auf das Abschlussdatum, sonst auf das Erstelldatum.
+For `get_pull_requests`, `from` and `to` refer to the close date for completed and abandoned pull requests, otherwise to the creation date.
 
 ## Pipelines
 
-Die Gruppe braucht das Recht «Pipelines Lesen» (PAT-Scope «Build (Read)», für Releases zusätzlich «Release (Read)»).
+The group needs the permission “Pipelines read” (PAT scope “Build (Read)”, for releases also “Release (Read)”).
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `get_pipelines` | Listet Build-Pipelines und Release-Definitionen (ID, Name, Art, Pfad). | `name` (enthält), `kind` (`build` oder `release`, Standard beide), `project` |
-| `get_builds` | Builds, neueste zuerst, mit Nummer, Pipeline, Branch, Tags, Status und Ergebnis. | `pipelineId`, `branch`, `tags`, `result` (`succeeded`, `partiallySucceeded`, `failed`, `canceled`), `from`/`to` (Standard letzte 30 Tage), `top` (Standard 100, höchstens 1000), `project` |
-| `get_releases` | Releases, neueste zuerst, mit Definition und Stages (Name, Status). | `definitionId`, `from`/`to` (Standard letzte 30 Tage), `top` (Standard 100, höchstens 1000), `project` |
+| `get_pipelines` | Lists build pipelines and release definitions (ID, name, kind, path). | `name` (contains), `kind` (`build` or `release`, default both), `project` |
+| `get_builds` | Builds, newest first, with number, pipeline, branch, tags, status and result. | `pipelineId`, `branch`, `tags`, `result` (`succeeded`, `partiallySucceeded`, `failed`, `canceled`), `from`/`to` (default last 30 days), `top` (default 100, at most 1000), `project` |
+| `get_releases` | Releases, newest first, with definition and stages (name, status). | `definitionId`, `from`/`to` (default last 30 days), `top` (default 100, at most 1000), `project` |
 
-Kennt der Server keine Release-Definitionen (ältere Azure DevOps Server ohne diese Schnittstelle), vermerkt das Ergebnis «Release-Definitionen: auf diesem Server nicht verfügbar».
+If the server knows no release definitions (older Azure DevOps Server without this interface), the result notes “Release definitions: not available on this server”.
 
 ## Test
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `get_test_plans` | Listet die Testpläne des Projekts (ID, Name, Status, Root-Suite). | `project` |
-| `get_test_runs` | Testläufe, neueste zuerst, mit Build (Nummer, Pipeline, Branch) und Release (Name, Stage). | `from`/`to` (Standard letzte 30 Tage), `planId`, `buildId`, `releaseId`, `releaseDefinitionId`, `pipelineId`, `branch`, `tags` (braucht «Pipelines Lesen»), `runName`, `state`, `top` (Standard 100, höchstens 1000), `project` |
-| `get_test_results` | Testergebnisse eines Laufs, Builds, Releases oder Testplans (genau eines davon), beginnend mit der Anzahl je Ergebnis. | `runId`, `buildId`, `releaseId` oder `planId`; `from`/`to`, `outcome` (z. B. `Failed`), `latest` (`none` oder `testCase+configuration`), `top` (Standard 500, höchstens 5000), `project` |
-| `analyze_test_results` | Kennzahlen zu Testergebnissen, gruppiert (siehe [Auswertungen](07-tools.md#auswertungen)). | Auswahl wie `get_test_runs` plus `runId`, dazu `latest`, `groupBy`, `metrics`, `project` |
+| `get_test_plans` | Lists the test plans of the project (ID, name, status, root suite). | `project` |
+| `get_test_runs` | Test runs, newest first, with build (number, pipeline, branch) and release (name, stage). | `from`/`to` (default last 30 days), `planId`, `buildId`, `releaseId`, `releaseDefinitionId`, `pipelineId`, `branch`, `tags` (needs “Pipelines read”), `runName`, `state`, `top` (default 100, at most 1000), `project` |
+| `get_test_results` | Test results of a run, build, release or test plan (exactly one of them), starting with the count per outcome. | `runId`, `buildId`, `releaseId` or `planId`; `from`/`to`, `outcome` (e.g. `Failed`), `latest` (`none` or `testCase+configuration`), `top` (default 500, at most 5000), `project` |
+| `analyze_test_results` | Test result metrics, grouped (see [Analyses](07-tools.md#analyses)). | Selection as in `get_test_runs` plus `runId`, plus `latest`, `groupBy`, `metrics`, `project` |
 
-Mit `latest=testCase+configuration` liefert `get_test_results` nur das neueste Ergebnis je Testfall und Konfiguration – das ist der aktuelle Stand eines Testplans.
+With `latest=testCase+configuration`, `get_test_results` returns only the newest result per test case and configuration – that is the current state of a test plan.
 
-## Planung
+## Planning
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `get_iterations` | Listet die Iterationen (Sprints) eines Teams. | `team` (Standard: Standardteam des Projekts), `timeframe` (`current` liefert nur den aktuellen Sprint), `project` |
-| `get_iteration_capacity` | Liefert die Kapazität der Teammitglieder in einer Iteration. | `iterationId` (Pflicht, GUID aus `get_iterations`), `team`, `project` |
+| `get_iterations` | Lists the iterations (sprints) of a team. | `team` (default: default team of the project), `timeframe` (`current` returns only the current sprint), `project` |
+| `get_iteration_capacity` | Returns the capacity of the team members in an iteration. | `iterationId` (required, GUID from `get_iterations`), `team`, `project` |
 
 ## System
 
-| Tool | Zweck | Wichtige Parameter |
+| Tool | Purpose | Main parameters |
 |---|---|---|
-| `list_projects` | Listet die eingerichteten Projekte: Kurzname, Verbindung, Server, Standard, Schreibschalter, effektive Rechte je Bereich (Lesen/Schreiben mit ja, nein, n/a oder ?), Status und PAT-Status. | keine |
-| `ping` | Prüft, ob der Server einer Verbindung erreichbar ist und der PAT gilt. | `project` |
+| `list_projects` | Lists the configured projects: short name, connection, server, default, write switch, effective permissions per area (read/write with yes, no, n/a or ?), status and PAT status. | none |
+| `ping` | Checks whether the server of a connection is reachable and the PAT is valid. | `project` |
 
-`list_projects` braucht keine Verbindung zu Azure DevOps und eignet sich als erste Testfrage: «Welche Azure-DevOps-Projekte kennst du?»
+`list_projects` needs no connection to Azure DevOps and is a good first test question: “Which Azure DevOps projects do you know?”
 
-## Auswertungen
+## Analyses
 
-Für Kennzahlen und Übersichten gibt es zwei Auswertungs-Tools: `analyze_pull_requests` (Gruppe «Git») und `analyze_test_results` (Gruppe «Test»). Sie rechnen die Kennzahlen im Server aus, statt dass der Assistent hunderte Einzelabfragen macht. Ergänzt werden sie durch `trace_links` für Zusammenhänge zwischen Work Items, Code, Builds und Tests.
+For metrics and overviews there are two analysis tools: `analyze_pull_requests` (group “Git”) and `analyze_test_results` (group “Test”). They compute the metrics in the server instead of the assistant making hundreds of single queries. `trace_links` adds the connections between work items, code, builds and tests.
 
-### Pull Requests auswerten
+### Analyze pull requests
 
-`analyze_pull_requests` nimmt dieselben Filter wie `get_pull_requests` und zusätzlich:
+`analyze_pull_requests` takes the same filters as `get_pull_requests` and in addition:
 
-| Parameter | Werte |
+| Parameter | Values |
 |---|---|
-| `groupBy` | `none` (Standard), `author`, `reviewer`, `repository`, `targetBranch`, `month`, `week`, `threadStatus`, `file` |
-| `metrics` | `count`, `completed`, `abandoned`, `cycleTime`, `iterations`, `files`, `comments`, `commentsPerPr`, `commentsPerFile`, `threadStatus`, `reviewersPerPr`, `firstResponse`, `approvalRate`, `rejectionRate` (Standard: `count`, `completed`, `abandoned`, `cycleTime`) |
-| `exclude` | `{ "titlePattern": "^\\[TEST\\]", "authors": ["Build Bot"] }` – blendet z. B. Test-PRs und Bots aus |
+| `groupBy` | `none` (default), `author`, `reviewer`, `repository`, `targetBranch`, `month`, `week`, `threadStatus`, `file` |
+| `metrics` | `count`, `completed`, `abandoned`, `cycleTime`, `iterations`, `files`, `comments`, `commentsPerPr`, `commentsPerFile`, `threadStatus`, `reviewersPerPr`, `firstResponse`, `approvalRate`, `rejectionRate` (default: `count`, `completed`, `abandoned`, `cycleTime`) |
+| `exclude` | `{ "titlePattern": "^\\[TEST\\]", "authors": ["Build Bot"] }` – hides e.g. test PRs and bots |
 
-Personen werden über ihr Login gruppiert, nicht über den Anzeigenamen. Kommentare zählen nur Text-Kommentare, keine Systemeinträge.
+People are grouped by their login, not by their display name. Comments count text comments only, no system entries.
 
-### Testergebnisse auswerten
+### Analyze test results
 
-`analyze_test_results` wählt die Ergebnisse über `runId`, `buildId`, `releaseId`, `planId`, `releaseDefinitionId`, `pipelineId`, `branch`, `tags` und `from`/`to` (Standard letzte 30 Tage) und nimmt zusätzlich:
+`analyze_test_results` selects the results by `runId`, `buildId`, `releaseId`, `planId`, `releaseDefinitionId`, `pipelineId`, `branch`, `tags` and `from`/`to` (default last 30 days) and in addition takes:
 
-| Parameter | Werte |
+| Parameter | Values |
 |---|---|
-| `latest` | `testCase+configuration` (Standard): je Gruppe zählt nur das neueste Ergebnis je Testfall und Konfiguration; `none`: alle Ergebnisse |
-| `groupBy` | `none` (Standard), `build`, `release`, `stage`, `run`, `outcome`, `testCase`, `computerName`, `day`, `week` |
-| `metrics` | `total`, `passed`, `failed`, `notExecuted`, `passRate`, `duration`, `failingSince`, `newFailures` (Standard: `total`, `passed`, `failed`, `notExecuted`, `passRate`) |
+| `latest` | `testCase+configuration` (default): in each group only the newest result per test case and configuration counts; `none`: all results |
+| `groupBy` | `none` (default), `build`, `release`, `stage`, `run`, `outcome`, `testCase`, `computerName`, `day`, `week` |
+| `metrics` | `total`, `passed`, `failed`, `notExecuted`, `passRate`, `duration`, `failingSince`, `newFailures` (default: `total`, `passed`, `failed`, `notExecuted`, `passRate`) |
 
-`failed` zählt die Ergebnisse «Failed» und «Aborted» zusammen.
+`failed` counts the outcomes “Failed” and “Aborted” together.
 
-### Beispielfragen
+### Example questions
 
-Die Fragen stellen Sie so, wie Sie sie einer Kollegin stellen würden. Die Spalte rechts zeigt, welches Tool der Assistent typischerweise aufruft.
+Ask the questions as you would ask a colleague. The right column shows which tool the assistant typically calls.
 
-| Frage an den Assistenten | Typischer Aufruf |
+| Question to the assistant | Typical call |
 |---|---|
-| «Welche Branches im Repository SHOP haben seit 30 Tagen keinen Commit und keinen Pull Request?» | `get_branches` mit `repository=SHOP`, `staleDays=30`, `withoutPullRequest=true` |
-| «Zeig mir alle Review-Kommentare zu Pull Request 812 in SHOP.» | `get_pull_request` mit `id=812`, `project=SHOP` |
-| «Wie lange dauern Pull Requests in SHOP pro Entwickler, und wie viele Kommentare bekommen sie? Ohne Test-PRs.» | `analyze_pull_requests` mit `groupBy=author`, `metrics=count,cycleTime,commentsPerPr`, `exclude={titlePattern:"^\[TEST\]"}` |
-| «Wie schnell reagieren die Reviewer in OPS, und wie oft stimmen sie zu?» | `analyze_pull_requests` mit `groupBy=reviewer`, `metrics=firstResponse,approvalRate,rejectionRate` |
-| «Wie viele Pull Requests hat «Max Muster» im letzten Quartal abgeschlossen?» | `analyze_pull_requests` mit `author=Max Muster`, `status=completed`, `from`/`to` |
-| «Wie ist der aktuelle Stand von Testplan 120 in Musterlab?» | `get_test_results` mit `planId=120`, `latest=testCase+configuration` |
-| «Wie haben sich die Testergebnisse pro Build der Release-Definition 7 auf `main` entwickelt, und welche Fehler sind neu?» | `analyze_test_results` mit `releaseDefinitionId=7`, `branch=main`, `groupBy=build`, `metrics=total,passed,failed,passRate,newFailures` |
-| «Welche Tests schlagen in OPS seit wann fehl?» | `analyze_test_results` mit `groupBy=testCase`, `metrics=failed,failingSince` |
-| «Welche Builds sind diese Woche in SHOP fehlgeschlagen?» | `get_builds` mit `result=failed`, `from` |
-| «Was hängt an Story 4711 – Pull Requests, Tests, Bugs?» | `trace_links` mit `workItems=[4711]`; mit `refPattern=REQ-\d+` auch Verweise im Text |
-| «Was ist im aktuellen Sprint von SHOP noch offen?» | `get_iterations` mit `timeframe=current`, danach `query_work_items` mit `iterationPath` |
+| “Which branches in the repository SHOP have had no commit and no pull request for 30 days?” | `get_branches` with `repository=SHOP`, `staleDays=30`, `withoutPullRequest=true` |
+| “Show me all review comments on pull request 812 in SHOP.” | `get_pull_request` with `id=812`, `project=SHOP` |
+| “How long do pull requests in SHOP take per developer, and how many comments do they get? Without test PRs.” | `analyze_pull_requests` with `groupBy=author`, `metrics=count,cycleTime,commentsPerPr`, `exclude={titlePattern:"^\[TEST\]"}` |
+| “How fast do the reviewers in OPS respond, and how often do they approve?” | `analyze_pull_requests` with `groupBy=reviewer`, `metrics=firstResponse,approvalRate,rejectionRate` |
+| “How many pull requests did Max Muster complete last quarter?” | `analyze_pull_requests` with `author=Max Muster`, `status=completed`, `from`/`to` |
+| “What is the current state of test plan 120 in MUSTERLAB?” | `get_test_results` with `planId=120`, `latest=testCase+configuration` |
+| “How did the test results develop per build of release definition 7 on `main`, and which failures are new?” | `analyze_test_results` with `releaseDefinitionId=7`, `branch=main`, `groupBy=build`, `metrics=total,passed,failed,passRate,newFailures` |
+| “Which tests in OPS have been failing, and since when?” | `analyze_test_results` with `groupBy=testCase`, `metrics=failed,failingSince` |
+| “Which builds failed in SHOP this week?” | `get_builds` with `result=failed`, `from` |
+| “What is linked to story 4711 – pull requests, tests, bugs?” | `trace_links` with `workItems=[4711]`; with `refPattern=REQ-\d+` also references in the text |
+| “What is still open in the current sprint of SHOP?” | `get_iterations` with `timeframe=current`, then `query_work_items` with `iterationPath` |
 
-Die Bewertung von Kommentarinhalten (z. B. «Welche Kommentare betreffen Sicherheit?») macht der Assistent selbst anhand der gelieferten Daten. Die Auswertungs-Tools liefern Personen kompakt als Name und Login, ohne Avatar- oder Identity-URLs.
+Judging comment content (e.g. “Which comments are about security?”) is done by the assistant itself based on the data returned. The analysis tools return people compactly as name and login, without avatar or identity URLs.

@@ -1,11 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Tool set and groups
-The server SHALL provide 31 tools, each in exactly one of seven groups (Work Items lesen, Work Items schreiben, Git, Pipelines, Test, Planung, System), and SHALL mark every tool of "Work Items schreiben" as writing.
+The server SHALL provide 31 tools, each in exactly one of seven groups (Read work items, Write work items, Git, Pipelines, Test, Planning, System), and SHALL mark every tool of "Write work items" as writing.
 
 #### Scenario: Group membership is fixed
 - **WHEN** the tool catalogue is queried
-- **THEN** the groups contain exactly: Work Items lesen = get_work_item, query_by_id, execute_wiql, query_work_items, get_work_items_with_relations, get_linked_work_items, get_work_item_revisions, trace_links; Work Items schreiben = create_work_item, update_work_item, add_work_item_comment, update_work_item_comment, add_work_item_relation, add_work_item_attachment; Git = get_repositories, get_commits, get_branches, get_pull_requests, get_pull_request, analyze_pull_requests; Pipelines = get_pipelines, get_builds, get_releases; Test = get_test_plans, get_test_runs, get_test_results, analyze_test_results; Planung = get_iterations, get_iteration_capacity; System = list_projects, ping
+- **THEN** the groups contain exactly: Read work items = get_work_item, query_by_id, execute_wiql, query_work_items, get_work_items_with_relations, get_linked_work_items, get_work_item_revisions, trace_links; Write work items = create_work_item, update_work_item, add_work_item_comment, update_work_item_comment, add_work_item_relation, add_work_item_attachment; Git = get_repositories, get_commits, get_branches, get_pull_requests, get_pull_request, analyze_pull_requests; Pipelines = get_pipelines, get_builds, get_releases; Test = get_test_plans, get_test_runs, get_test_results, analyze_test_results; Planning = get_iterations, get_iteration_capacity; System = list_projects, ping
 
 ### Requirement: Git, test and planning read tools
 The server SHALL list repositories, commits of a repository (optional branch, author, date range, top), branches, pull requests, pipelines, builds, releases, test plans, test runs and their results, iterations of a team and iteration capacity. None of these tools SHALL change data in Azure DevOps.
@@ -53,7 +53,7 @@ List tools SHALL page internally until the filter is exhausted or `top` is reach
 
 #### Scenario: Include limit
 - **WHEN** 350 pull requests match and `include=threads`
-- **THEN** the first 200 contain threads and the result notes "Details für 150 PRs nicht geladen"
+- **THEN** the first 200 contain threads and the result notes "Details for 150 PRs not loaded"
 
 ### Requirement: Reviewer fields
 Each reviewer SHALL contain the person, `required`, `declined`, `vote` and `voteText` ("approved" 10, "approved with suggestions" 5, "no vote" 0, "waiting" −5, "rejected" −10), `votedAt` from the latest vote event of that reviewer when present, and `firstResponseHours` from creation to the reviewer's first comment or vote.
@@ -85,7 +85,7 @@ Each thread SHALL contain ID, status (active, fixed, wontFix, closed, byDesign, 
 
 #### Scenario: Release management missing
 - **WHEN** the server has no release endpoints
-- **THEN** `get_releases` returns "Auf diesem Server nicht verfügbar" and `get_pipelines` lists build definitions only
+- **THEN** `get_releases` returns "Not available on this server" and `get_pipelines` lists build definitions only
 
 ### Requirement: Test plans and runs
 `get_test_plans` SHALL list plans with ID, name, state and root suite. `get_test_runs` SHALL return runs newest first and accept period (default 30 days), plan, build, release, release definition, pipeline, branch, run name (contains) and state. Each run SHALL contain ID, name, state, automated, start, end, counts per outcome, plan, build (ID, number, pipeline, branch) and release (ID, name, stage).
@@ -139,7 +139,7 @@ With `refPattern` (a regular expression, at most 200 characters, evaluated with 
 
 #### Scenario: Link into another project
 - **WHEN** story 4711 links to a pull request in a project that is not the selected one
-- **THEN** that pull request is not loaded and the summary states "1 Verknüpfung in andere Projekte"
+- **THEN** that pull request is not loaded and the summary states "1 link into other projects"
 
 ### Requirement: Pull request analysis
 `analyze_pull_requests` SHALL take the filters of `get_pull_requests`, `exclude` (title pattern, authors), `groupBy` (none, author, reviewer, repository, targetBranch, month, week, threadStatus, file) and `metrics`, and return one row per group plus a total row. People SHALL be grouped by login.

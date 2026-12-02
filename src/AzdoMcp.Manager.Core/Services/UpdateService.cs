@@ -51,7 +51,7 @@ public enum UpdateState
     Failed,
 }
 
-/// <summary>Footer status and "Jetzt aktualisieren".</summary>
+/// <summary>Footer status and "Update now".</summary>
 public sealed class UpdateService : ObservableObject
 {
     private readonly IUpdateBackend? _backend;
@@ -92,13 +92,13 @@ public sealed class UpdateService : ObservableObject
     /// <summary>Text after "v2.0.0 · " in the navigation footer.</summary>
     public string StatusText => State switch
     {
-        UpdateState.Portable => "Updates: aus",
-        UpdateState.NotConfigured => "Updates: nicht konfiguriert",
-        UpdateState.Checking => "Updates: prüfe …",
-        UpdateState.UpToDate => "Updates: aktuell",
-        UpdateState.Available => $"Update verfügbar ({_availableVersion})",
-        UpdateState.Applying => "Update wird installiert …",
-        _ => "Updates: Fehler",
+        UpdateState.Portable => "Updates: off",
+        UpdateState.NotConfigured => "Updates: not configured",
+        UpdateState.Checking => "Updates: checking …",
+        UpdateState.UpToDate => "Updates: up to date",
+        UpdateState.Available => $"Update available ({_availableVersion})",
+        UpdateState.Applying => "Installing update …",
+        _ => "Updates: error",
     };
 
     public async Task CheckAsync(CancellationToken ct = default)

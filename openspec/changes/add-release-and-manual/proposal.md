@@ -25,7 +25,7 @@ specifics: per-user Velopack setup, portable zip, no MSI, no admin rights.
 - `release.yml` follows app-launcher: tag check, signing certificate from `SIGNING_PFX_BASE64` (mandatory for
   regular releases, prereleases may be unsigned), asset filter and mandatory-asset check.
 - New German user manual under `docs/manual/` (11 chapters + images), built by `build/ManualBuilder` and
-  `build/Build-Manual.ps1` into `AzdoMcp-Handbuch-<v>.pdf`; shipped as release asset and inside setup and
+  `build/Build-Manual.ps1` into `AzdoMcp-Manual-<v>.pdf`; shipped as release asset and inside setup and
   portable zip.
 - New test `ManualCompletenessTests` in `tests/AzdoMcp.Tests`: every registered tool, tool group, permission mode,
   update footer text and CLI command is described in the manual.
@@ -33,7 +33,7 @@ specifics: per-user Velopack setup, portable zip, no MSI, no admin rights.
   manual, `docs/entwicklung.md` and `docs/README.md`. README images rendered from `docs/ui-proposal/`.
 - `Markdig` (1.6.0) pinned in `Directory.Packages.props`, referenced only by `build/ManualBuilder` and
   `tests/AzdoMcp.Tests` (not by Core, Server or Manager.Core).
-- Out of scope: GitHub repository settings (listed for the owner, see design), a "Handbuch" menu entry in the
+- Out of scope: GitHub repository settings (listed for the owner, see design), a "Manual" menu entry in the
   tray or Start menu (decision 5); the repository is already public with its settings in place.
 
 ## Capabilities

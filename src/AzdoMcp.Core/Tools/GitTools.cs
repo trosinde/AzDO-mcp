@@ -31,45 +31,45 @@ internal static class GitTools
 
     public static IEnumerable<ToolDefinition> All()
     {
-        yield return new("get_repositories", ToolGroup.Git, "Listet die Git-Repositories des Projekts.",
+        yield return new("get_repositories", ToolGroup.Git, "Lists the Git repositories of the project.",
             Schema.Create().Project().Build(), GetRepositories);
 
-        yield return new("get_commits", ToolGroup.Git, "Listet Commits eines Repositories (optional Branch, Autor, Zeitraum).",
-            Schema.Create().Str("repository", "Name oder ID des Repositories", required: true).Str("branch", "Branch, z. B. main")
-                .Str("author", "Autor (Name oder E-Mail)").Str("fromDate", "Ab Datum (ISO 8601)").Str("toDate", "Bis Datum (ISO 8601)")
-                .Int("top", "Maximale Anzahl (Standard 50)").Project().Build(),
+        yield return new("get_commits", ToolGroup.Git, "Lists commits of a repository (optionally branch, author, period).",
+            Schema.Create().Str("repository", "Name or ID of the repository", required: true).Str("branch", "Branch, e.g. main")
+                .Str("author", "Author (name or email)").Str("fromDate", "From date (ISO 8601)").Str("toDate", "To date (ISO 8601)")
+                .Int("top", "Maximum count (default 50)").Project().Build(),
             GetCommits);
 
         yield return new("get_branches", ToolGroup.Git,
-            "Branches eines Repositories mit letztem Commit, ahead/behind gegenüber dem Default-Branch und aktivem PR. Filter: Präfix, staleDays (seit N Tagen kein Commit), withoutPullRequest.",
-            Schema.Create().Str("repository", "Name oder ID des Repositories", required: true).Str("prefix", "Nur Branches, die so beginnen, z. B. feature/")
-                .Int("staleDays", "Nur Branches ohne Commit seit so vielen Tagen").Bool("withoutPullRequest", "Nur Branches ohne aktiven Pull Request")
+            "Branches of a repository with last commit, ahead/behind the default branch and active PR. Filters: prefix, staleDays (no commit for N days), withoutPullRequest.",
+            Schema.Create().Str("repository", "Name or ID of the repository", required: true).Str("prefix", "Only branches that start like this, e.g. feature/")
+                .Int("staleDays", "Only branches without a commit for this many days").Bool("withoutPullRequest", "Only branches without an active pull request")
                 .Project().Build(),
             GetBranches);
 
         yield return new("get_pull_requests", ToolGroup.Git,
-            "Pull Requests als Daten für Auswertungen. Filter: status, repository, targetBranch, author, reviewer, from/to (Schließdatum bei completed/abandoned, sonst Erstelldatum). include: reviewers (Stimme, votedAt, firstResponseHours), threads (Kommentare mit Datei/Zeile), iterations, files, workItems.",
-            PrSchema().Int("top", "Maximale Anzahl (Standard 100, höchstens 1000)").Project().Build(),
+            "Pull requests as data for analysis. Filters: status, repository, targetBranch, author, reviewer, from/to (close date for completed/abandoned, otherwise creation date). include: reviewers (vote, votedAt, firstResponseHours), threads (comments with file/line), iterations, files, workItems.",
+            PrSchema().Int("top", "Maximum count (default 100, at most 1000)").Project().Build(),
             GetPullRequests);
 
         yield return new("get_pull_request", ToolGroup.Git,
-            "Ein Pull Request mit Beschreibung, Reviewern und Stimmen, allen Kommentar-Threads, Pushes, geänderten Dateien und verknüpften Work Items.",
-            Schema.Create().Int("id", "ID des Pull Requests", required: true).Bool("includeSystem", "Auch Systemeinträge (Stimmen, Pushes, Richtlinien) listen")
+            "One pull request with description, reviewers and votes, all comment threads, pushes, changed files and linked work items.",
+            Schema.Create().Int("id", "ID of the pull request", required: true).Bool("includeSystem", "Also list system entries (votes, pushes, policies)")
                 .Project().Build(),
             GetPullRequest);
     }
 
     internal static Schema PrSchema() =>
         Schema.Create()
-            .Str("status", "active, completed, abandoned oder all (Standard all)", false, "active", "completed", "abandoned", "all")
-            .Str("repository", "Name oder ID des Repositories (Standard: alle)")
-            .Str("targetBranch", "Ziel-Branch, z. B. main")
-            .Str("author", "Ersteller (Name, Login oder ID)")
-            .Str("reviewer", "Reviewer (Name, Login oder ID)")
-            .Str("from", "Ab Datum (ISO 8601)")
-            .Str("to", "Bis Datum (ISO 8601)")
+            .Str("status", "active, completed, abandoned or all (default all)", false, "active", "completed", "abandoned", "all")
+            .Str("repository", "Name or ID of the repository (default: all)")
+            .Str("targetBranch", "Target branch, e.g. main")
+            .Str("author", "Creator (name, login or ID)")
+            .Str("reviewer", "Reviewer (name, login or ID)")
+            .Str("from", "From date (ISO 8601)")
+            .Str("to", "To date (ISO 8601)")
             .StrArray("include", "reviewers, threads, iterations, files, workItems")
-            .Bool("includeSystem", "Systemeinträge in threads mit listen");
+            .Bool("includeSystem", "Include system entries in threads");
 
     internal static PrFilter Filter(ToolArgs a) => new(
         a.String("status") is { Length: > 0 } s ? s : "all",
@@ -93,7 +93,7 @@ internal static class GitTools
                 "files" => PrInclude.Files,
                 "workitems" => PrInclude.WorkItems,
                 "all" => PrInclude.All,
-                _ => throw new ToolArgumentException($"Unbekannter Wert „{n}“ für include. Erlaubt: reviewers, threads, iterations, files, workItems."),
+                _ => throw new ToolArgumentException($"Unknown value “{n}” for include. Allowed: reviewers, threads, iterations, files, workItems."),
             };
         }
 
@@ -242,13 +242,13 @@ internal static class GitTools
         }
         catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotFound or AzdoErrorKind.NotAvailable)
         {
-            throw new ToolArgumentException($"Pull Request {id} gibt es in {t.ProjectAlias} nicht.");
+            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
         }
 
         var projectName = Shape.Str(raw?["repository"]?["project"]?["name"]);
         if (raw is null || (projectName is not null && !string.Equals(projectName, t.Azdo.ProjectName, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ToolArgumentException($"Pull Request {id} gibt es in {t.ProjectAlias} nicht.");
+            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
         }
 
         var notes = new List<string>();
@@ -298,7 +298,7 @@ internal static class GitTools
             await Expand.ForEachAsync(expand, (x, ct) => ExpandAsync(t, x.Raw, x.Pr, include, includeSystem, notes, ct), t.CancellationToken).ConfigureAwait(false);
             if (items.Count > includeCap)
             {
-                notes.Add($"Details für {items.Count - includeCap} PRs nicht geladen");
+                notes.Add($"Details for {items.Count - includeCap} PRs not loaded");
             }
         }
 

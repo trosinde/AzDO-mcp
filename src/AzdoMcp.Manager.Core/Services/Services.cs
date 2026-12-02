@@ -80,7 +80,7 @@ public interface IRunKey
     void Delete(string name);
 }
 
-/// <summary>"Autostart bei Anmeldung" – per-user Run key, no admin rights.</summary>
+/// <summary>"Start at sign-in" – per-user Run key, no admin rights.</summary>
 public sealed class AutostartService(IRunKey runKey, string managerExePath)
 {
     public const string ValueName = "AzdoMcpManager";
@@ -136,10 +136,10 @@ public sealed class ReminderScheduler(AppPaths paths, TimeProvider? time = null)
 
             var text = days switch
             {
-                < 0 => $"PAT für {c.Name} ist abgelaufen",
-                0 => $"PAT für {c.Name} läuft heute ab",
-                1 => $"PAT für {c.Name} läuft in 1 Tag ab",
-                _ => $"PAT für {c.Name} läuft in {days} Tagen ab",
+                < 0 => $"PAT for {c.Name} has expired",
+                0 => $"PAT for {c.Name} expires today",
+                1 => $"PAT for {c.Name} expires in 1 day",
+                _ => $"PAT for {c.Name} expires in {days} days",
             };
             result.Add(new Reminder(c, text));
         }

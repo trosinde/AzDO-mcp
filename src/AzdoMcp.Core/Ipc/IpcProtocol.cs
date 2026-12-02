@@ -6,7 +6,7 @@ using AzdoMcp.Core.Infrastructure;
 
 namespace AzdoMcp.Core.Ipc;
 
-/// <summary>One approval request as shown in the notification and on the Protokoll page.</summary>
+/// <summary>One approval request as shown in the notification and on the Log page.</summary>
 public sealed record ApprovalRequest
 {
     public string RequestId { get; init; } = Guid.NewGuid().ToString("N");
@@ -19,10 +19,10 @@ public sealed record ApprovalRequest
 
     public int? WorkItemId { get; init; }
 
-    /// <summary>e.g. "Claude Code möchte #48211 in SHOP ändern".</summary>
+    /// <summary>e.g. "Claude Code wants to change #48211 in SHOP".</summary>
     public string Title { get; init; } = "";
 
-    /// <summary>e.g. "update_work_item: Status Active → Resolved, Priorität 2 → 1".</summary>
+    /// <summary>e.g. "update_work_item: Status Active → Resolved, Priority 2 → 1".</summary>
     public string Summary { get; init; } = "";
 
     public DateTimeOffset CreatedAt { get; init; }
@@ -99,7 +99,7 @@ public static class IpcFraming
         var json = JsonSerializer.SerializeToUtf8Bytes(message, Options);
         if (json.Length > MaxMessageBytes)
         {
-            throw new InvalidDataException("Nachricht zu groß.");
+            throw new InvalidDataException("Message too large.");
         }
 
         var frame = new byte[4 + json.Length];
@@ -120,13 +120,13 @@ public static class IpcFraming
         var length = BinaryPrimitives.ReadInt32LittleEndian(header);
         if (length is <= 0 or > MaxMessageBytes)
         {
-            throw new InvalidDataException($"Ungültige Nachrichtenlänge {length}.");
+            throw new InvalidDataException($"Invalid message length {length}.");
         }
 
         var body = new byte[length];
         if (!await ReadExactlyOrEof(stream, body, ct).ConfigureAwait(false))
         {
-            throw new EndOfStreamException("Nachricht unvollständig.");
+            throw new EndOfStreamException("Message incomplete.");
         }
 
         return JsonSerializer.Deserialize<IpcMessage>(body, Options);
@@ -145,7 +145,7 @@ public static class IpcFraming
                     return false;
                 }
 
-                throw new EndOfStreamException("Nachricht unvollständig.");
+                throw new EndOfStreamException("Message incomplete.");
             }
 
             read += n;

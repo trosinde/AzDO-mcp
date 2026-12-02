@@ -99,7 +99,7 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
         }
     }
 
-    public const string OpenCodeWrapperWarning = "„servers“ unter „mcp“ ist kein gültiger Eintrag – Prompt nutzen oder Datei korrigieren";
+    public const string OpenCodeWrapperWarning = "“servers” under “mcp” is not a valid entry – use the prompt or fix the file";
 
     public JsonObject ClaudeDesktopEntry() => new() { ["command"] = ExePath, ["args"] = new JsonArray("--stdio") };
 
@@ -114,7 +114,7 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
     public WriteResult WriteVsCode(string? workspaceFolder = null) =>
         WriteEntry(workspaceFolder is null ? VsCodeUserConfig : VsCodeWorkspaceConfig(workspaceFolder), ["servers", ServerName], VsCodeEntry());
 
-    private const string FileRules = "Lege vorher eine Sicherungskopie der Datei an, ändere sonst nichts (auch keine Tokens, Header oder anderen Server) und achte auf gültiges JSON.";
+    private const string FileRules = "Make a backup copy of the file first, change nothing else (no tokens, headers or other servers either) and keep the JSON valid.";
 
     /// <summary>
     /// Prompt to paste into an AI assistant that sets up the server itself. Built from the same entry the
@@ -126,35 +126,35 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
         return kind switch
         {
             ClientKind.ClaudeCode =>
-                $"Richte den MCP-Server „{ServerName}“ für mich ein: Führe {ClaudeCodeCommand} aus. Gibt es den Eintrag schon, " +
-                $"entferne ihn vorher mit claude mcp remove --scope user {ServerName}. Prüfe danach mit claude mcp list, dass „{ServerName}“ verbunden ist. " +
-                "Trage keine Tokens oder PATs ein – die verwaltet der AzDO MCP Manager.",
+                $"Set up the MCP server “{ServerName}” for me: run {ClaudeCodeCommand}. If the entry already exists, " +
+                $"remove it first with claude mcp remove --scope user {ServerName}. Then check with claude mcp list that “{ServerName}” is connected. " +
+                "Do not add any tokens or PATs – AzDO MCP Manager manages them.",
             ClientKind.ClaudeDesktop =>
-                $"Bearbeite die Datei {ClaudeDesktopConfig}: Lege unter „mcpServers“ den Eintrag {Entry(ClaudeDesktopEntry())} an oder ersetze ihn. " +
-                FileRules + " Danach Claude Desktop beenden und neu starten.",
+                $"Edit the file {ClaudeDesktopConfig}: under “mcpServers”, add or replace the entry {Entry(ClaudeDesktopEntry())}. " +
+                FileRules + " Then quit and restart Claude Desktop.",
             ClientKind.OpenCode =>
-                $"Bearbeite die Datei {OpenCodeConfig}: Unter „mcp“ muss direkt der Eintrag {Entry(OpenCodeEntry())} stehen – anlegen oder ersetzen. " +
-                "Server stehen direkt unter „mcp“: Gibt es dort einen Zwischenschlüssel „servers“, verschiebe dessen Einträge unverändert eine Ebene nach oben und entferne „servers“. " +
-                FileRules + " Danach OpenCode neu starten.",
+                $"Edit the file {OpenCodeConfig}: the entry {Entry(OpenCodeEntry())} must be directly under “mcp” – add or replace it. " +
+                "Servers sit directly under “mcp”: if there is an intermediate key “servers”, move its entries up one level unchanged and remove “servers”. " +
+                FileRules + " Then restart OpenCode.",
             _ =>
-                $"Bearbeite meine VS-Code-Benutzerdatei {VsCodeUserConfig}: Lege unter „servers“ den Eintrag {Entry(VsCodeEntry())} an oder ersetze ihn. " +
-                FileRules + $" Danach in VS Code „MCP: List Servers“ öffnen und „{ServerName}“ starten.",
+                $"Edit my VS Code user file {VsCodeUserConfig}: under “servers”, add or replace the entry {Entry(VsCodeEntry())}. " +
+                FileRules + $" Then open “MCP: List Servers” in VS Code and start “{ServerName}”.",
         };
     }
 
     /// <summary>Who the prompt is for.</summary>
     public static string PromptTarget(ClientKind kind) => kind switch
     {
-        ClientKind.ClaudeCode => "In Claude Code einfügen",
-        ClientKind.ClaudeDesktop => "für einen Assistenten mit Dateizugriff (z. B. Claude Code)",
-        ClientKind.OpenCode => "In OpenCode einfügen",
-        _ => "Im Agent-Modus von GitHub Copilot einfügen",
+        ClientKind.ClaudeCode => "Paste into Claude Code",
+        ClientKind.ClaudeDesktop => "for an assistant with file access (e.g. Claude Code)",
+        ClientKind.OpenCode => "Paste into OpenCode",
+        _ => "Paste into GitHub Copilot agent mode",
     };
 
     /// <summary>Question to check the setup after restarting the client.</summary>
     public static string TestQuestion(string? kurzname) => kurzname is null
-        ? "Testfrage nach dem Neustart: „Welche Azure-DevOps-Projekte kennst du?“"
-        : $"Testfrage nach dem Neustart: „Welche Azure-DevOps-Projekte kennst du?“ oder „Zeig die offenen Bugs in {kurzname}“";
+        ? "Test question after the restart: “Which Azure DevOps projects do you know?”"
+        : $"Test question after the restart: “Which Azure DevOps projects do you know?” or “Show the open bugs in {kurzname}”";
 
     /// <summary>Adds or replaces the entry; backs up an existing file; refuses invalid JSON.</summary>
     public WriteResult WriteEntry(string path, IReadOnlyList<string> entryPath, JsonNode entry)
@@ -202,7 +202,7 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
         var cli = FindClaudeCli();
         if (cli is null)
         {
-            return (false, "Claude-Code-CLI („claude“) nicht gefunden. Befehl kopieren und in einem Terminal ausführen.");
+            return (false, "Claude Code CLI (“claude”) not found. Copy the command and run it in a terminal.");
         }
 
         var psi = new ProcessStartInfo(cli)
@@ -217,7 +217,7 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
             psi.ArgumentList.Add(a);
         }
 
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("claude konnte nicht gestartet werden.");
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("claude could not be started.");
         var stdout = p.StandardOutput.ReadToEndAsync(ct);
         var stderr = p.StandardError.ReadToEndAsync(ct);
         await p.WaitForExitAsync(ct);

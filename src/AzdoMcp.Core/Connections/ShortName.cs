@@ -4,16 +4,16 @@ using System.Text.RegularExpressions;
 namespace AzdoMcp.Core.Connections;
 
 /// <summary>
-/// Kurzname of a project: what the user and the AI write in prompts ("offene Bugs in SHOP").
+/// Short name of a project: what the user and the AI write in prompts ("open bugs in SHOP").
 /// 2–10 characters (letters, digits, "-"), starts with a letter, stored in capitals.
 /// </summary>
 public static partial class ShortName
 {
-    public const string RuleText = "Kurzname: 2–10 Zeichen, Buchstaben, Ziffern und -, beginnt mit Buchstabe";
+    public const string RuleText = "Short name: 2–10 characters, letters, digits and -, starts with a letter";
 
     public static readonly IReadOnlySet<string> Reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PR", "BUG", "ID", "TEST", "TASK", "ALL" };
 
-    /// <summary>Error text for a new or edited Kurzname, or null when it is valid.</summary>
+    /// <summary>Error text for a new or edited Short name, or null when it is valid.</summary>
     public static string? Validate(string? value)
     {
         var v = (value ?? "").Trim();
@@ -22,7 +22,7 @@ public static partial class ShortName
             return RuleText;
         }
 
-        return Reserved.Contains(v) ? $"„{v.ToUpperInvariant()}“ ist reserviert" : null;
+        return Reserved.Contains(v) ? $"“{v.ToUpperInvariant()}” is reserved" : null;
     }
 
     public static bool IsValid(string? value) => Validate(value) is null;

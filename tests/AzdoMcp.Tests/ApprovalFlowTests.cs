@@ -48,9 +48,9 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
     {
         var call = Update();
         var req = await NextRequest();
-        Assert.Equal("Claude Code möchte #48211 in SHOP ändern", req.Title);
-        Assert.Equal("update_work_item: Status Active → Resolved, Priorität 2 → 1", req.Summary);
-        Assert.Contains(_h.Records(), r => r.Result == "wartet auf Freigabe" && r.RequestId == req.RequestId);
+        Assert.Equal("Claude Code wants to change #48211 in SHOP", req.Title);
+        Assert.Equal("update_work_item: Status Active → Resolved, Priority 2 → 1", req.Summary);
+        Assert.Contains(_h.Records(), r => r.Result == "waiting for approval" && r.RequestId == req.RequestId);
         Assert.DoesNotContain(_h.Http.Requests, r => r.Method == HttpMethod.Patch);
 
         Assert.True(await _host.RespondAsync(req.RequestId, approved: true));
@@ -71,9 +71,9 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         await _host.RespondAsync(req.RequestId, approved: false);
         var result = await call;
         Assert.True(result.IsError);
-        Assert.Contains("Vom Benutzer abgelehnt", result.Text);
+        Assert.Contains("Denied by the user", result.Text);
         Assert.DoesNotContain(_h.Http.Requests, r => r.Method == HttpMethod.Patch);
-        Assert.Equal("abgelehnt", _h.Records().Last().Result);
+        Assert.Equal("denied", _h.Records().Last().Result);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         var req = await NextRequest();
         var result = await call;
         Assert.True(result.IsError);
-        Assert.Contains("Keine Antwort – abgelehnt", result.Text);
+        Assert.Contains("No answer – denied", result.Text);
         await Eventually.True(() => _host.PendingApprovals.Count == 0);
         Assert.Contains(req.RequestId, closed);
         Assert.Equal(req.ExpiresAt - req.CreatedAt, TimeSpan.FromMilliseconds(400));
@@ -111,7 +111,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         var r = await executor.ExecuteAsync("create_work_item", Args(new { type = "Task", title = "x" }), "Claude Code", TestContext.Current.CancellationToken);
         Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(5));
         Assert.True(r.IsError);
-        Assert.Contains("AzDO MCP Manager nicht gestartet – Freigabe nicht möglich", r.Text);
+        Assert.Contains("AzDO MCP Manager not running – approval not possible", r.Text);
         Assert.DoesNotContain(_h.Http.Requests, q => q.Method == HttpMethod.Post);
     }
 
@@ -144,9 +144,9 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         _h.Http.On("_apis/wit/workitems/1", """{"id":1,"fields":{}}""");
         var paused = await _executor.ExecuteAsync("get_work_item", Args(new { id = 1 }), "Claude Code", TestContext.Current.CancellationToken);
         Assert.True(paused.IsError);
-        Assert.Contains("Vom Benutzer pausiert", paused.Text);
+        Assert.Contains("Paused by the user", paused.Text);
         Assert.DoesNotContain(_h.Http.Requests, r => r.Url.Contains("/workitems/1?"));
-        Assert.Equal("pausiert", _h.Records().Last().Result);
+        Assert.Equal("paused", _h.Records().Last().Result);
 
         await _host.ResumeAsync();
         await Eventually.True(() => !_channel.IsPaused);
@@ -178,12 +178,12 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
     {
         _h.Manager.Outcome = ApprovalOutcome.Denied;
         await _h.Call("create_work_item", new { type = "Bug", title = "Absturz beim Start" });
-        await _h.Call("add_work_item_comment", new { id = 7, text = "Bitte prüfen" });
-        Assert.Equal("Claude Code möchte ein Bug in SHOP anlegen", _h.Manager.Requests[0].Title);
+        await _h.Call("add_work_item_comment", new { id = 7, text = "Please check" });
+        Assert.Equal("Claude Code wants to create a Bug in SHOP", _h.Manager.Requests[0].Title);
         Assert.Contains("Absturz beim Start", _h.Manager.Requests[0].Summary);
-        Assert.Equal("Claude Code möchte #7 in SHOP ändern", _h.Manager.Requests[1].Title);
-        Assert.Contains("Bitte prüfen", _h.Manager.Requests[1].Summary);
-        Assert.DoesNotContain("Bitte prüfen", File.ReadAllText(Directory.EnumerateFiles(_h.Dir.AppPaths.LogsDirectory).Single()));
+        Assert.Equal("Claude Code wants to change #7 in SHOP", _h.Manager.Requests[1].Title);
+        Assert.Contains("Please check", _h.Manager.Requests[1].Summary);
+        Assert.DoesNotContain("Please check", File.ReadAllText(Directory.EnumerateFiles(_h.Dir.AppPaths.LogsDirectory).Single()));
     }
 
     [Fact]

@@ -70,7 +70,7 @@ public partial class ApprovalWindow : Window
             return;
         }
 
-        Remaining.Text = $"noch {(int)left.TotalMinutes}:{left.Seconds:00}";
+        Remaining.Text = $"{(int)left.TotalMinutes}:{left.Seconds:00} left";
     }
 
     private void Place()

@@ -168,15 +168,15 @@ public class OverviewViewModelTests
             m.Log("update_work_item", AuditOutcome.Ok, "OK", write: true);
         }
 
-        m.Log("get_test_runs", AuditOutcome.Error, "403 Scope fehlt");
-        m.Log("get_commits", AuditOutcome.Error, "401 PAT abgelaufen");
-        m.Log("x", AuditOutcome.Pending, "wartet auf Freigabe", requestId: "r1");
-        m.Log("x", AuditOutcome.Denied, "abgelehnt", requestId: "r1");
+        m.Log("get_test_runs", AuditOutcome.Error, "403 scope missing");
+        m.Log("get_commits", AuditOutcome.Error, "401 PAT expired");
+        m.Log("x", AuditOutcome.Pending, "waiting for approval", requestId: "r1");
+        m.Log("x", AuditOutcome.Denied, "denied", requestId: "r1");
 
         var vm = new OverviewViewModel(m.Ctx);
         Assert.Equal(15, vm.CallsToday);
         Assert.Equal(3, vm.WritesToday);
-        Assert.Equal("davon 3 schreibend", vm.WritesTodayText);
+        Assert.Equal("3 of them writing", vm.WritesTodayText);
         Assert.Equal(2, vm.Errors24h);
         Assert.Contains("403", vm.ErrorsHint);
         Assert.Contains("401", vm.ErrorsHint);
@@ -202,25 +202,25 @@ public class OverviewViewModelTests
 
         var vm = new OverviewViewModel(m.Ctx);
         Assert.Equal(1, vm.ConnectionCount);
-        Assert.Equal("· 3 Projekte", vm.ProjectCountText);
+        Assert.Equal("· 3 projects", vm.ProjectCountText);
         var conn = vm.Rows[0];
         Assert.False(conn.IsProject);
-        Assert.Equal(("in 4 Tagen", "y"), (conn.Expiry!.Text, conn.Expiry.Tone));
-        Assert.Equal("erneuern", conn.Status!.Text);
+        Assert.Equal(("in 4 days", "y"), (conn.Expiry!.Text, conn.Expiry.Tone));
+        Assert.Equal("renew", conn.Status!.Text);
 
         var shop = vm.Rows.Single(r => r.Title == "SHOP");
         Assert.True(shop.IsDefault);
         Assert.Equal(["gg", "gg", "gg", "gg", "gg"], shop.Rights.Select(r => r.Read.Tone + r.Write.Tone));
-        Assert.Equal("schreibt mit Freigabe", shop.StatusText);
-        Assert.Contains("Work Items Schreiben: PAT ja · Projektrecht ja → ja", shop.StatusTooltip);
+        Assert.Equal("writes with approval", shop.StatusText);
+        Assert.Contains("Work items write: PAT yes · project permission yes → yes", shop.StatusTooltip);
 
         var ops = vm.Rows.Single(r => r.Title == "OPS");
         Assert.Equal(["gr", "gn", "nn", "rr", "nn"], ops.Rights.Select(r => r.Read.Tone + r.Write.Tone));
-        Assert.Equal(["ja", "nein"], [ops.Rights[0].Read.Text, ops.Rights[0].Write.Text]);
-        Assert.Equal("nicht prüfbar ohne echtes Schreiben", ops.Rights[1].Write.Tooltip?.Split(" – ")[1]);
-        Assert.Equal("nur Lesen · Projektrecht", ops.StatusText);
+        Assert.Equal(["yes", "no"], [ops.Rights[0].Read.Text, ops.Rights[0].Write.Text]);
+        Assert.Equal("not testable without a real write", ops.Rights[1].Write.Tooltip?.Split(" – ")[1]);
+        Assert.Equal("read only · project permission", ops.StatusText);
 
-        Assert.Equal("nur Lesen · Schreibschalter aus", vm.Rows.Single(r => r.Title == "MUSTERLAB").StatusText);
+        Assert.Equal("read only · write switch off", vm.Rows.Single(r => r.Title == "MUSTERLAB").StatusText);
         Assert.DoesNotContain(vm.Rows.Where(r => r.IsProject).SelectMany(r => r.Rights), r => r.Read.Tone == "y" || r.Write.Tone == "y");
         Assert.Equal(StatusLevel.Warning, vm.ConnectionsHintLevel);
     }
@@ -231,12 +231,12 @@ public class OverviewViewModelTests
         await using var m = new ManagerHarness("Musterlab");
         m.H.Permissions.Save(new PermissionSettings { Groups = { [ToolGroup.WorkItemsWrite] = PermissionMode.Allowed } });
         var vm = new OverviewViewModel(m.Ctx);
-        Assert.Equal("schreibt direkt · Schreibrecht nicht geprüft", vm.Rows.Single(r => r.IsProject).StatusText); // rights still "?"
+        Assert.Equal("writes directly · write permission not checked", vm.Rows.Single(r => r.IsProject).StatusText); // rights still "?"
 
         m.H.SetConn("Musterlab", c => c.PatScope = Acc.All(Acc.W));
         m.H.SetProject("Musterlab", p => p.ProjectRights = Acc.All(Acc.W));
         vm.Refresh();
-        Assert.Equal("schreibt direkt", vm.Rows.Single(r => r.IsProject).StatusText);
+        Assert.Equal("writes directly", vm.Rows.Single(r => r.IsProject).StatusText);
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public class OverviewViewModelTests
         File.WriteAllText(m.Ctx.LegacyCandidates[0], V1Json("AA", "BB", "CC"));
         var vm = new OverviewViewModel(m.Ctx);
         Assert.True(vm.ShowLegacyBanner);
-        Assert.Equal("3 PATs im Klartext gefunden", vm.LegacyText);
+        Assert.Equal("3 PATs found in plain text", vm.LegacyText);
 
         vm.ImportCommand.Execute(null);
         Assert.False(File.Exists(m.Ctx.LegacyCandidates[0]));
@@ -271,12 +271,12 @@ public class OverviewViewModelTests
     {
         await using var m = new ManagerHarness();
         var vm = new OverviewViewModel(m.Ctx);
-        Assert.Equal("MCP-Server läuft", vm.ServerStatus);
+        Assert.Equal("MCP server running", vm.ServerStatus);
         await vm.PauseCommand.ExecuteAsync();
-        Assert.Equal("MCP-Server pausiert", vm.ServerStatus);
-        Assert.Equal("Fortsetzen", vm.PauseButtonText);
+        Assert.Equal("MCP server paused", vm.ServerStatus);
+        Assert.Equal("Resume", vm.PauseButtonText);
         await vm.PauseCommand.ExecuteAsync();
-        Assert.Equal("MCP-Server läuft", vm.ServerStatus);
+        Assert.Equal("MCP server running", vm.ServerStatus);
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public class OverviewViewModelTests
         await Eventually.True(() => m.Host.PendingApprovals.Count == 1);
         var vm = new OverviewViewModel(m.Ctx);
         Assert.Equal(1, vm.PendingCount);
-        Assert.Equal("update_work_item prüfen", vm.PendingHint);
+        Assert.Equal("check update_work_item", vm.PendingHint);
     }
 
     [Fact]
@@ -312,7 +312,7 @@ public class ConnectionsViewModelTests
         Assert.True(vm.HasStoredPat);
         Assert.False(vm.IsReplacingPat);
         Assert.Equal("", vm.NewPat);
-        Assert.Equal("Projekte: 1 eingerichtet", vm.ProjectsSummary);
+        Assert.Equal("Projects: 1 set up", vm.ProjectsSummary);
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public class ConnectionsViewModelTests
         }, Fake.Pat);
         var vm = new ConnectionsViewModel(m.Ctx);
         var item = vm.Items.Single();
-        Assert.Equal("2 Projekte", item.Detail);
+        Assert.Equal("2 projects", item.Detail);
         Assert.Equal(["SHOP", "OPS"], item.Projects.Select(p => p.Alias));
         Assert.True(item.Projects[0].IsDefault);
     }
@@ -426,12 +426,12 @@ public class ConnectionsViewModelTests
             .On("_apis/test/runs", "{}", HttpStatusCode.Forbidden).On("teamsettings/iterations", "{}");
         var vm = new ConnectionsViewModel(m.Ctx);
         await vm.TestCommand.ExecuteAsync();
-        Assert.Contains(vm.TestResults, a => a.Text == "Angemeldet als Max Muster");
-        Assert.Equal(("Work Items", "ja", "ja"), (vm.Scope[0].Name, vm.Scope[0].Read.Text, vm.Scope[0].Write.Text));
-        Assert.Equal(("Code", "ja", "n/a"), (vm.Scope[1].Name, vm.Scope[1].Read.Text, vm.Scope[1].Write.Text));
+        Assert.Contains(vm.TestResults, a => a.Text == "Signed in as Max Muster");
+        Assert.Equal(("Work Items", "yes", "yes"), (vm.Scope[0].Name, vm.Scope[0].Read.Text, vm.Scope[0].Write.Text));
+        Assert.Equal(("Code", "yes", "n/a"), (vm.Scope[1].Name, vm.Scope[1].Read.Text, vm.Scope[1].Write.Text));
         Assert.Equal(("Pipelines", "n/a", "n/a"), (vm.Scope[2].Name, vm.Scope[2].Read.Text, vm.Scope[2].Write.Text));
-        Assert.Equal(("Test", "nein"), (vm.Scope[3].Name, vm.Scope[3].Read.Text));
-        Assert.StartsWith("Schreiben wird nur für Work Items geprüft", vm.ScopeFootnoteText);
+        Assert.Equal(("Test", "no"), (vm.Scope[3].Name, vm.Scope[3].Read.Text));
+        Assert.StartsWith("Write is checked for work items only", vm.ScopeFootnoteText);
         Assert.Equal(Check.No, m.H.Proj("SHOP").Effective[AccessArea.Test].Read);
     }
 
@@ -475,17 +475,17 @@ public class PermissionsViewModelTests
     {
         await using var m = await TwoProjects();
         var vm = new PermissionsViewModel(m.Ctx);
-        Assert.Equal(["Work Items lesen", "Work Items schreiben", "Git", "Pipelines", "Test", "Planung"], vm.Rows.Select(r => r.Title));
-        Assert.All(vm.Rows, r => Assert.Equal("Gruppe", r.LevelText));
+        Assert.Equal(["Read work items", "Write work items", "Git", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
+        Assert.All(vm.Rows, r => Assert.Equal("Group", r.LevelText));
         Assert.Equal("6 Tools", vm.Rows[1].Hint);
-        Assert.StartsWith("Ebenen: Gruppe → Tool → Verbindung → Projekt.", vm.SubtitleText);
-        Assert.EndsWith("Blasser Modus = geerbt von der Ebene darüber.", vm.Footnote1Text);
+        Assert.StartsWith("Levels: group → tool → connection → project.", vm.SubtitleText);
+        Assert.EndsWith("Faded mode = inherited from the level above.", vm.Footnote1Text);
 
         var write = vm.Rows[1];
         write.IsExpanded = true;
         var tool = vm.Find(ToolGroup.WorkItemsWrite, "update_work_item")!;
         Assert.Contains(tool, vm.Rows);
-        Assert.Equal("wie Gruppe", tool.Hint);
+        Assert.Equal("as group", tool.Hint);
         Assert.True(tool.IsInherited);
         Assert.True(tool.IsAsk);
     }
@@ -497,10 +497,10 @@ public class PermissionsViewModelTests
         var vm = new PermissionsViewModel(m.Ctx);
         var musterlab = vm.Find(ToolGroup.WorkItemsWrite, "update_work_item", "tfs", "MUSTERLAB")!;
         var shop = vm.Find(ToolGroup.WorkItemsWrite, "update_work_item", "tfs", "SHOP")!;
-        Assert.Equal("wie Gruppe", shop.Hint);
+        Assert.Equal("as group", shop.Hint);
 
         musterlab.IsAllowed = true;
-        Assert.Equal("Ausnahme", musterlab.Hint);
+        Assert.Equal("Override", musterlab.Hint);
         Assert.True(vm.IsDirty);
         Assert.True(vm.Save());
 
@@ -516,7 +516,7 @@ public class PermissionsViewModelTests
         await using var m = await TwoProjects();
         var vm = new PermissionsViewModel(m.Ctx);
         vm.Find(ToolGroup.WorkItemsWrite, null, "tfs")!.IsBlocked = true;
-        Assert.Equal("wie Verbindung", vm.Find(ToolGroup.WorkItemsWrite, "create_work_item", "tfs", "SHOP")!.Hint);
+        Assert.Equal("as connection", vm.Find(ToolGroup.WorkItemsWrite, "create_work_item", "tfs", "SHOP")!.Hint);
         vm.Save();
         var tool = AzdoMcp.Core.Tools.ToolCatalog.Find("create_work_item")!;
         Assert.Equal(PermissionMode.Blocked, PermissionEvaluator.Evaluate(tool, m.H.Proj("SHOP"), m.H.Permissions.Get()).Mode);
@@ -543,9 +543,9 @@ public class PermissionsViewModelTests
         var ops = vm.Find(ToolGroup.WorkItemsWrite, null, "tfs", "OPS")!;
         Assert.True(ops.ShowWriteSwitch);
         Assert.False(ops.WriteSwitch!.CanWrite);
-        Assert.Equal(("nein", "r"), (ops.Right!.Text, ops.Right.Tone)); // Work Items Schreiben
-        Assert.Equal("kein Projektrecht zum Bearbeiten", ops.Hint);
-        Assert.Equal(("ja", "g"), (vm.Find(ToolGroup.WorkItemsRead, null, "tfs", "OPS")!.Right!.Text, vm.Find(ToolGroup.WorkItemsRead, null, "tfs", "OPS")!.Right!.Tone));
+        Assert.Equal(("no", "r"), (ops.Right!.Text, ops.Right.Tone)); // Work Items Schreiben
+        Assert.Equal("no project permission to edit", ops.Hint);
+        Assert.Equal(("yes", "g"), (vm.Find(ToolGroup.WorkItemsRead, null, "tfs", "OPS")!.Right!.Text, vm.Find(ToolGroup.WorkItemsRead, null, "tfs", "OPS")!.Right!.Tone));
         Assert.Null(vm.Find(ToolGroup.Git, null, "tfs", "OPS")!.WriteSwitch);
 
         var shop = vm.Find(ToolGroup.WorkItemsWrite, null, "tfs", "SHOP")!;
@@ -561,7 +561,7 @@ public class PermissionsViewModelTests
         var vm = new PermissionsViewModel(m.Ctx);
         var conn = vm.Find(ToolGroup.WorkItemsWrite, null, "tfs")!;
         Assert.Equal("PAT³:", conn.RightText);
-        Assert.Equal("ja", conn.Right!.Text);
+        Assert.Equal("yes", conn.Right!.Text);
     }
 }
 
@@ -589,7 +589,7 @@ public class SetupWizardTests
         Assert.False(w.CanGoNext);
         await w.TestCommand.ExecuteAsync();
         Assert.True(w.CanGoNext);
-        Assert.Contains(w.Scope, s => s.Name == "Work Items" && s.Write.Text == "ja");
+        Assert.Contains(w.Scope, s => s.Name == "Work Items" && s.Write.Text == "yes");
         w.Pat = Fake.Pat + "x";
         Assert.False(w.CanGoNext);
     }
@@ -614,11 +614,11 @@ public class SetupWizardTests
         await using var m = new ManagerHarness(http: azdo);
         var w = await AtFirstProject(azdo, m);
         var alpha = w.CurrentSetup!;
-        Assert.Equal(("ja", "n/a"), (alpha.Rights[0].Read.Text, alpha.Rights[0].Write.Text));
+        Assert.Equal(("yes", "n/a"), (alpha.Rights[0].Read.Text, alpha.Rights[0].Write.Text));
         Assert.True(alpha.CanWrite);
         alpha.AllowWrite = true;
         Assert.True(alpha.AllowWrite);
-        Assert.Equal("Schreibrecht nicht prüfbar – Azure DevOps entscheidet beim Schreiben", alpha.WriteHint);
+        Assert.Equal("Write permission not testable – Azure DevOps decides when writing", alpha.WriteHint);
     }
 
     [Fact]
@@ -628,7 +628,7 @@ public class SetupWizardTests
         await using var m = new ManagerHarness(http: azdo);
         var w = await AtFirstProject(azdo, m);
         Assert.False(w.CurrentSetup!.CanWrite);
-        Assert.Equal("Nicht möglich: PAT ohne Schreibrecht.", w.CurrentSetup.WriteHint);
+        Assert.Equal("Not possible: PAT without write permission.", w.CurrentSetup.WriteHint);
     }
 
     [Fact]
@@ -664,7 +664,7 @@ public class SetupWizardTests
 
         await w.NextCommand.ExecuteAsync();
         Assert.True(w.IsProjectStep);
-        Assert.Equal("Projekt 1 von 2 · Alpha", w.StepTitle);
+        Assert.Equal("Project 1 of 2 · Alpha", w.StepTitle);
         var alpha = w.CurrentSetup!;
         Assert.True(alpha.CanWrite);
         Assert.False(alpha.AllowWrite);
@@ -682,13 +682,13 @@ public class SetupWizardTests
         Assert.False(beta.AllowWrite);
         var betaWrite = beta.Groups.Single(g => g.Group == ToolGroup.WorkItemsWrite);
         Assert.True(betaWrite.IsLocked);
-        Assert.Equal("nur Lesen", betaWrite.LockReason);
-        Assert.Equal("Nicht möglich: kein Projektrecht zum Bearbeiten.", beta.WriteHint);
+        Assert.Equal("read only", betaWrite.LockReason);
+        Assert.Equal("Not possible: no project permission to edit.", beta.WriteHint);
         Assert.Equal(5, beta.Rights.Count);
 
         await w.NextCommand.ExecuteAsync();
         Assert.True(w.IsSummaryStep);
-        Assert.Equal("Übernehmen (2 Projekte)", w.ApplyText);
+        Assert.Equal("Apply (2 projects)", w.ApplyText);
         await w.ApplyCommand.ExecuteAsync();
 
         var all = m.H.Store.AllProjects();
@@ -756,8 +756,8 @@ public class SetupWizardTests
         Assert.Equal("ALPHA2", w.CurrentSetup!.Alias);
         w.CurrentSetup.Alias = "alpha";
         await w.NextCommand.ExecuteAsync();
-        Assert.Equal("Projekt 1 von 2 · Alpha", w.StepTitle);
-        Assert.Equal("Kurzname „ALPHA“ wird bereits verwendet", w.CurrentSetup.AliasError);
+        Assert.Equal("Project 1 of 2 · Alpha", w.StepTitle);
+        Assert.Equal("Short name “ALPHA” is already in use", w.CurrentSetup.AliasError);
     }
 
     [Fact]
@@ -774,7 +774,7 @@ public class SetupWizardTests
         await w.NextCommand.ExecuteAsync();
         await w.NextCommand.ExecuteAsync();
         var test = w.CurrentSetup!.Groups.Single(g => g.Group == ToolGroup.Test);
-        Assert.Equal("kein Zugriff", test.LockReason);
+        Assert.Equal("no access", test.LockReason);
         test.IsAllowed = true;
         Assert.True(test.IsBlocked);
     }
@@ -795,10 +795,10 @@ public class SetupWizardTests
         var alpha = w.Rows.Single(r => r.Name == "Alpha");
         Assert.True(alpha.IsConfigured);
         Assert.False(alpha.CanSelect);
-        Assert.Equal("Alle Projekte (3)", w.FilterAllText);
+        Assert.Equal("All projects (3)", w.FilterAllText);
         w.Filter = SetupWizardViewModel.FilterNew;
         Assert.Equal(["Beta", "Gamma"], w.FilteredRows.Select(r => r.Name));
-        Assert.DoesNotContain(w.Steps, s => s.Title == "Verbindung");
+        Assert.DoesNotContain(w.Steps, s => s.Title == "Connection");
     }
 }
 
@@ -835,12 +835,12 @@ public class ProjectRescanTests
         Assert.False(vm.NewRows.Single().IsSelected); // no access → not preselected
         Assert.Equal(["QA"], vm.MissingRows.Select(r => r.Alias));
         var beta = vm.ChangedRows.Single(r => r.Name == "BETA");
-        // Security API now answers: WI readable, contribute/test plans denied → moves to or from "nein"
-        Assert.Equal(["Work Items Lesen nein→ja", "Code Schreiben n/a→nein", "Test Schreiben n/a→nein"],
+        // Security API now answers: WI readable, contribute/test plans denied → moves to or from "no"
+        Assert.Equal(["Work Items Read no→yes", "Code Write n/a→no", "Test Write n/a→no"],
             beta.Changes.Select(c => $"{c.Area} {c.Old.Text}→{c.New.Text}"));
-        // Alpha: Code Schreiben ja → n/a is not a move to or from "nein"
+        // Alpha: Code Write yes → n/a is not a move to or from "no"
         Assert.DoesNotContain(vm.ChangedRows, r => r.Name == "ALPHA");
-        Assert.Contains("3 Änderung", vm.Summary);
+        Assert.Contains("3 change", vm.Summary);
     }
 
     [Fact]
@@ -906,7 +906,7 @@ public class ReminderSchedulerTests
         m.H.SetConn("OK", c => c.PatExpires = m.Ctx.Today.AddDays(40));
 
         var due = m.Ctx.Reminders.Due(m.H.Store.GetAll());
-        Assert.Equal("PAT für SHOP läuft in 4 Tagen ab", due.Single().Text);
+        Assert.Equal("PAT for SHOP expires in 4 days", due.Single().Text);
         m.Ctx.Reminders.MarkShown(due.Select(d => d.Connection));
         Assert.Empty(m.Ctx.Reminders.Due(m.H.Store.GetAll()));
     }
@@ -916,7 +916,7 @@ public class ReminderSchedulerTests
     {
         await using var m = new ManagerHarness("XX");
         m.H.SetConn("XX", c => c.PatExpires = m.Ctx.Today.AddDays(-2));
-        Assert.Equal("PAT für XX ist abgelaufen", m.Ctx.Reminders.Due(m.H.Store.GetAll()).Single().Text);
+        Assert.Equal("PAT for XX has expired", m.Ctx.Reminders.Due(m.H.Store.GetAll()).Single().Text);
     }
 }
 
@@ -929,14 +929,14 @@ public class TrayModelTests
         m.H.SetConn("SHOP", c => c.PatExpires = m.Ctx.Today.AddDays(4));
         var main = new MainViewModel(m.Ctx);
         Assert.Equal(StatusLevel.Warning, main.OverallLevel);
-        Assert.Equal("PAT in 4 Tagen", main.TrayConnections.Single(c => c.Name == "SHOP").Hint);
+        Assert.Equal("PAT in 4 days", main.TrayConnections.Single(c => c.Name == "SHOP").Hint);
 
         m.H.SetConn("OPS", c => c.PatExpires = m.Ctx.Today.AddDays(-1));
         main.RefreshTray();
         Assert.Equal(StatusLevel.Error, main.OverallLevel);
-        Assert.Equal("PAT abgelaufen", main.TrayConnections.Single(c => c.Name == "OPS").Hint);
-        Assert.Equal("Offene Freigaben (0)", main.PendingMenuText);
-        Assert.Equal("Benutzer-Installation · ohne Admin", main.FooterInstall);
+        Assert.Equal("PAT expired", main.TrayConnections.Single(c => c.Name == "OPS").Hint);
+        Assert.Equal("Open approvals (0)", main.PendingMenuText);
+        Assert.Equal("User installation · no admin", main.FooterInstall);
     }
 
     [Fact]
@@ -969,18 +969,18 @@ public class LogViewModelTests
         await using var m = new ManagerHarness();
         var t0 = DateTimeOffset.UtcNow.AddMinutes(-10);
         m.Log("get_work_item", AuditOutcome.Ok, "OK", at: t0);
-        m.Log("get_test_runs", AuditOutcome.Error, "403 Scope fehlt", at: t0.AddMinutes(1));
-        m.Log("get_pull_requests", AuditOutcome.Error, "401 PAT abgelaufen", conn: "OPS", at: t0.AddMinutes(2));
+        m.Log("get_test_runs", AuditOutcome.Error, "403 scope missing", at: t0.AddMinutes(1));
+        m.Log("get_pull_requests", AuditOutcome.Error, "401 PAT expired", conn: "OPS", at: t0.AddMinutes(2));
 
         var vm = new LogViewModel(m.Ctx);
         Assert.Equal(["get_pull_requests", "get_test_runs", "get_work_item"], vm.Rows.Select(r => r.Tool));
-        Assert.Equal("0,4 s", vm.Rows[0].Duration);
+        Assert.Equal("0.4 s", vm.Rows[0].Duration);
         Assert.Equal("r", vm.Rows[0].Result.Tone);
         Assert.Contains("OPS", vm.ConnectionFilters);
 
         vm.ConnectionFilter = "SHOP";
         Assert.Equal(2, vm.Rows.Count);
-        vm.ResultFilter = "Fehler";
+        vm.ResultFilter = "Error";
         Assert.Single(vm.Rows);
         vm.ConnectionFilter = LogViewModel.AllConnections;
         vm.ResultFilter = LogViewModel.AllResults;
@@ -1025,7 +1025,7 @@ public class LogViewModelTests
             Tool = "update_work_item",
             Connection = "SHOP",
             WorkItemId = 48211,
-            Summary = "update_work_item: Status Active → Resolved, Priorität 2 → 1",
+            Summary = "update_work_item: Status Active → Resolved, Priority 2 → 1",
             CreatedAt = DateTimeOffset.UtcNow,
             ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(42.5),
         }, TestContext.Current.CancellationToken);
@@ -1033,10 +1033,10 @@ public class LogViewModelTests
 
         var vm = new LogViewModel(m.Ctx);
         Assert.True(vm.HasApproval);
-        Assert.Equal("Claude Code möchte", vm.ApprovalClient);
-        Assert.Equal("Work Item #48211 in SHOP ändern", vm.ApprovalHeadline);
-        Assert.Equal("Status Active → Resolved\nPriorität 2 → 1", vm.ApprovalChange);
-        Assert.StartsWith("offen 0:4", vm.Remaining);
+        Assert.Equal("Claude Code wants to", vm.ApprovalClient);
+        Assert.Equal("Change work item #48211 in SHOP", vm.ApprovalHeadline);
+        Assert.Equal("Status Active → Resolved\nPriority 2 → 1", vm.ApprovalChange);
+        Assert.StartsWith("open 0:4", vm.Remaining);
 
         await vm.ApproveCommand.ExecuteAsync();
         Assert.Equal(AzdoMcp.Core.Ipc.ApprovalOutcome.Approved, await answer);
@@ -1152,7 +1152,7 @@ public class ClientConfigWriterTests
         Directory.CreateDirectory(Path.GetDirectoryName(s.ClaudeDesktopConfig)!);
         File.WriteAllText(s.ClaudeDesktopConfig, "{ \"mcpServers\": ");
         var ex = Assert.Throws<ClientConfigException>(() => s.WriteClaudeDesktop());
-        Assert.Contains("kein gültiges JSON", ex.Message);
+        Assert.Contains("not valid JSON", ex.Message);
         Assert.Equal("{ \"mcpServers\": ", File.ReadAllText(s.ClaudeDesktopConfig));
         Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(s.ClaudeDesktopConfig)!, "*backup*"));
     }
@@ -1199,11 +1199,11 @@ public class ClientConfigWriterTests
         await using var m = new ManagerHarness();
         var vm = new ClientsViewModel(m.Ctx);
         Assert.Equal(["Claude Code", "Claude Desktop", "OpenCode", "VS Code / GitHub Copilot"], vm.Cards.Select(c => c.Name));
-        Assert.All(vm.Cards, c => Assert.Equal("offen", c.Status.Text));
+        Assert.All(vm.Cards, c => Assert.Equal("not set up", c.Status.Text));
         vm.Cards[0].Actions[0].Command.Execute(null);
         Assert.Equal(m.Ctx.Clients.ClaudeCodeCommand, m.Dialogs.Clipboard);
         vm.Cards[1].Actions[0].Command.Execute(null);
-        Assert.Equal("eingerichtet", vm.Cards[1].Status.Text);
+        Assert.Equal("set up", vm.Cards[1].Status.Text);
         Assert.Equal(@"%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe", vm.ExeDisplayPath.Replace('/', '\\'));
     }
 

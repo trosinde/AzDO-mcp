@@ -3,9 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,22,28,22">
-            <TextBlock Text="MCP-Clients einbinden" Style="{StaticResource H1}" />
+            <TextBlock Text="Connect MCP clients" Style="{StaticResource H1}" />
             <TextBlock FontSize="13.5" Foreground="{StaticResource TextMuted}" Margin="0,4,0,16" TextWrapping="Wrap">
-                <Run Text="Der Client startet " /><Run Text="{Binding ServerCommand, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" /><Run Text=". " /><Run Text="{Binding IntroText, Mode=OneWay}" />
+                <Run Text="The client starts " /><Run Text="{Binding ServerCommand, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" /><Run Text=". " /><Run Text="{Binding IntroText, Mode=OneWay}" />
             </TextBlock>
 
             <ItemsControl ItemsSource="{Binding Cards}">
@@ -51,10 +51,10 @@
                                 <Border BorderBrush="{StaticResource CardBorder}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
                                     <StackPanel>
                                         <DockPanel Margin="0,0,0,6">
-                                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Prompt kopieren" Command="{Binding CopyPromptCommand}"
-                                                    AutomationProperties.Name="{Binding Name, StringFormat=Prompt kopieren {0}}" />
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Copy prompt" Command="{Binding CopyPromptCommand}"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat=Copy prompt {0}}" />
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="Prompt zum Einrichten" FontSize="13" FontWeight="Bold" />
+                                                <TextBlock Text="Setup prompt" FontSize="13" FontWeight="Bold" />
                                                 <TextBlock Text="{Binding PromptTarget}" Style="{StaticResource Hint}" />
                                             </StackPanel>
                                         </DockPanel>
@@ -72,12 +72,12 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,7,0,0" AutomationProperties.Name="Hinweis">
+            <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,7,0,0" AutomationProperties.Name="Note">
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Pfad kopieren" Command="{Binding CopyPathCommand}" VerticalAlignment="Center" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="Copy path" Command="{Binding CopyPathCommand}" VerticalAlignment="Center" />
                     <StackPanel>
                         <TextBlock>
-                            <Run Text="Programm" FontWeight="Bold" /><Run Text="  " /><Run Text="{Binding PathNoteText, Mode=OneWay}" Foreground="{StaticResource TextMuted}" FontSize="12" />
+                            <Run Text="Program" FontWeight="Bold" /><Run Text="  " /><Run Text="{Binding PathNoteText, Mode=OneWay}" Foreground="{StaticResource TextMuted}" FontSize="12" />
                         </TextBlock>
                         <TextBlock Text="{Binding ExeDisplayPath}" Style="{StaticResource Mono}" Margin="0,6,0,0" />
                     </StackPanel>

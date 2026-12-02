@@ -46,7 +46,7 @@ public sealed class ManagerContext
     public IReadOnlyList<string> LegacyCandidates { get; init; } = LegacyImporter.DefaultCandidates();
 
     /// <summary>Footer text after "v2.0.0 · " when no <see cref="Updates"/> service is set.</summary>
-    public string UpdateStatus { get; set; } = "Updates: nicht konfiguriert";
+    public string UpdateStatus { get; set; } = "Updates: not configured";
 
     /// <summary>Velopack update status and apply; null in tests that don't need it.</summary>
     public UpdateService? Updates { get; init; }
@@ -75,7 +75,7 @@ public sealed class ManagerContext
         }
         catch (ConfigurationException ex)
         {
-            Dialogs.Error("Konfiguration", ex.Message);
+            Dialogs.Error("Configuration", ex.Message);
             return [];
         }
     }
@@ -100,21 +100,21 @@ public static class RelativeTime
     {
         if (then is null)
         {
-            return "noch kein Aufruf";
+            return "no call yet";
         }
 
         var d = now - then.Value;
-        return d.TotalSeconds < 60 ? "gerade eben"
-            : d.TotalMinutes < 60 ? $"vor {(int)d.TotalMinutes} min"
-            : d.TotalHours < 24 ? $"vor {(int)d.TotalHours} h"
-            : $"vor {(int)d.TotalDays} Tagen";
+        return d.TotalSeconds < 60 ? "just now"
+            : d.TotalMinutes < 60 ? $"{(int)d.TotalMinutes} min ago"
+            : d.TotalHours < 24 ? $"{(int)d.TotalHours} h ago"
+            : $"{(int)d.TotalDays} days ago";
     }
 }
 
-/// <summary>Lesen and Schreiben of one area as two pills.</summary>
+/// <summary>read and Write of one area as two pills.</summary>
 public sealed record RightsRow(AccessArea Area, string Name, string Short, Pill Read, Pill Write);
 
-/// <summary>Pills for check values: ja = green, nein = red, n/a and ? = grey with an explanation.</summary>
+/// <summary>Pills for check values: ja = green, no = red, n/a and ? = grey with an explanation.</summary>
 public static class RightPills
 {
     public static Pill Cell(Check? check, string? label = null)
@@ -139,7 +139,7 @@ public static class RightPills
     };
 
     public static RightsRow Row(AccessArea area, AreaAccess access) => new(area, area.Display(), Short(area),
-        Cell(access.Read, $"{area.Display()} Lesen"), Cell(access.Write, $"{area.Display()} Schreiben"));
+        Cell(access.Read, $"{area.Display()} read"), Cell(access.Write, $"{area.Display()} write"));
 
     public static IReadOnlyList<RightsRow> Rows(AreaRights? rights) =>
         Access.Areas.Select(a => Row(a, rights?[a] ?? AreaAccess.Unknown)).ToList();

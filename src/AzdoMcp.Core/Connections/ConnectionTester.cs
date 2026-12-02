@@ -3,7 +3,7 @@ using AzdoMcp.Core.Discovery;
 
 namespace AzdoMcp.Core.Connections;
 
-/// <param name="Code">Pill text: "OK", "401", "403", "Fehler", "Hinweis".</param>
+/// <param name="Code">Pill text: "OK", "401", "403", "Error", "Note".</param>
 public sealed record TestArea(string Name, StatusLevel Level, string Code, string Text, string? Hint = null);
 
 public sealed record ConnectionTestResult(
@@ -22,7 +22,7 @@ public sealed record ConnectionTestResult(
 }
 
 /// <summary>
-/// "Verbindung testen": reachability, login, expiry and the PAT scope per area.
+/// "Test connection": reachability, login, expiry and the PAT scope per area.
 /// The only non-read request is the validateOnly Work Items probe, which stores nothing.
 /// </summary>
 public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? time = null)
@@ -46,24 +46,24 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         }
         catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.Unreachable or AzdoErrorKind.Timeout)
         {
-            areas.Add(new("Server", StatusLevel.Error, "Fehler", "Server nicht erreichbar", ex.Message));
+            areas.Add(new("Server", StatusLevel.Error, "Error", "Server unreachable", ex.Message));
             return new(now, false, false, null, null, areas, [], null);
         }
         catch (AzdoApiException ex) when (ex.Kind == AzdoErrorKind.Unauthorized)
         {
-            areas.Add(new("Server", StatusLevel.Ok, "OK", "Server erreichbar"));
-            areas.Add(new("Anmeldung", StatusLevel.Error, "401", "Anmeldung fehlgeschlagen", "PAT abgelaufen oder ungültig"));
+            areas.Add(new("Server", StatusLevel.Ok, "OK", "Server reachable"));
+            areas.Add(new("Sign-in", StatusLevel.Error, "401", "Sign-in failed", "PAT expired or invalid"));
             return new(now, true, false, null, null, areas, [], null);
         }
         catch (AzdoApiException ex)
         {
-            areas.Add(new("Server", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Fehler", "Server antwortet mit Fehler", ex.Message));
+            areas.Add(new("Server", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Error", "Server responds with an error", ex.Message));
             return new(now, true, false, null, null, areas, [], null);
         }
 
         var apiVersion = await DetectApiVersionAsync(client, ct).ConfigureAwait(false);
-        areas.Add(new("Server", StatusLevel.Ok, "OK", apiVersion is null ? "Server erreichbar" : $"Server erreichbar · API {apiVersion}"));
-        areas.Add(new("Anmeldung", StatusLevel.Ok, "OK", user is null ? "Angemeldet" : $"Angemeldet als {user}"));
+        areas.Add(new("Server", StatusLevel.Ok, "OK", apiVersion is null ? "Server reachable" : $"Server reachable · API {apiVersion}"));
+        areas.Add(new("Sign-in", StatusLevel.Ok, "OK", user is null ? "Signed in" : $"Signed in as {user}"));
 
         List<ProjectDiscovery.ProjectInfo> projects;
         try
@@ -72,7 +72,7 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         }
         catch (AzdoApiException ex)
         {
-            areas.Add(new("Projekte", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Fehler", "Projekte nicht lesbar", ex.Message));
+            areas.Add(new("Projects", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Error", "Projects not readable", ex.Message));
             return new(now, true, true, user, apiVersion, areas, [], null);
         }
 
@@ -88,7 +88,7 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         if (probeName is null)
         {
             scope = new AreaRights();
-            areas.Add(new("Projekte", StatusLevel.Warning, "Hinweis", "Mit diesem PAT ist kein Projekt sichtbar"));
+            areas.Add(new("Projects", StatusLevel.Warning, "Note", "No project is visible with this PAT"));
         }
         else
         {
@@ -100,8 +100,8 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         {
             var days = ExpiryClassifier.DaysLeft(connection, today) ?? 0;
             areas.Add(days < 0
-                ? new("Ablauf", StatusLevel.Error, "abgelaufen", "PAT ist abgelaufen")
-                : new("Ablauf", StatusLevel.Warning, "Hinweis", days == 1 ? "PAT läuft in 1 Tag ab" : $"PAT läuft in {days} Tagen ab"));
+                ? new("Expiry", StatusLevel.Error, "expired", "PAT has expired")
+                : new("Expiry", StatusLevel.Warning, "Note", days == 1 ? "PAT expires in 1 day" : $"PAT expires in {days} days"));
         }
 
         return new(now, true, true, user, apiVersion, areas, projects.Select(p => p.Name).Order(StringComparer.OrdinalIgnoreCase).ToList(), scope);

@@ -29,11 +29,11 @@ internal static class AnalysisTools
     public static IEnumerable<ToolDefinition> PullRequests()
     {
         yield return new("analyze_pull_requests", ToolGroup.Git,
-            "Kennzahlen zu Pull Requests, gruppiert. groupBy: " + string.Join(", ", PrGroups) + ". metrics: " + string.Join(", ", PrMetrics)
-            + ". Filter wie get_pull_requests; exclude: { titlePattern, authors } z. B. für Test-PRs und Bots. Personen werden über ihr Login gruppiert; Kommentare zählen nur Text-Kommentare.",
+            "Pull request metrics, grouped. groupBy: " + string.Join(", ", PrGroups) + ". metrics: " + string.Join(", ", PrMetrics)
+            + ". Filters as in get_pull_requests; exclude: { titlePattern, authors }, e.g. for test PRs and bots. People are grouped by their login; comments count text comments only.",
             GitTools.PrSchema()
-                .Str("groupBy", "Gruppierung (Standard none)", false, PrGroups)
-                .StrArray("metrics", "Kennzahlen (Standard: count, completed, abandoned, cycleTime)")
+                .Str("groupBy", "Grouping (default none)", false, PrGroups)
+                .StrArray("metrics", "Metrics (default: count, completed, abandoned, cycleTime)")
                 .Obj("exclude", "{ \"titlePattern\": \"^\\\\[TEST\\\\]\", \"authors\": [\"Build Bot\"] }")
                 .Project().Build(),
             AnalyzePullRequests);
@@ -42,12 +42,12 @@ internal static class AnalysisTools
     public static IEnumerable<ToolDefinition> TestResults()
     {
         yield return new("analyze_test_results", ToolGroup.Test,
-            "Kennzahlen zu Testergebnissen, gruppiert. Auswahl: runId, buildId, releaseId, planId, releaseDefinitionId, pipelineId, branch, tags, from/to (Standard letzte 30 Tage). latest (Standard testCase+configuration) zählt je Gruppe nur das neueste Ergebnis je Testfall und Konfiguration. groupBy: "
+            "Test result metrics, grouped. Selection: runId, buildId, releaseId, planId, releaseDefinitionId, pipelineId, branch, tags, from/to (default last 30 days). latest (default testCase+configuration) counts only the newest result per test case and configuration in each group. groupBy: "
             + string.Join(", ", TestGroups) + ". metrics: " + string.Join(", ", TestMetrics) + ". failed = Failed + Aborted.",
-            TestTools.RunSchema().Int("runId", "Nur dieser Testlauf")
-                .Str("latest", "testCase+configuration (Standard) oder none", false, "testCase+configuration", "none")
-                .Str("groupBy", "Gruppierung (Standard none)", false, TestGroups)
-                .StrArray("metrics", "Kennzahlen (Standard: total, passed, failed, notExecuted, passRate)")
+            TestTools.RunSchema().Int("runId", "Only this test run")
+                .Str("latest", "testCase+configuration (default) or none", false, "testCase+configuration", "none")
+                .Str("groupBy", "Grouping (default none)", false, TestGroups)
+                .StrArray("metrics", "Metrics (default: total, passed, failed, notExecuted, passRate)")
                 .Project().Build(),
             AnalyzeTestResults);
     }
@@ -132,7 +132,7 @@ internal static class AnalysisTools
         var notes = load.Notes.ToList();
         if (groups.Count > Aggregate.MaxRows)
         {
-            notes.Add($"{groups.Count - Aggregate.MaxRows} weitere Gruppen nicht gezeigt");
+            notes.Add($"{groups.Count - Aggregate.MaxRows} more groups not shown");
         }
 
         return Output(Result(groupBy, metrics, output, total, load.Processed, load.Truncated, notes, excluded, prs.Count));
@@ -324,14 +324,14 @@ internal static class AnalysisTools
         var started = Shape.Date(r["started"]);
         return groupBy switch
         {
-            "build" => (Shape.Str(r["build"]?["number"]) ?? "(kein Build)", (Shape.Int(r["build"]?["id"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
-            "release" => (Shape.Str(r["release"]?["name"]) ?? "(kein Release)", (Shape.Int(r["release"]?["id"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
-            "stage" => (Shape.Str(r["release"]?["stage"]) ?? (Shape.Int(r["release"]?["stageDefinitionId"]) is { } sd ? $"Stage {sd}" : "(keine Stage)"),
+            "build" => (Shape.Str(r["build"]?["number"]) ?? "(no build)", (Shape.Int(r["build"]?["id"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
+            "release" => (Shape.Str(r["release"]?["name"]) ?? "(no release)", (Shape.Int(r["release"]?["id"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
+            "stage" => (Shape.Str(r["release"]?["stage"]) ?? (Shape.Int(r["release"]?["stageDefinitionId"]) is { } sd ? $"Stage {sd}" : "(no stage)"),
                 (Shape.Int(r["release"]?["stageDefinitionId"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
             "run" => ((Shape.Int(r["runId"]) ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture), (Shape.Int(r["runId"]) ?? 0).ToString("D10", System.Globalization.CultureInfo.InvariantCulture)),
             "outcome" => (Shape.Str(r["outcome"]) ?? "Unknown", ""),
             "testCase" => (Shape.Str(r["testCase"]?["title"]) ?? Shape.Str(r["automatedTestName"]) ?? "?", ""),
-            "computerName" => (Shape.Str(r["computerName"]) is { Length: > 0 } c ? c : "(unbekannt)", ""),
+            "computerName" => (Shape.Str(r["computerName"]) is { Length: > 0 } c ? c : "(unknown)", ""),
             "day" => (started is { } d ? Aggregate.Day(d) : "?", started is { } d2 ? Aggregate.Day(d2) : ""),
             "week" => (started is { } w ? Aggregate.Week(w) : "?", started is { } w2 ? Aggregate.Week(w2) : ""),
             _ => ("all", ""),
@@ -350,7 +350,7 @@ internal static class AnalysisTools
 
         if (!t.CanRead(Connections.AccessArea.Pipelines))
         {
-            notes.Add("Stage-Namen: Pipelines Lesen fehlt – Stages nur mit ID");
+            notes.Add("Stage names: Pipelines read missing – stages with ID only");
             return;
         }
 
@@ -375,7 +375,7 @@ internal static class AnalysisTools
         }, t.CancellationToken).ConfigureAwait(false);
         if (releases.Count > 50)
         {
-            notes.Add($"Stage-Namen für {releases.Count - 50} Releases nicht geladen");
+            notes.Add($"Stage names for {releases.Count - 50} releases not loaded");
         }
 
         foreach (var r in results)
@@ -455,7 +455,7 @@ internal static class AnalysisTools
             since = history[i].Key;
         }
 
-        return since ?? "(diese Gruppe)";
+        return since ?? "(this group)";
     }
 
     private static JsonNode? Test(JsonObject r) => new JsonObject

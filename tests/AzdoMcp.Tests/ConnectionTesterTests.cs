@@ -27,8 +27,8 @@ public class ConnectionTesterTests
         var r = await Run(AllOk());
         Assert.True(r.Succeeded);
         Assert.Equal(["OPS", "SHOP"], r.Projects);
-        Assert.Contains(r.Areas, a => a.Text == "Angemeldet als Max Muster");
-        Assert.Contains(r.Areas, a => a.Text.StartsWith("Server erreichbar · API"));
+        Assert.Contains(r.Areas, a => a.Text == "Signed in as Max Muster");
+        Assert.Contains(r.Areas, a => a.Text.StartsWith("Server reachable · API"));
         Assert.Equal(Acc.W, r.PatScope![AccessArea.WorkItems]);
         Assert.Equal(Acc.Rn, r.PatScope[AccessArea.Code]);
         Assert.Equal(Acc.Rn, r.PatScope[AccessArea.Test]);
@@ -63,7 +63,7 @@ public class ConnectionTesterTests
     {
         var r = await Run(new FakeHttp { Throw = _ => new HttpRequestException("No such host is known.") });
         Assert.False(r.Reachable);
-        Assert.Equal("Server nicht erreichbar", r.Areas.Single().Text);
+        Assert.Equal("Server unreachable", r.Areas.Single().Text);
         Assert.DoesNotContain(r.Areas, a => (a.Hint ?? "").Contains(Fake.Pat));
     }
 
@@ -94,7 +94,7 @@ public class ConnectionTesterTests
         Assert.Equal(Check.No, h.Proj("OPS").Effective[AccessArea.Test].Read);
         var call = await h.Call("get_test_runs", new { project = "OPS" });
         Assert.True(call.IsError);
-        Assert.Contains("403 Scope fehlt", call.Text);
+        Assert.Contains("403 scope missing", call.Text);
     }
 
     [Fact]

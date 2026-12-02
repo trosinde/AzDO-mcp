@@ -3,22 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel Margin="28,18,28,12">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="Speichern" Command="{Binding SaveCommand}" VerticalAlignment="Bottom" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource BtnPrimary}" Content="Save" Command="{Binding SaveCommand}" VerticalAlignment="Bottom" />
             <StackPanel>
-                <TextBlock Text="Tools &amp; Rechte" Style="{StaticResource H1}" FontSize="26" />
+                <TextBlock Text="Tools &amp; permissions" Style="{StaticResource H1}" FontSize="26" />
                 <TextBlock Text="{Binding SubtitleText}" FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </DockPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <TextBlock FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
-                <Run Text="¹ " /><Run Text="Erlaubt" FontWeight="Bold" Foreground="{StaticResource OkFg}" /><Run Text=" = KI führt sofort aus · " /><Run Text="Nachfragen" FontWeight="Bold" Foreground="{StaticResource WarnFg}" /><Run Text=" = Freigabe-Fenster mit Erlauben/Ablehnen, ohne Antwort nach 2 min abgelehnt · " /><Run Text="Gesperrt" FontWeight="Bold" Foreground="{StaticResource ErrFg}" /><Run Text=" = Tool wird nicht angeboten. Blasser Modus = geerbt von der Ebene darüber." />
+                <Run Text="¹ " /><Run Text="Allowed" FontWeight="Bold" Foreground="{StaticResource OkFg}" /><Run Text=" = the AI runs it right away · " /><Run Text="Ask" FontWeight="Bold" Foreground="{StaticResource WarnFg}" /><Run Text=" = approval window with Allow/Deny, denied after 2 min without an answer · " /><Run Text="Blocked" FontWeight="Bold" Foreground="{StaticResource ErrFg}" /><Run Text=" = the tool is not offered. Faded mode = inherited from the level above." />
             </TextBlock>
             <TextBlock Text="{Binding Footnote2Text, StringFormat=² {0}}" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Footnote3Text, StringFormat=³ {0}}" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
         </StackPanel>
 
-        <Border Style="{StaticResource Card}" AutomationProperties.Name="Rechte-Hierarchie">
+        <Border Style="{StaticResource Card}" AutomationProperties.Name="Permission hierarchy">
             <DockPanel>
                 <Grid DockPanel.Dock="Top">
                     <Grid.ColumnDefinitions>
@@ -27,10 +27,10 @@
                         <ColumnDefinition Width="148" />
                         <ColumnDefinition Width="210" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Ebene" Style="{StaticResource TableHeader}" Margin="12,7" />
-                    <TextBlock Grid.Column="1" Text="Modus¹" Style="{StaticResource TableHeader}" Margin="12,7" />
-                    <TextBlock Grid.Column="2" Text="Effektives Recht²" Style="{StaticResource TableHeader}" Margin="12,7" />
-                    <TextBlock Grid.Column="3" Text="Hinweis" Style="{StaticResource TableHeader}" Margin="12,7" />
+                    <TextBlock Grid.Column="0" Text="Level" Style="{StaticResource TableHeader}" Margin="12,7" />
+                    <TextBlock Grid.Column="1" Text="Mode¹" Style="{StaticResource TableHeader}" Margin="12,7" />
+                    <TextBlock Grid.Column="2" Text="Effective permission²" Style="{StaticResource TableHeader}" Margin="12,7" />
+                    <TextBlock Grid.Column="3" Text="Note" Style="{StaticResource TableHeader}" Margin="12,7" />
                 </Grid>
                 <Border DockPanel.Dock="Top" Height="1" Background="{StaticResource CardBorder}" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -49,7 +49,7 @@
                                         <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="{Binding IndentWidth, Converter={StaticResource Indent}}" VerticalAlignment="Center">
                                             <Button Width="22" Height="22" Margin="8,0,2,0" Command="{Binding ToggleCommand}" Content="{Binding ExpanderGlyph}"
                                                     Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextMuted}" Cursor="Hand"
-                                                    AutomationProperties.Name="Auf- oder zuklappen">
+                                                    AutomationProperties.Name="Expand or collapse">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button"><TextBlock Text="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" /></ControlTemplate>
                                                 </Button.Template>
@@ -62,14 +62,14 @@
 
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="12,4" VerticalAlignment="Center">
                                             <Border BorderBrush="{StaticResource ButtonBorder}" BorderThickness="1" CornerRadius="4" ClipToBounds="True"
-                                                    Opacity="{Binding IsInherited, Converter={StaticResource InheritedOpacity}}" AutomationProperties.Name="{Binding Title, StringFormat=Modus {0}}">
+                                                    Opacity="{Binding IsInherited, Converter={StaticResource InheritedOpacity}}" AutomationProperties.Name="{Binding Title, StringFormat=Mode {0}}">
                                                 <StackPanel Orientation="Horizontal">
-                                                    <RadioButton Style="{StaticResource SegAllowed}" Content="Erlaubt" IsChecked="{Binding IsAllowed, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
-                                                    <RadioButton Style="{StaticResource SegAsk}" Content="Nachfragen" IsChecked="{Binding IsAsk, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
-                                                    <RadioButton Style="{StaticResource SegBlocked}" Content="Gesperrt" IsChecked="{Binding IsBlocked, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
+                                                    <RadioButton Style="{StaticResource SegAllowed}" Content="Allowed" IsChecked="{Binding IsAllowed, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
+                                                    <RadioButton Style="{StaticResource SegAsk}" Content="Ask" IsChecked="{Binding IsAsk, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
+                                                    <RadioButton Style="{StaticResource SegBlocked}" Content="Blocked" IsChecked="{Binding IsBlocked, Mode=TwoWay}" Height="24" Padding="8,0" FontSize="12.5" />
                                                 </StackPanel>
                                             </Border>
-                                            <Button Style="{StaticResource Link}" Content="↺" FontSize="13" Margin="8,0,0,0" ToolTip="Ausnahme entfernen (wieder erben)"
+                                            <Button Style="{StaticResource Link}" Content="↺" FontSize="13" Margin="8,0,0,0" ToolTip="Remove override (inherit again)"
                                                     Command="{Binding ResetCommand}" Visibility="{Binding IsInherited, Converter={StaticResource InvBoolToVis}}" />
                                         </StackPanel>
 
@@ -81,9 +81,9 @@
 
                                         <StackPanel Grid.Column="3" Margin="12,4" VerticalAlignment="Center" Orientation="Horizontal">
                                             <TextBlock x:Name="hint" Text="{Binding Hint}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
-                                            <CheckBox Content="Schreibschalter" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding ShowWriteSwitch, Converter={StaticResource BoolToVis}}"
+                                            <CheckBox Content="Write switch" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="{Binding ShowWriteSwitch, Converter={StaticResource BoolToVis}}"
                                                       IsChecked="{Binding WriteSwitch.AllowWrite}" IsEnabled="{Binding WriteSwitch.CanWrite}"
-                                                      ToolTip="Aus = Schreib-Tools für dieses Projekt gesperrt" />
+                                                      ToolTip="Off = write tools blocked for this project" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
