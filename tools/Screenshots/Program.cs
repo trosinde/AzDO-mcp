@@ -80,6 +80,13 @@ public static class Program
         Application.Current.MainWindow = window;
         window.Show();
 
+        // The runner's screen is small and Windows shrinks the window to it; the content gets a fixed size instead.
+        if (window.Content is FrameworkElement content)
+        {
+            content.Width = 1360 - 16;
+            content.Height = 860 - 39;
+        }
+
         async Task Page(string key, string? arg, Func<Task>? prepare, params string[] files)
         {
             vm.Navigate(key, arg);
