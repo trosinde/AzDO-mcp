@@ -38,6 +38,12 @@ public sealed class Fixture : IAsyncDisposable
 
     public ManagerContext Context { get; }
 
+    /// <summary>The temporary user profile; shown as <see cref="DisplayProfile"/> in the pictures.</summary>
+    public string Profile => Path.Combine(_dir, "profile");
+
+    /// <summary>Placeholder user folder that replaces the temporary profile path in rendered texts.</summary>
+    public const string DisplayProfile = @"C:\Users\max.muster";
+
     /// <summary>The on-prem connection "tfs" (SHOP, OPS, Musterlab).</summary>
     public string ServerConnectionId { get; }
 
@@ -51,10 +57,10 @@ public sealed class Fixture : IAsyncDisposable
 
         var env = new ManagerEnvironment
         {
-            LocalAppData = Path.Combine(profile, "Local"),
-            AppData = Path.Combine(profile, "Roaming"),
+            LocalAppData = Path.Combine(profile, "AppData", "Local"),
+            AppData = Path.Combine(profile, "AppData", "Roaming"),
             UserProfile = profile,
-            AppDirectory = Path.Combine(profile, "Local", "AzdoMcp", "current"),
+            AppDirectory = Path.Combine(profile, "AppData", "Local", "AzdoMcp", "current"),
             Version = "2.5.0",
         };
         Directory.CreateDirectory(env.AppDirectory);

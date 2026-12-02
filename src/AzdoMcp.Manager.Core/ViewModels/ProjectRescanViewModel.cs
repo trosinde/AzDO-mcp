@@ -127,7 +127,7 @@ public sealed class ProjectRescanViewModel : ObservableObject
 
             notes.AddRange(c.Changes.Where(x => x.New == Check.No).Select(x => x.Column == AccessColumn.Read
                 ? $"{x.Area.Display()} tools are blocked for {c.Project.Alias}"
-                : $"Write tools are blocked for {c.Project.Alias}"));
+                : $"Write tools are blocked for {c.Project.Alias}").Distinct());
             if (!c.Project.Visible)
             {
                 notes.Add("visible again");

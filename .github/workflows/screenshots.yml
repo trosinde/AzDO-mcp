@@ -53,7 +53,7 @@ jobs:
       - name: Print screenshots to log (temporary)
         shell: pwsh
         run: |
-          $files = @(Get-ChildItem docs/manual/images/*.png) + @(Get-ChildItem docs/assets/*.png)
+          $files = @(Get-ChildItem docs/manual/images/*.png, docs/assets/*.png | Where-Object LastWriteTime -gt (Get-Date).AddMinutes(-30))
           Compress-Archive -Path $files.FullName -DestinationPath $env:RUNNER_TEMP/shots.zip -Force
           $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP/shots.zip"))
           for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output ("B64:" + $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i))) }

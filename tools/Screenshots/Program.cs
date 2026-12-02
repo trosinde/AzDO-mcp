@@ -68,8 +68,9 @@ public static class Program
         var window = new MainWindow
         {
             DataContext = vm,
-            Width = 1120,
-            Height = 740,
+            // Larger than the default 1120x740, so tables and names are not cut off in the pictures.
+            Width = 1360,
+            Height = 860,
             Left = -20000,
             Top = -20000,
             ShowInTaskbar = false,
@@ -88,6 +89,7 @@ public static class Program
             }
 
             await SettleAsync();
+            HidePaths(window, fx.Profile);
             var png = Render((FrameworkElement)window.Content, null);
             foreach (var file in files)
             {
@@ -153,6 +155,44 @@ public static class Program
         approval.Close();
         menu.Close();
         window.Close();
+    }
+
+    /// <summary>
+    /// Replaces the temporary profile folder (e.g. C:\Users\runneradmin\AppData\Local\Temp\...) in every text with
+    /// the placeholder <see cref="Fixture.DisplayProfile"/>, plain and JSON-escaped.
+    /// </summary>
+    private static void HidePaths(DependencyObject root, string profile)
+    {
+        var pairs = new[]
+        {
+            (profile, Fixture.DisplayProfile),
+            (profile.Replace(@"\", @"\\"), Fixture.DisplayProfile.Replace(@"\", @"\\")),
+        };
+
+        string Fix(string text) => pairs.Aggregate(text, (t, p) => t.Replace(p.Item1, p.Item2, StringComparison.OrdinalIgnoreCase));
+
+        void Walk(DependencyObject node)
+        {
+            if (node is TextBox box && Fix(box.Text) is var boxText && boxText != box.Text)
+            {
+                box.Text = boxText;
+            }
+            else if (node is TextBlock block && Fix(block.Text) is var blockText && blockText != block.Text)
+            {
+                block.Text = blockText;
+            }
+
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                Walk(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        Walk(root);
+        if (root is UIElement element)
+        {
+            element.UpdateLayout();
+        }
     }
 
     /// <summary>Lets bindings, async commands and layout finish.</summary>
