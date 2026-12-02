@@ -10,8 +10,8 @@
   5. zips the pack folder to <OutputDir>\AzdoMcp-<Version>-portable.zip (no Update.exe: updates stay off)
   6. vpk pack: per-user setup AzdoMcp-win-Setup.exe and the Velopack update files; Velopack's own
      AzdoMcp-win-Portable.zip is deleted (it contains Update.exe)
-  7. with a certificate: verifies the signatures of what ships (setup, lib/app in the full package,
-     portable zip)
+  7. with a certificate: verifies the signatures of what ships with build\Test-ReleaseSignatures.ps1
+     (setup, lib/app in the full package, portable zip)
   8. copies the manual as AzdoMcp-Manual-<Version>.pdf and writes SHA256SUMS.txt
 
   Output in -OutputDir (default artifacts\release):
@@ -115,16 +115,6 @@ function Invoke-Step([string] $Title, [scriptblock] $Action) {
     if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "$Title failed (exit $LASTEXITCODE)." }
 }
 
-function Assert-Signature([IO.FileInfo] $File, [string] $Thumbprint, [bool] $Own, [string] $Origin) {
-    $sig = Get-AuthenticodeSignature $File.FullName
-    if ($sig.Status -ne 'Valid') {
-        throw "Signature check failed for $($File.Name) in $Origin ($($sig.Status))."
-    }
-    if ($Own -and $sig.SignerCertificate.Thumbprint -ne $Thumbprint) {
-        throw "$($File.Name) in $Origin is signed by $($sig.SignerCertificate.Subject), not by the release certificate."
-    }
-}
-
 $dotnet = Find-Dotnet
 # Child scripts (Build-Manual.ps1) and 'dotnet vpk' use the same SDK.
 $env:PATH = (Split-Path $dotnet -Parent) + [IO.Path]::PathSeparator + $env:PATH
@@ -217,35 +207,10 @@ try {
 
     if ($CertificateThumbprint) {
         # Check what actually ships: setup, every EXE in the full package (lib/app) and the portable zip.
-        Add-Type -AssemblyName System.IO.Compression.FileSystem
-        $checked = 0
-
-        Assert-Signature (Get-Item $setup) $CertificateThumbprint $true 'output folder'
-        $checked++
-
-        $sources = @(
-            @{ Origin = $nupkg.Name; Archive = $nupkg.FullName; Folder = 'lib/app' },
-            @{ Origin = (Split-Path $portableZip -Leaf); Archive = $portableZip; Folder = '.' }
-        )
-        $i = 0
-        foreach ($source in $sources) {
-            $extract = Join-Path $work "verify-$i"
-            $i++
-            New-Item -ItemType Directory -Force $extract | Out-Null
-            [System.IO.Compression.ZipFile]::ExtractToDirectory($source.Archive, $extract)
-            $folder = Join-Path $extract $source.Folder
-            if (-not (Test-Path $folder)) { throw "$($source.Folder) missing in $($source.Origin)." }
-            $exes = @(Get-ChildItem $folder -Recurse -Filter '*.exe')
-            foreach ($required in $OwnExes) {
-                if (-not ($exes | Where-Object Name -eq $required)) { throw "$required missing in $($source.Origin)." }
-            }
-            foreach ($file in $exes) {
-                $own = $file.Name -eq 'azdo-mcp.exe' -or $file.Name -like 'AzdoMcp.*.exe'
-                Assert-Signature $file $CertificateThumbprint $own $source.Origin
-                $checked++
-            }
+        Invoke-Step 'Verify signatures' {
+            & (Join-Path $PSScriptRoot 'Test-ReleaseSignatures.ps1') -OutputDir $OutputDir `
+                -Thumbprint $CertificateThumbprint -WorkDir (Join-Path $work 'verify')
         }
-        Write-Host "Signatures verified: $checked executables (setup, $($nupkg.Name), portable zip)."
     }
 
     # The manual also as a release asset, readable without installing (same file as in the package).

@@ -83,7 +83,8 @@ UI changed. Details and the list of pictures: [`docs/manual/images/README.md`](m
 | `-SkipTests` | – | skip the tests (local only) |
 
 Steps: restore, build, tests, publish both EXEs (self-contained win-x64) to `artifacts/pack`, add the manual PDF,
-sign both EXEs if a certificate is given, portable ZIP, `vpk pack`, signature check, `SHA256SUMS.txt`. The script
+sign both EXEs if a certificate is given, portable ZIP, `vpk pack`, signature check with
+`build/Test-ReleaseSignatures.ps1`, `SHA256SUMS.txt`. The script
 stops with a non-zero exit code as soon as a step – including a test – fails. Without a certificate it warns
 “release is NOT signed”.
 
@@ -101,6 +102,7 @@ Result in `artifacts/release`:
 |---|---|---|
 | [CI](../.github/workflows/ci.yml) | push to `main`, pull request, manual | `Build and test (Windows)`: restore, build, tests, manual as HTML; artifacts `test-results-Windows` and `manual-html`. `OpenSpec validate`: `openspec validate --all --strict`. Both jobs are required checks for `main`. |
 | [Release](../.github/workflows/release.yml) | tag `v*.*.*`, manual with an existing tag | check the tag, certificate from the secrets `SIGNING_PFX_BASE64` and `SIGNING_PFX_PASSWORD`, `Build-Release.ps1`, remove the certificate, GitHub release “AzDO MCP Manager v…” with the required assets. Regular releases without a certificate fail; prereleases (tag with `-`, e.g. `v2.5.0-rc.2`) may be unsigned. |
+| [Signing test](../.github/workflows/signing-test.yml) | pull request that changes `build/Build-Release.ps1`, `build/Test-ReleaseSignatures.ps1`, `release.yml`, `signing-test.yml` or `dotnet-tools.json`; manual | creates a self-signed test certificate on the runner (trusted only there), builds signed with `Build-Release.ps1` and checks that a modified, an unsigned and a foreign-signed EXE each fail the signature check and name the file. Publishes nothing, needs no secret. |
 | [Screenshots](../.github/workflows/screenshots.yml) | pull request that changes `src/AzdoMcp.Manager*`, `tools/Screenshots` or the workflow; manual | renders the screenshots with `tools/Screenshots` and uploads them as artifact `screenshots`. Commits nothing. |
 
 ## Project layout
@@ -115,6 +117,7 @@ tests/
   AzdoMcp.Tests/          xUnit v3 as EXE, fakes for HTTP and DPAPI, completeness of the manual
 build/
   Build-Release.ps1       release: build, tests, signing, packages, checksums
+  Test-ReleaseSignatures.ps1  signature check of setup, full package and portable zip
   Build-Manual.ps1        manual as HTML and PDF
   ManualBuilder/          Markdown -> HTML (not in AzdoMcp.sln, not shipped)
 tools/
