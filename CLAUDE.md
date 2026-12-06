@@ -26,7 +26,7 @@ that manages connections/PATs, tool permissions and approvals. Windows only.
 
 | Path | What |
 |---|---|
-| `src/AzdoMcp.Core` | connections, DPAPI secrets, REST client, 31 tools, audit log (net10.0) |
+| `src/AzdoMcp.Core` | connections, DPAPI secrets, REST client, 32 tools, audit log (net10.0) |
 | `src/AzdoMcp.Server` | `azdo-mcp.exe --stdio` and `discover` CLI, MCP SDK glue (net10.0) |
 | `src/AzdoMcp.Manager.Core` | view models, wizard, pipe host, client setup (net10.0, testable) |
 | `src/AzdoMcp.Manager` | WPF tray app, views `*View.xaml` (net10.0-windows) |

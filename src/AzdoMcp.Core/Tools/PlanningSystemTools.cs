@@ -139,6 +139,7 @@ public static class ToolCatalog
             .Concat(TraceTools.All())
             .Concat(GitTools.All())
             .Concat(AnalysisTools.PullRequests())
+            .Concat(PullRequestWriteTools.All())
             .Concat(PipelineTools.All())
             .Concat(TestTools.All())
             .Concat(AnalysisTools.TestResults())

@@ -1,0 +1,311 @@
+using System.Net;
+using System.Text.Json.Nodes;
+using AzdoMcp.Core;
+using AzdoMcp.Core.Connections;
+using AzdoMcp.Core.Ipc;
+using AzdoMcp.Core.Permissions;
+using AzdoMcp.Core.Tools;
+
+namespace AzdoMcp.Tests;
+
+public class AiMarkingTests
+{
+    [Fact]
+    public void Trailers_are_read_from_the_last_paragraph()
+    {
+        var t = AiMarking.Trailers("Fix: retry\n\nBody text: not a trailer\n\nAI-Usage: assisted\nai-tool:  GitHub Copilot (agent)\nAI-Model: claude-sonnet-4-5\n");
+        Assert.Equal("assisted", t["AI-Usage"]);
+        Assert.Equal("GitHub Copilot (agent)", t["AI-Tool"]);
+        Assert.Equal("claude-sonnet-4-5", t["ai-model"]);
+        Assert.False(t.ContainsKey("Body text"));
+    }
+
+    [Theory]
+    [InlineData("Fix\n\nAI-Usage: none", "None")]
+    [InlineData("Fix\r\n\r\nAI-Usage: generated\r\nAI-Tool: Claude Code", "Generated")]
+    [InlineData("Fix\n\nAI-Usage: Assisted", null)]
+    [InlineData("Fix\n\nAI-Usage: maybe", null)]
+    [InlineData("Fix without trailers", null)]
+    [InlineData("Fix\n\nAI-Usage: assisted\n\nSigned-off-by: Max Muster", null)]
+    public void Usage_values(string message, string? expected) => Assert.Equal(expected, AiMarking.Parse("c1", message).Usage?.ToString());
+
+    [Fact]
+    public void Highest_level_wins_and_unmarked_never_lowers_it()
+    {
+        var s = new AiMarkingSummary(
+        [
+            new("c1", AiUsage.Assisted, "GitHub Copilot (agent)", "gpt-5"),
+            new("c2", AiUsage.Generated, "Claude Code", "claude-opus-4-5"),
+            new("c3", AiUsage.Assisted, "GitHub Copilot (agent)", "gpt-5, claude-opus-4-5"),
+            new("c4", null, null, null),
+        ], false);
+
+        Assert.Equal("AI-Generated", s.Label);
+        Assert.Equal("4 (generated 1, assisted 2)", s.CountText);
+        Assert.Equal(["gpt-5", "claude-opus-4-5"], s.Models);
+        Assert.Equal(["GitHub Copilot (agent)", "Claude Code"], s.Tools);
+        Assert.Equal("1 commit without AI marking", s.UnmarkedText);
+    }
+
+    [Fact]
+    public void Only_none_has_no_label()
+    {
+        var s = new AiMarkingSummary([new("c1", AiUsage.None, null, null)], false);
+        Assert.Null(s.Label);
+        Assert.Equal("none", s.LevelText);
+        Assert.Contains("- Level: none", AiMarking.Block(s));
+    }
+
+    [Fact]
+    public void Preview_text_for_the_approval_window()
+    {
+        var s = new AiMarkingSummary([new("c1", AiUsage.Generated, null, "m1"), new("c2", AiUsage.Assisted, null, null)], false);
+        Assert.Equal("AI-Generated (2 commits: generated 1, assisted 1); models m1", AiMarking.PreviewText(s));
+    }
+
+    [Fact]
+    public void Description_stays_within_4000_characters()
+    {
+        var s = new AiMarkingSummary([new("c1", AiUsage.Assisted, "Claude Code", "m1")], false);
+        var text = AiMarking.Description(new string('x', 5000), s);
+        Assert.Equal(4000, text.Length);
+        Assert.Contains("…\n\n" + AiMarking.BlockMarker, text);
+        Assert.EndsWith("- Models: m1", text);
+    }
+
+    [Fact]
+    public void An_existing_block_is_replaced()
+    {
+        var s = new AiMarkingSummary([new("c1", AiUsage.None, null, null)], false);
+        var text = AiMarking.Description("Intro\n\n" + AiMarking.BlockMarker + "\nold block", s);
+        Assert.Equal("Intro\n\n" + AiMarking.Block(s), text);
+    }
+}
+
+public class PullRequestWriteTests
+{
+    private const string Generated = "Prototype export\n\nAI-Usage: generated\nAI-Tool: Claude Code\nAI-Model: claude-opus-4-5";
+    private const string Assisted = "Add retry\n\nAI-Usage: assisted\nAI-Tool: GitHub Copilot (agent)\nAI-Model: gpt-5";
+
+    private static string Commits(params (string Id, string Message, bool Truncated)[] commits) =>
+        new JsonObject
+        {
+            ["count"] = commits.Length,
+            ["value"] = new JsonArray(commits.Select(c => (JsonNode)new JsonObject
+            {
+                ["commitId"] = c.Id,
+                ["comment"] = c.Truncated ? c.Message.Split('\n')[0] : c.Message,
+                ["commentTruncated"] = c.Truncated ? true : null,
+            }).ToArray()),
+        }.ToJsonString();
+
+    /// <summary>Repository "web" with default branch main, branch feature/retry (tip c2) and no open pull request.</summary>
+    private static Harness Setup(params (string Id, string Message, bool Truncated)[] commits)
+    {
+        var h = new Harness("SHOP");
+        h.Http.On("repositories/web/refs?filter=heads/feature/retry", """{"value":[{"name":"refs/heads/feature/retry","objectId":"c2"}]}""");
+        h.Http.On("repositories/web?api-version", """{"name":"web","defaultBranch":"refs/heads/main"}""");
+        h.Http.On("pullrequests?searchCriteria.sourceRefName", """{"value":[]}""");
+        h.Http.On("itemVersion.version=feature/retry&", Commits(commits));
+        h.Http.On("repositories/web/pullrequests?api-version", """{"pullRequestId":7,"repository":{"name":"web"}}""", method: HttpMethod.Post);
+        h.Http.On("pullRequests/7/commits", Commits(commits));
+        h.Http.On("pullRequests/7/labels", """{"name":"x"}""", method: HttpMethod.Post);
+        foreach (var c in commits.Where(c => c.Truncated))
+        {
+            h.Http.On($"repositories/web/commits/{c.Id}?", new JsonObject { ["commitId"] = c.Id, ["comment"] = c.Message }.ToJsonString());
+        }
+
+        return h;
+    }
+
+    private static Task<ToolCallResult> Create(Harness h, object? extra = null) =>
+        h.Call("create_pull_request", extra ?? new { repository = "web", sourceBranch = "feature/retry", title = "Retry the handshake", project = "SHOP" });
+
+    private static RecordedRequest Post(Harness h, string match) =>
+        h.Http.Requests.Single(r => r.Method == HttpMethod.Post && r.Url.Contains(match, StringComparison.OrdinalIgnoreCase));
+
+    [Fact]
+    public async Task Creates_into_the_default_branch_with_label_and_block()
+    {
+        using var h = Setup(("c2", Generated, false), ("c1", Assisted, true));
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.Equal(7, json["id"]!.GetValue<int>());
+        Assert.Equal("main", json["targetBranch"]!.GetValue<string>());
+        Assert.EndsWith("/SHOP/_git/web/pullrequest/7", json["url"]!.GetValue<string>());
+        Assert.Equal("AI-Generated", json["aiMarking"]!["level"]!.GetValue<string>());
+        Assert.True(json["aiMarking"]!["labelSet"]!.GetValue<bool>());
+
+        var body = JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!;
+        Assert.Equal("refs/heads/feature/retry", body["sourceRefName"]!.GetValue<string>());
+        Assert.Equal("refs/heads/main", body["targetRefName"]!.GetValue<string>());
+        Assert.False(body["isDraft"]!.GetValue<bool>());
+        var description = body["description"]!.GetValue<string>();
+        Assert.Contains(AiMarking.BlockMarker, description);
+        Assert.Contains("- Commits: 2 (generated 1, assisted 1)", description);
+        Assert.Contains("- Models: claude-opus-4-5, gpt-5", description);
+
+        Assert.Contains("AI-Generated", Post(h, "pullRequests/7/labels").Body);
+        Assert.Contains(h.Http.Requests, x => x.Url.Contains("repositories/web/commits/c1?", StringComparison.Ordinal)); // truncated message read in full
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Patch); // preview equals the pull request's commits
+
+        var rec = h.Records().Last();
+        Assert.True(rec.IsWrite);
+        Assert.Equal("OK", rec.Result);
+    }
+
+    [Fact]
+    public async Task Approval_shows_ai_marking()
+    {
+        using var h = Setup(("c2", Generated, false), ("c1", Assisted, false));
+        await Create(h);
+
+        var request = Assert.Single(h.Manager.Requests);
+        Assert.Equal("Claude Code wants to create a pull request in SHOP", request.Title);
+        Assert.Contains("feature/retry → main", request.Summary);
+        Assert.Contains("AI-Generated (2 commits: generated 1, assisted 1)", request.Summary);
+        Assert.DoesNotContain(h.Records(), x => x.Result.Contains("Retry the handshake", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Denied_creates_nothing()
+    {
+        using var h = Setup(("c2", Generated, false));
+        h.Manager.Outcome = ApprovalOutcome.Denied;
+        var r = await Create(h);
+
+        Assert.True(r.IsError);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method != HttpMethod.Get);
+    }
+
+    [Fact]
+    public async Task Draft_with_work_items()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        var r = await Create(h, new { repository = "web", sourceBranch = "refs/heads/feature/retry", targetBranch = "main", title = "Retry", draft = true, workItemIds = new[] { 4711 } });
+
+        Assert.False(r.IsError, r.Text);
+        var body = JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!;
+        Assert.True(body["isDraft"]!.GetValue<bool>());
+        Assert.Equal("4711", body["workItemRefs"]![0]!["id"]!.GetValue<string>());
+        Assert.Contains("AI-Assisted", Post(h, "pullRequests/7/labels").Body);
+    }
+
+    [Fact]
+    public async Task Missing_source_branch_creates_nothing()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        h.Http.On("repositories/web/refs?filter=heads/feature/retry", """{"value":[{"name":"refs/heads/feature/retry-old","objectId":"c9"}]}""");
+        var r = await Create(h);
+
+        Assert.True(r.IsError);
+        Assert.Equal("Branch “feature/retry” not found in web – push it first.", r.Text);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post);
+    }
+
+    [Fact]
+    public async Task Active_pull_request_is_returned()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        h.Http.On("pullrequests?searchCriteria.sourceRefName", """{"value":[{"pullRequestId":5,"repository":{"name":"web"}}]}""");
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.True(json["existing"]!.GetValue<bool>());
+        Assert.Equal(5, json["id"]!.GetValue<int>());
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post);
+    }
+
+    [Fact]
+    public async Task Only_none_sets_no_label()
+    {
+        using var h = Setup(("c2", "Fix typo\n\nAI-Usage: none", false));
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("none", JsonNode.Parse(r.Text)!["aiMarking"]!["level"]!.GetValue<string>());
+        Assert.DoesNotContain(h.Http.Requests, x => x.Url.Contains("/labels", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Commit_without_marking_is_named_but_does_not_block()
+    {
+        using var h = Setup(("c2", Assisted, false), ("c1abcdef99", "Quick fix", false));
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.Equal(1, json["aiMarking"]!["withoutMarking"]!.GetValue<int>());
+        Assert.Contains("1 commit without AI marking: c1abcdef", json["notes"]!.ToJsonString());
+        Assert.Contains("- 1 commit without AI marking", JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Label_failure_keeps_the_pull_request()
+    {
+        using var h = Setup(("c2", Generated, false));
+        h.Http.On("pullRequests/7/labels", """{"message":"not supported"}""", HttpStatusCode.NotFound, HttpMethod.Post);
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.False(json["aiMarking"]!["labelSet"]!.GetValue<bool>());
+        Assert.Contains("could not be set", json["notes"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Pull_request_commits_replace_the_preview()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        h.Http.On("pullRequests/7/commits", Commits(("c2", Assisted, false), ("c0", Generated, false)));
+        h.Http.On("repositories/web/pullrequests/7?", """{"pullRequestId":7}""", method: HttpMethod.Patch);
+        var r = await Create(h);
+
+        Assert.False(r.IsError, r.Text);
+        var patch = h.Http.Requests.Single(x => x.Method == HttpMethod.Patch);
+        Assert.Contains("generated 1, assisted 1", patch.Body);
+        Assert.Contains("AI-Generated", Post(h, "pullRequests/7/labels").Body);
+        Assert.Contains("differ from the preview", JsonNode.Parse(r.Text)!["notes"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void Write_group_defaults_to_ask()
+    {
+        using var h = new Harness("SHOP");
+        var tool = ToolCatalog.Find("create_pull_request")!;
+        Assert.True(tool.IsWrite);
+        Assert.Equal(PermissionMode.Ask, PermissionEvaluator.Evaluate(tool, h.Proj("SHOP"), new PermissionSettings()).Mode);
+        Assert.Equal(AccessArea.Code, Access.AreaOf(ToolGroup.PullRequestsWrite));
+        Assert.Equal("Write pull requests", ToolGroup.PullRequestsWrite.Display());
+    }
+
+    [Fact]
+    public async Task Write_switch_blocks_pull_requests()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        h.SetProject("SHOP", p => p.AllowWrite = false);
+        var r = await Create(h);
+
+        Assert.True(r.IsError);
+        Assert.Contains("write switch off", r.Text);
+        Assert.Empty(h.Http.Requests);
+    }
+
+    [Fact]
+    public async Task Code_write_no_blocks()
+    {
+        using var h = Setup(("c2", Assisted, false));
+        h.SetConn("SHOP", c => c.PatScope = new AreaRights { Areas = { [AccessArea.Code] = new AreaAccess(Check.Yes, Check.No) } });
+        var tools = ToolCatalog.All;
+        var settings = new PermissionSettings();
+
+        Assert.Equal(PermissionMode.Blocked, PermissionEvaluator.Evaluate(tools.Single(t => t.Name == "create_pull_request"), h.Proj("SHOP"), settings).Mode);
+        Assert.Equal(PermissionMode.Ask, PermissionEvaluator.Evaluate(tools.Single(t => t.Name == "update_work_item"), h.Proj("SHOP"), settings).Mode);
+        var r = await Create(h);
+        Assert.True(r.IsError);
+        Assert.Contains("read only", r.Text);
+    }
+}

@@ -147,6 +147,7 @@ No entry contains a PAT or a server URL – only the path to `azdo-mcp.exe` and 
 | Read work items | Work Items, read |
 | Write work items | Work Items, write |
 | Git | Code, read |
+| Write pull requests | Code, write |
 | Pipelines | Pipelines, read |
 | Test | Test, read |
 | Planning | Iterations, read |

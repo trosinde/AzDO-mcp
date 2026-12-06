@@ -32,7 +32,7 @@ When creating it, choose “Custom defined” and only the scopes you need. AzDO
 | Area in the Manager | Scope in the PAT | Tool groups | Required? |
 |---|---|---|---|
 | Work Items | Work Items: Read, for writing Read & write | “Read work items”, “Write work items” | Recommended. Read & write only if the assistant should create or change work items. |
-| Code | Code: Read | “Git” | Recommended |
+| Code | Code: Read, for pull requests Read & write | “Git”, “Write pull requests” | Recommended. Read & write only if the assistant should open pull requests. |
 | Pipelines | Build: Read, for releases also Release: Read | “Pipelines” | Only for builds and releases |
 | Test | Test Management: Read | “Test” | Recommended |
 | Iterations | Work Items: Read | “Planning” | Covered by the Work Items scope |

@@ -1,24 +1,25 @@
 # Tools
 
-The MCP server `azdo-mcp.exe` offers your AI assistant 31 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
+The MCP server `azdo-mcp.exe` offers your AI assistant 32 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
 
 ![Page “Tools & permissions” with the tool groups](images/permissions.png)
 
 ## Basics
 
-**Tool groups.** The tools are divided into seven groups. The groups appear under “Tools & permissions” with exactly these names. Each group belongs to an area whose effective permission (read or write) the tool needs:
+**Tool groups.** The tools are divided into eight groups. The groups appear under “Tools & permissions” with exactly these names. Each group belongs to an area whose effective permission (read or write) the tool needs:
 
 | Tool group | Area | Permission | Number of tools |
 |---|---|---|---|
 | Read work items | Work Items | read | 8 |
 | Write work items | Work Items | write | 6 |
 | Git | Code | read | 6 |
+| Write pull requests | Code | write | 1 |
 | Pipelines | Pipelines | read | 3 |
 | Test | Test | read | 4 |
 | Planning | Iterations | read | 2 |
 | System | – | – | 2 |
 
-Only the group “Write work items” changes anything in Azure DevOps. All other tools only read. Write tools are only available when the write switch is on for the project.
+Only the groups “Write work items” and “Write pull requests” change anything in Azure DevOps. All other tools only read. Write tools are only available when the write switch is on for the project.
 
 **Parameter `project`.** Almost every tool has the optional parameter `project`. It takes the **short name** of a configured project, e.g. `SHOP`, `OPS` or `MUSTERLAB` – not the full project name in Azure DevOps. If it is omitted, the default project applies. The server tells the assistant all short names when it connects; you therefore simply write “Show the open bugs in SHOP”. An unknown short name is an error; projects that are not configured are not reachable ([Connections and projects](04-connections-and-projects.md)).
 
@@ -72,6 +73,25 @@ The Git tools read repositories, commits, branches and pull requests as data for
 | `analyze_pull_requests` | Pull request metrics, grouped (see [Analyses](07-tools.md#analyses)). | Filters as in `get_pull_requests`, plus `groupBy`, `metrics`, `exclude`, `project` |
 
 For `get_pull_requests`, `from` and `to` refer to the close date for completed and abandoned pull requests, otherwise to the creation date.
+
+## Write pull requests
+
+The group needs write in the area Code (PAT scope “Code: Read & write”). Like “Write work items” it asks before every call by default and only works when the write switch is on for the project.
+
+| Tool | Purpose | Main parameters |
+|---|---|---|
+| `create_pull_request` | Opens a pull request from a pushed branch and marks it with the AI marking of its commits. If an active pull request for the same branches exists, it returns that one and creates nothing. | `repository`, `sourceBranch` and `title` (required), `targetBranch` (default: the repository's default branch), `description`, `draft`, `workItemIds`, `project` |
+
+The tool does not push, merge, vote or add reviewers. Push the branch first; the assistant does this with your own Git credentials.
+
+**AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request:
+
+- One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
+- The server sets the label `AI-Generated` or `AI-Assisted` and appends a block “AI marking” with level, commit counts, tools and models to the description.
+- Commits without a valid `AI-Usage` trailer are counted as “without AI marking” and named in the result. They do not stop the pull request.
+- The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.
+
+Example question: “Push the branch and open a pull request into main in SHOP, linked to #4711.”
 
 ## Pipelines
 

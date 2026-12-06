@@ -9,27 +9,28 @@ namespace AzdoMcp.Tests;
 public class ToolCatalogTests
 {
     [Fact]
-    public void Catalogue_has_31_tools_in_seven_fixed_groups()
+    public void Catalogue_has_32_tools_in_eight_fixed_groups()
     {
         var expected = new Dictionary<ToolGroup, string[]>
         {
             [ToolGroup.WorkItemsRead] = ["get_work_item", "query_by_id", "execute_wiql", "query_work_items", "get_work_items_with_relations", "get_linked_work_items", "get_work_item_revisions", "trace_links"],
             [ToolGroup.WorkItemsWrite] = ["create_work_item", "update_work_item", "add_work_item_comment", "update_work_item_comment", "add_work_item_relation", "add_work_item_attachment"],
             [ToolGroup.Git] = ["get_repositories", "get_commits", "get_branches", "get_pull_requests", "get_pull_request", "analyze_pull_requests"],
+            [ToolGroup.PullRequestsWrite] = ["create_pull_request"],
             [ToolGroup.Pipelines] = ["get_pipelines", "get_builds", "get_releases"],
             [ToolGroup.Test] = ["get_test_plans", "get_test_runs", "get_test_results", "analyze_test_results"],
             [ToolGroup.Planning] = ["get_iterations", "get_iteration_capacity"],
             [ToolGroup.System] = ["list_projects", "ping"],
         };
 
-        Assert.Equal(31, ToolCatalog.All.Count);
-        Assert.Equal(31, ToolCatalog.All.Select(t => t.Name).Distinct().Count());
+        Assert.Equal(32, ToolCatalog.All.Count);
+        Assert.Equal(32, ToolCatalog.All.Select(t => t.Name).Distinct().Count());
         foreach (var (group, names) in expected)
         {
             Assert.Equal(names.Order(), ToolCatalog.All.Where(t => t.Group == group).Select(t => t.Name).Order());
         }
 
-        Assert.All(ToolCatalog.All, t => Assert.Equal(t.Group == ToolGroup.WorkItemsWrite, t.IsWrite));
+        Assert.All(ToolCatalog.All, t => Assert.Equal(t.Group is ToolGroup.WorkItemsWrite or ToolGroup.PullRequestsWrite, t.IsWrite));
     }
 
     [Fact]
