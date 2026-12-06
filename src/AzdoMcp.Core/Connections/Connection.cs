@@ -66,7 +66,7 @@ public static class Access
     /// <summary>Area a tool group needs.</summary>
     public static AccessArea AreaOf(ToolGroup group) => group switch
     {
-        ToolGroup.Git => AccessArea.Code,
+        ToolGroup.Git or ToolGroup.PullRequestsWrite => AccessArea.Code,
         ToolGroup.Pipelines => AccessArea.Pipelines,
         ToolGroup.Test => AccessArea.Test,
         ToolGroup.Planning => AccessArea.Iterations,

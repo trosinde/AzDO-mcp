@@ -38,11 +38,11 @@ The page SHALL show the server status pill ("MCP server running" or "MCP server 
 - **THEN** a red banner "N PATs found in plain text" with "Later" and "Import" is shown; "Import" runs the v1 import grouped per collection
 
 ### Requirement: Overview project table
-The table "Connection / project" SHALL show PAT expiry and status per connection and, per project below it, the effective read and write values for Work Items, Code, Test and Iterations, and a status text.
+The table "Connection / project" SHALL show PAT expiry and status per connection and, per project below it, the effective read and write values for Work Items, Code, Pipelines, Test and Iterations, and a status text.
 
 #### Scenario: Full-access PAT
 - **WHEN** a project can write work items and the PAT has full access
-- **THEN** Code, Test and Iterations show read "yes" and Write "n/a", and no cell is yellow
+- **THEN** Code, Pipelines, Test and Iterations show read "yes" and Write "n/a", and no cell is yellow
 
 ### Requirement: Project status text
 The project status SHALL be "writes directly", "writes with approval", "read only · <reason>" (reason: "PAT", "project permission", "write switch off" or "write tools blocked"), "no access" or "no longer visible". When writing is possible but Work Items Write is "n/a" or "?", it SHALL add "· write permission not checked". A tooltip SHALL show how it was derived (PAT, project permission, write switch, mode).
@@ -101,7 +101,7 @@ The panel "Connection test" SHALL show "Test connection", the test results, "PAT
 
 #### Scenario: Scope grid
 - **WHEN** the test ran with a full-access PAT
-- **THEN** the grid shows Work Items "yes"/"yes" and Code, Test, Iterations "yes"/"n/a"
+- **THEN** the grid shows Work Items "yes"/"yes" and Code, Pipelines, Test, Iterations "yes"/"n/a"
 
 ### Requirement: Tools & permissions page
 The page SHALL show the subtitle "Levels: group → tool → connection → project. The deepest level that is set applies; the write switch and the effective permission always limit.", an expandable tree with the columns Level, Mode¹, Effective permission², Note; a three-way switch Allowed/Ask/Blocked per row, shown faded when inherited; per project the Write switch; hints "as group" / "as tool" / "as connection" / "Override"; and the footnotes ¹ ² ³ as in the UI proposal.
@@ -123,11 +123,15 @@ The page SHALL show the subtitle "Levels: group → tool → connection → proj
 - **THEN** footnote ¹ reads "Allowed = the AI runs it right away · Ask = approval window with Allow/Deny, denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above."
 
 ### Requirement: Effective right on project rows
-On project rows of "Tools & permissions", "Effective permission" SHALL show the value the group needs (read of its area for read groups, Work Items Write for write groups) and, when it is "no", the reason in the hint.
+On project rows of "Tools & permissions", "Effective permission" SHALL show the value the group needs (read of its area for read groups, Write of its area for write groups: Work Items for "Write work items", Code for "Write pull requests") and, when it is "no", the reason in the hint. The project rows of every write group SHALL show the project's write switch.
 
 #### Scenario: Effective right of a write group
 - **WHEN** OPS's Work Items Write is "no" because of the PAT
 - **THEN** OPS's row under "Write work items" shows a red "no" and the hint "PAT without write permission"
+
+#### Scenario: Write switch under Write pull requests
+- **WHEN** the page shows the project rows of "Write pull requests"
+- **THEN** each row shows the project's write switch, and turning it off also blocks the tools of "Write work items" for that project
 
 ### Requirement: Log page
 The page SHALL list audit records newest first with Zeit, Client, Tool, Verb., Dauer, Result, filters "All connections" and "All results", "Export", and a "Approval required" panel for the selected pending request with remaining time, change summary, "Allow" and "Deny".

@@ -475,7 +475,7 @@ public class PermissionsViewModelTests
     {
         await using var m = await TwoProjects();
         var vm = new PermissionsViewModel(m.Ctx);
-        Assert.Equal(["Read work items", "Write work items", "Git", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
+        Assert.Equal(["Read work items", "Write work items", "Git", "Write pull requests", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
         Assert.All(vm.Rows, r => Assert.Equal("Group", r.LevelText));
         Assert.Equal("6 Tools", vm.Rows[1].Hint);
         Assert.StartsWith("Levels: group → tool → connection → project.", vm.SubtitleText);
@@ -549,6 +549,21 @@ public class PermissionsViewModelTests
         Assert.Null(vm.Find(ToolGroup.Git, null, "tfs", "OPS")!.WriteSwitch);
 
         var shop = vm.Find(ToolGroup.WorkItemsWrite, null, "tfs", "SHOP")!;
+        shop.WriteSwitch!.AllowWrite = false;
+        vm.Save();
+        Assert.False(m.H.Proj("SHOP").Project.AllowWrite);
+    }
+
+    [Fact]
+    public async Task Permissions_page_shows_write_switch_for_pull_requests()
+    {
+        await using var m = await TwoProjects();
+        var vm = new PermissionsViewModel(m.Ctx);
+        var shop = vm.Find(ToolGroup.PullRequestsWrite, null, "tfs", "SHOP")!;
+        Assert.True(shop.ShowWriteSwitch);
+        Assert.Same(vm.Find(ToolGroup.WorkItemsWrite, null, "tfs", "SHOP")!.WriteSwitch, shop.WriteSwitch);
+        Assert.Equal(PermissionMode.Ask, vm.Find(ToolGroup.PullRequestsWrite, "create_pull_request")!.Resolved.Mode);
+
         shop.WriteSwitch!.AllowWrite = false;
         vm.Save();
         Assert.False(m.H.Proj("SHOP").Project.AllowWrite);

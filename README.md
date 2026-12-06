@@ -104,10 +104,11 @@ Done:
 - **Permission display** – read and write per area with yes, no, n/a and ?
 - **Code and test analysis** – pull requests, branches, pipelines, test results, links and metrics
 - **Release and manual** – signed releases with checksums, manual as PDF, this README
+- **English** – user interface, server messages, manual and screenshots in English
 
 In progress:
 
-- **English** – user interface, server messages, manual and screenshots in English
+- **Pull requests with AI marking** – open pull requests and mark them from the AI trailers of their commits
 
 Every change is first described in [`openspec/changes/`](openspec/changes) and then implemented – see
 [Development](docs/development.md#way-of-working-spec-driven-with-openspec).

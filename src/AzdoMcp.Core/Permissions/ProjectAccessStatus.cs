@@ -69,7 +69,7 @@ public sealed record ProjectAccessStatus(AccessStatusKind Kind, ReadOnlyReason? 
         var pat = p.Connection.PatScope?[AccessArea.WorkItems] ?? AreaAccess.Unknown;
         var proj = p.Project.ProjectRights?[AccessArea.WorkItems] ?? AreaAccess.Unknown;
 
-        var writeModes = ToolCatalog.All.Where(t => t.IsWrite).Select(t => PermissionEvaluator.Resolve(settings, t, p.Connection.Id, p.PermissionKey).Mode).ToList();
+        var writeModes = ToolCatalog.All.Where(t => t.Group == ToolGroup.WorkItemsWrite).Select(t => PermissionEvaluator.Resolve(settings, t, p.Connection.Id, p.PermissionKey).Mode).ToList();
         var bestMode = writeModes.Contains(PermissionMode.Allowed) ? PermissionMode.Allowed
             : writeModes.Contains(PermissionMode.Ask) ? PermissionMode.Ask
             : PermissionMode.Blocked;

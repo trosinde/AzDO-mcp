@@ -16,10 +16,10 @@ A mode can only restrict the effective permission, never extend it. If a tool is
 The Manager shows permissions per area with the values **read** and **write** (meaning of “yes”, “no”, “n/a”, “?” in [Connections and projects](04-connections-and-projects.md)). Which value counts for a tool group:
 
 - Read groups need read of their area. If it is “no”, the group is blocked in the project.
-- “Write work items” needs write in the area Work Items. If it is “no”, the write tools are blocked in the project, even with the write switch on.
+- “Write work items” needs write in the area Work Items, “Write pull requests” write in the area Code. If it is “no”, the tools of the group are blocked in the project, even with the write switch on.
 - “n/a” and “?” do not block. With “n/a”, Azure DevOps decides on the call itself.
 
-The assistant can only write work items: create, change, comments, links and attachments. All other groups only read.
+The assistant can only write work items (create, change, comments, links and attachments) and open pull requests. All other groups only read. The write switch of a project applies to both write groups.
 
 ## The three modes
 
@@ -38,6 +38,7 @@ The page “Tools & permissions” sums this up: “Allowed = the AI runs it rig
 | **Read work items** | Work Items (read) | `get_work_item`, `execute_wiql`, `query_work_items`, `trace_links` and more, 8 tools | Allowed |
 | **Write work items** | Work Items (write) | `create_work_item`, `update_work_item`, `add_work_item_comment` and more, 6 tools | Ask |
 | **Git** | Code (read) | `get_repositories`, `get_pull_requests`, `analyze_pull_requests` and more, 6 tools | Allowed |
+| **Write pull requests** | Code (write) | `create_pull_request` | Ask |
 | **Pipelines** | Pipelines (read) | `get_pipelines`, `get_builds`, `get_releases` | Allowed |
 | **Test** | Test (read) | `get_test_plans`, `get_test_runs`, `get_test_results`, `analyze_test_results` | Allowed |
 | **Planning** | Iterations (read) | `get_iterations`, `get_iteration_capacity` | Allowed |

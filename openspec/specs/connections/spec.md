@@ -50,15 +50,19 @@ PATs SHALL be stored only encrypted with Windows DPAPI in CurrentUser scope. The
 - **THEN** the old encrypted PAT is overwritten and the expiry date can be updated
 
 ### Requirement: Connection test
-The system SHALL test a connection on request and report: server reachable and API version, authenticated user, PAT expiry warning, and the PAT scope per area (Work Items, Code, Test, Iterations) as read and write check values ("yes", "no", "n/a"). The Work Items write scope SHALL be probed only with `validateOnly=true`. The test SHALL NOT need a project to be selected.
+The system SHALL test a connection on request and report: server reachable and API version, authenticated user, PAT expiry warning, and the PAT scope per area (Work Items, Code, Pipelines, Test, Iterations) as read and write check values ("yes", "no", "n/a"). The Work Items write scope SHALL be probed only with `validateOnly=true`. The test SHALL NOT need a project to be selected.
 
 #### Scenario: All scopes present
 - **WHEN** the test runs with a valid PAT that has all scopes
-- **THEN** login and server report "OK", Work Items shows read "yes" and Write "yes", and Code, Test and Iterations show read "yes" and Write "n/a"
+- **THEN** login and server report "OK", Work Items shows read "yes" and Write "yes", and Code, Pipelines, Test and Iterations show read "yes" and Write "n/a"
 
 #### Scenario: Missing scope
 - **WHEN** the PAT lacks the Test Management scope
 - **THEN** the area "Test" shows read "no" and test tools are blocked for all projects of the connection
+
+#### Scenario: Missing build scope
+- **WHEN** the PAT lacks the Build scope
+- **THEN** the area "Pipelines" shows read "no" and the Pipelines tools are blocked for all projects of the connection
 
 #### Scenario: Server unreachable
 - **WHEN** the collection URL cannot be reached within 15 seconds

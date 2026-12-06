@@ -52,7 +52,7 @@ public sealed record ToolDefinition(
     Func<ToolInvocation, Task<string>> Handler,
     bool NeedsConnection = true)
 {
-    public bool IsWrite => Group == ToolGroup.WorkItemsWrite;
+    public bool IsWrite => Group.IsWrite();
 
     public JsonElement InputSchemaElement => JsonSerializer.SerializeToElement(InputSchema);
 }
