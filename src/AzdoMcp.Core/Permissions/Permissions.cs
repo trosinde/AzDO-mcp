@@ -87,7 +87,7 @@ public sealed class PermissionSettings
     public ScopeModes ForProject(string key) => Projects.TryGetValue(key, out var m) ? m : Projects[key] = new ScopeModes();
 
     public static PermissionMode DefaultFor(ToolGroup group) =>
-        group == ToolGroup.WorkItemsWrite ? PermissionMode.Ask : PermissionMode.Allowed;
+        group.IsWrite() ? PermissionMode.Ask : PermissionMode.Allowed;
 
     /// <summary>Moves v1 connection blocks into connection-level group modes.</summary>
     internal void MigrateV1()
@@ -235,7 +235,7 @@ public static class PermissionEvaluator
                 return new(PermissionMode.Blocked, $"Blocked for {alias} (write switch off)", PermissionBlockKind.WriteDisabled);
             }
 
-            if (tool.IsWrite && effective[AccessArea.WorkItems].Write == Check.No)
+            if (tool.IsWrite && effective[area].Write == Check.No)
             {
                 return new(PermissionMode.Blocked, $"Blocked for {alias} (read only)", PermissionBlockKind.WriteDisabled);
             }

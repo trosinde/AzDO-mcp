@@ -170,7 +170,7 @@ public sealed class ProjectSetup : ObservableObject
 /// </summary>
 public sealed class SetupWizardViewModel : ObservableObject
 {
-    private static readonly ToolGroup[] WizardGroups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
+    private static readonly ToolGroup[] WizardGroups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
 
     private readonly ManagerContext _ctx;
     private Connection _connection = new();
@@ -752,7 +752,7 @@ public sealed class SetupWizardViewModel : ObservableObject
             return "no access";
         }
 
-        return g == ToolGroup.WorkItemsWrite && access.Write == Check.No ? "read only" : null;
+        return g.IsWrite() && access.Write == Check.No ? "read only" : null;
     }
 
     private bool ValidateAlias(ProjectSetup s)

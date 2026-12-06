@@ -555,6 +555,21 @@ public class PermissionsViewModelTests
     }
 
     [Fact]
+    public async Task Permissions_page_shows_write_switch_for_pull_requests()
+    {
+        await using var m = await TwoProjects();
+        var vm = new PermissionsViewModel(m.Ctx);
+        var shop = vm.Find(ToolGroup.PullRequestsWrite, null, "tfs", "SHOP")!;
+        Assert.True(shop.ShowWriteSwitch);
+        Assert.Same(vm.Find(ToolGroup.WorkItemsWrite, null, "tfs", "SHOP")!.WriteSwitch, shop.WriteSwitch);
+        Assert.Equal(PermissionMode.Ask, vm.Find(ToolGroup.PullRequestsWrite, "create_pull_request")!.Resolved.Mode);
+
+        shop.WriteSwitch!.AllowWrite = false;
+        vm.Save();
+        Assert.False(m.H.Proj("SHOP").Project.AllowWrite);
+    }
+
+    [Fact]
     public async Task Connection_rows_show_pat_scope()
     {
         await using var m = await TwoProjects();

@@ -165,7 +165,7 @@ public sealed class PermissionsViewModel : ObservableObject
     public const string Footnote2 = "Effective permission = the value the group needs (read of its area, for “Write work items” work items write): PAT scope combined with your project permissions in Azure DevOps. Green = yes · red = no (blocks) · grey = n/a (not testable) or ? (not checked yet). A mode here can only restrict it.";
     public const string Footnote3 = "PAT scope = the areas granted when the PAT was created; valid for all projects of the connection.";
 
-    private static readonly ToolGroup[] Groups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
+    private static readonly ToolGroup[] Groups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
 
     private readonly ManagerContext _ctx;
     private PermissionSettings _draft = new();
@@ -268,7 +268,7 @@ public sealed class PermissionsViewModel : ObservableObject
             {
                 var r = new ProjectRef(c, p);
                 var node = new PermissionNode(this, PermissionLevel.Project, g, tool, c, r, p.Alias, p.Visible ? null : "no longer visible", depth + 1);
-                if (g == ToolGroup.WorkItemsWrite)
+                if (g.IsWrite())
                 {
                     node.WriteSwitch = _switches[r.PermissionKey];
                 }
@@ -407,7 +407,7 @@ public sealed class PermissionsViewModel : ObservableObject
 
         if (n.Own is not null)
         {
-            if (n.Project is { } p && n.Group == ToolGroup.WorkItemsWrite && !p.Project.AllowWrite)
+            if (n.Project is { } p && n.Group.IsWrite() && !p.Project.AllowWrite)
             {
                 return "Override · write switch off";
             }
@@ -438,17 +438,17 @@ public sealed class PermissionsViewModel : ObservableObject
     }
 
     /// <summary>The value a group needs: read of its area, or Work Items Write for write groups.</summary>
-    internal static Check? Needed(AreaAccess access, ToolGroup group) => group == ToolGroup.WorkItemsWrite ? access.Write : access.Read;
+    internal static Check? Needed(AreaAccess access, ToolGroup group) => group.IsWrite() ? access.Write : access.Read;
 
     internal static Check? NeededFor(ProjectRef p, ToolGroup group) => Needed(p.Effective[Access.AreaOf(group)], group);
 
-    private static string Label(ToolGroup group) => $"{Access.AreaOf(group).Display()} {(group == ToolGroup.WorkItemsWrite ? "write" : "read")}";
+    private static string Label(ToolGroup group) => $"{Access.AreaOf(group).Display()} {(group.IsWrite() ? "write" : "read")}";
 
     /// <summary>Why a needed value is "no": the PAT or the project right.</summary>
     internal static string DeniedReason(ProjectRef p, ToolGroup group)
     {
         var area = Access.AreaOf(group);
-        var write = group == ToolGroup.WorkItemsWrite;
+        var write = group.IsWrite();
         var pat = Needed(p.Connection.PatScope?[area] ?? AreaAccess.Unknown, group) == Check.No;
         return (pat, write) switch
         {
@@ -480,7 +480,7 @@ public sealed class PermissionsViewModel : ObservableObject
 
         var none = projects.Count(p => NeededFor(p, n.Group) == Check.No);
         var readable = projects.Count - none;
-        return none > 0 ? $"“no” in {none} project(s)" : $"{readable} project(s) {(n.Group == ToolGroup.WorkItemsWrite ? "reachable" : "readable")}";
+        return none > 0 ? $"“no” in {none} project(s)" : $"{readable} project(s) {(n.Group.IsWrite() ? "reachable" : "readable")}";
     }
 
     public bool Save()
