@@ -475,7 +475,7 @@ public class PermissionsViewModelTests
     {
         await using var m = await TwoProjects();
         var vm = new PermissionsViewModel(m.Ctx);
-        Assert.Equal(["Read work items", "Write work items", "Git", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
+        Assert.Equal(["Read work items", "Write work items", "Git", "Write pull requests", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
         Assert.All(vm.Rows, r => Assert.Equal("Group", r.LevelText));
         Assert.Equal("6 Tools", vm.Rows[1].Hint);
         Assert.StartsWith("Levels: group → tool → connection → project.", vm.SubtitleText);

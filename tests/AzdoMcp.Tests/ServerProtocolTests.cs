@@ -71,7 +71,7 @@ public sealed class ServerProtocolTests : IAsyncDisposable
         await Initialize();
         var list = await Request("tools/list");
         var tools = list["result"]!["tools"]!.AsArray();
-        Assert.Equal(31, tools.Count);
+        Assert.Equal(32, tools.Count);
         var wi = tools.Single(t => t!["name"]!.GetValue<string>() == "get_work_item")!;
         Assert.Equal("object", wi["inputSchema"]!["type"]!.GetValue<string>());
         Assert.NotNull(wi["inputSchema"]!["properties"]!["project"]);
