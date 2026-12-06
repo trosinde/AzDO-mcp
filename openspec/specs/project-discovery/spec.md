@@ -24,7 +24,7 @@ Discovery SHALL list every project visible to the PAT via `GET {collection}/_api
 - **THEN** all projects of all pages are listed exactly once
 
 ### Requirement: PAT scope per area
-Discovery SHALL determine, for the whole collection, the PAT scope per area as read and write check values. read SHALL come from read requests: success is "yes", 401/403 is "no", any other failure is "n/a". Work Items Write SHALL come from a create request with `validateOnly=true` that persists nothing: 401/403 is "no", otherwise "yes". Write for Code, Test and Iterations SHALL be "n/a". No other write request SHALL be sent.
+Discovery SHALL determine, for the whole collection, the PAT scope per area as read and write check values. read SHALL come from read requests (for Pipelines: a build list with one entry): success is "yes", 401/403 is "no", any other failure is "n/a". Work Items Write SHALL come from a create request with `validateOnly=true` that persists nothing: 401/403 is "no", otherwise "yes". Other Write values SHALL be "n/a". No other write request SHALL be sent.
 
 #### Scenario: Read-only PAT
 - **WHEN** reads succeed but the `validateOnly` create answers 403
@@ -32,7 +32,7 @@ Discovery SHALL determine, for the whole collection, the PAT scope per area as r
 
 #### Scenario: Full-access PAT
 - **WHEN** all reads and the `validateOnly` create succeed
-- **THEN** Work Items is "yes"/"yes" and Code, Test and Iterations are read "yes", Write "n/a"
+- **THEN** Work Items is "yes"/"yes" and Code, Pipelines, Test and Iterations are read "yes", Write "n/a"
 
 #### Scenario: Probe where the user has rights
 - **WHEN** the first project in the collection gives the user no work item access and another one does
@@ -43,11 +43,15 @@ Discovery SHALL determine, for the whole collection, the PAT scope per area as r
 - **THEN** the only non-GET work item request carries `validateOnly=true`
 
 ### Requirement: Project rights
-Discovery SHALL read the signed-in user's rights per project through the Security API (`_apis/securitynamespaces`, `_apis/permissions`) for: work items read/edit (area root), Git read/contribute, test results view and test plan management. Permission bits SHALL be resolved by action name from the namespace list. When the Security API is unavailable, per-project read probes SHALL be used instead.
+Discovery SHALL read the signed-in user's rights per project through the Security API (`_apis/securitynamespaces`, `_apis/permissions`) for: work items read/edit (area root), Git read/contribute, builds view, test results view and test plan management. Permission bits SHALL be resolved by action name from the namespace list. When the Security API is unavailable, per-project read probes SHALL be used instead.
 
 #### Scenario: Permissions resolved by name
 - **WHEN** the namespace list returns action "WORK_ITEM_WRITE" with bit 32
 - **THEN** that bit is used for the work item edit check
+
+#### Scenario: Builds view denied
+- **WHEN** the Build namespace answers ViewBuilds = false for SHOP
+- **THEN** SHOP's project right for Pipelines read is "no"
 
 ### Requirement: Project right values
 An answered permission SHALL give "yes" or "no"; a permission the server does not offer, and Iterations Write, SHALL be "n/a"; a denied read SHALL also deny Write. Read probes SHALL give read "yes"/"no" and Write "n/a".
@@ -120,7 +124,7 @@ Discovery results, logs, the CLI output and `connections.json` SHALL NOT contain
 - **THEN** neither the data folder nor the CLI output contains the PAT
 
 ### Requirement: Check values
-Every right SHALL be stored and shown per area (Work Items, Code, Test, Iterations) as two separate values, read and write, each with exactly one check value: "yes" (checked, allowed), "no" (checked, denied), "n/a" (cannot be checked without really writing) or "?" (not checked yet). No value SHALL be shown as a restriction unless it was checked and denied.
+Every right SHALL be stored and shown per area (Work Items, Code, Pipelines, Test, Iterations) as two separate values, read and write, each with exactly one check value: "yes" (checked, allowed), "no" (checked, denied), "n/a" (cannot be checked without really writing) or "?" (not checked yet). No value SHALL be shown as a restriction unless it was checked and denied.
 
 #### Scenario: Untestable write is not a restriction
 - **WHEN** writing in Code cannot be checked without a real write
@@ -129,3 +133,7 @@ Every right SHALL be stored and shown per area (Work Items, Code, Test, Iteratio
 #### Scenario: Never checked
 - **WHEN** a migrated project was never discovered
 - **THEN** its values are "?" until the next discovery
+
+#### Scenario: New area on existing data
+- **WHEN** a project was discovered before the Pipelines area existed
+- **THEN** its Pipelines values are "?" and all other stored values are unchanged until the next discovery
