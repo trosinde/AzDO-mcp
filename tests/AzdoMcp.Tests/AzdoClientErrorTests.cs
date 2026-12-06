@@ -25,7 +25,7 @@ public class AzdoClientErrorTests
     public async Task Forbidden_says_scope_missing()
     {
         var ex = await Fails(new FakeHttp().On("_apis/x", """{"message":"TF400813: not authorized"}""", HttpStatusCode.Forbidden));
-        Assert.StartsWith("403 Scope fehlt", ex.Message);
+        Assert.StartsWith("403 scope missing", ex.Message);
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class AzdoClientErrorTests
     {
         var ex = await Fails(new FakeHttp().OnRaw("_apis/x", _ => FakeHttp.Html(HttpStatusCode.NotFound)));
         Assert.Equal(AzdoErrorKind.NotAvailable, ex.Kind);
-        Assert.Contains("Auf diesem Server nicht verfügbar", ex.Message);
+        Assert.Contains("Not available on this server", ex.Message);
     }
 
     [Fact]

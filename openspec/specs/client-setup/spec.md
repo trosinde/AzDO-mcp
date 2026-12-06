@@ -6,11 +6,11 @@ Lets the user register azdo-mcp.exe in supported MCP clients with one click, wit
 ## Requirements
 
 ### Requirement: Supported clients
-The Manager SHALL support Claude Code, Claude Desktop, OpenCode and VS Code/GitHub Copilot, detect whether each is already set up for `azdo-mcp` and show "eingerichtet" or "offen".
+The Manager SHALL support Claude Code, Claude Desktop, OpenCode and VS Code/GitHub Copilot, detect whether each is already set up for `azdo-mcp` and show "set up" or "not set up".
 
 #### Scenario: Detect existing entry
 - **WHEN** `claude_desktop_config.json` contains a server entry pointing to `azdo-mcp.exe`
-- **THEN** Claude Desktop shows "eingerichtet"
+- **THEN** Claude Desktop shows "set up"
 
 ### Requirement: Server entry content
 Every written entry SHALL use the server name `azure-devops`, the command `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` (expanded) and the argument `--stdio`, and SHALL contain no PAT, URL or environment secret.
@@ -20,10 +20,10 @@ Every written entry SHALL use the server name `azure-devops`, the command `%LOCA
 - **THEN** the client file contains no PAT and no collection URL
 
 ### Requirement: Claude Code
-For Claude Code the Manager SHALL offer "Befehl kopieren" (`claude mcp add --scope user azure-devops -- "<exe>" --stdio`) and "Ausführen", which runs the command if the `claude` CLI is found.
+For Claude Code the Manager SHALL offer "Copy command" (`claude mcp add --scope user azure-devops -- "<exe>" --stdio`) and "Run", which runs the command if the `claude` CLI is found.
 
 #### Scenario: CLI missing
-- **WHEN** "Ausführen" is clicked and `claude` is not on PATH
+- **WHEN** "Run" is clicked and `claude` is not on PATH
 - **THEN** the Manager says the CLI was not found and the command stays copyable
 
 ### Requirement: File-based clients
@@ -49,7 +49,7 @@ Before changing a client file the Manager SHALL save a copy next to it named `<f
 - **THEN** the Manager does not write and reports the parse error
 
 ### Requirement: Setup prompt per client
-For every supported client the Manager SHALL provide a setup prompt in German that a user can paste into an AI assistant. It SHALL name the server name `azure-devops`, the expanded program path, the client's config location and the exact entry, and SHALL tell the assistant to back up the file first, keep all other content and write valid JSON.
+For every supported client the Manager SHALL provide a setup prompt in English that a user can paste into an AI assistant. It SHALL name the server name `azure-devops`, the expanded program path, the client's config location and the exact entry, and SHALL tell the assistant to back up the file first, keep all other content and write valid JSON.
 
 #### Scenario: Claude Code prompt
 - **WHEN** the Claude Code prompt is shown
@@ -61,7 +61,7 @@ For every supported client the Manager SHALL provide a setup prompt in German th
 
 #### Scenario: Claude Desktop prompt for an assistant with file access
 - **WHEN** the Claude Desktop prompt is shown
-- **THEN** it is marked "für einen Assistenten mit Dateizugriff (z. B. Claude Code)" and names `claude_desktop_config.json` with the `mcpServers` entry
+- **THEN** it is marked "for an assistant with file access (e.g. Claude Code)" and names `claude_desktop_config.json` with the `mcpServers` entry
 
 ### Requirement: Prompt content rules
 A setup prompt SHALL contain no PAT, no collection URL and no project name, and SHALL tell the assistant not to add or change tokens or headers.
@@ -71,15 +71,15 @@ A setup prompt SHALL contain no PAT, no collection URL and no project name, and 
 - **THEN** none of the prompts contains a PAT, a collection URL or a project name
 
 ### Requirement: Test question
-Each client card SHALL show a test question for after the client restart: „Welche Azure-DevOps-Projekte kennst du?“ and, when projects are set up, „Zeig die offenen Bugs in <Kurzname>“ with the default project's Kurzname.
+Each client card SHALL show a test question for after the client restart: “Which Azure DevOps projects do you know?” and, when projects are set up, “Show the open bugs in <short name>” with the default project's short name.
 
-#### Scenario: Test question with Kurzname
+#### Scenario: Test question with short name
 - **WHEN** SHOP is the default project
-- **THEN** the test question includes „Zeig die offenen Bugs in SHOP“
+- **THEN** the test question includes “Show the open bugs in SHOP”
 
 ### Requirement: OpenCode wrapper check
-When the OpenCode config holds a `servers` key directly under `mcp`, the OpenCode card SHALL show "prüfen" (yellow) with the hint „„servers“ unter „mcp“ ist kein gültiger Eintrag – Prompt nutzen oder Datei korrigieren“, even if an `azure-devops` entry exists.
+When the OpenCode config holds a `servers` key directly under `mcp`, the OpenCode card SHALL show "check" (yellow) with the hint "“servers” under “mcp” is not a valid entry – use the prompt or fix the file", even if an `azure-devops` entry exists.
 
 #### Scenario: Wrapper detected
 - **WHEN** `opencode.json` contains `"mcp": { "azure-devops": { … }, "servers": { … } }`
-- **THEN** the OpenCode card shows "prüfen" and the hint
+- **THEN** the OpenCode card shows "check" and the hint

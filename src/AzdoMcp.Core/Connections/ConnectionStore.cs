@@ -88,7 +88,7 @@ public sealed partial class ConnectionStore
             }
             else if (!HasPat(saved.Id))
             {
-                throw new ConnectionValidationException("Personal Access Token fehlt.");
+                throw new ConnectionValidationException("Personal access token missing.");
             }
 
             return saved;
@@ -168,7 +168,7 @@ public sealed partial class ConnectionStore
         }
 
         var target = list.FirstOrDefault(c => c.Id == connectionId)?.Projects.FirstOrDefault(p => p.Key == projectKey)
-                     ?? throw new ConnectionValidationException("Projekt nicht gefunden.");
+                     ?? throw new ConnectionValidationException("Project not found.");
         target.IsDefault = true;
         return 0;
     });
@@ -207,7 +207,7 @@ public sealed partial class ConnectionStore
         }
     }
 
-    /// <summary>Proposes a Kurzname that meets the rules and is not used yet ("DPO", "OPS2", …).</summary>
+    /// <summary>Proposes a Short name that meets the rules and is not used yet ("DPO", "OPS2", …).</summary>
     public string SuggestAlias(string projectName, IEnumerable<string>? reserved = null) =>
         ShortName.Suggest(projectName, AllProjects().Select(p => p.Alias).Concat(reserved ?? []));
 
@@ -216,7 +216,7 @@ public sealed partial class ConnectionStore
         var s = new string(name.Trim().Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or '.' ? ch : '-').ToArray()).Trim('-');
         if (s.Length == 0)
         {
-            s = "projekt";
+            s = "project";
         }
 
         return s.Length > 36 ? s[..36] : s;
@@ -252,7 +252,7 @@ public sealed partial class ConnectionStore
 
         Validate(copy);
 
-        // Strict Kurzname rules for new or changed names; unchanged legacy aliases stay valid.
+        // Strict Short name rules for new or changed names; unchanged legacy aliases stay valid.
         var stored = list.FirstOrDefault(c => c.Id == copy.Id)?.Projects.ToDictionary(p => p.Key) ?? [];
         foreach (var p in copy.Projects)
         {
@@ -272,7 +272,7 @@ public sealed partial class ConnectionStore
 
         if (list.Any(c => c.Id != copy.Id && string.Equals(c.Name, copy.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            throw new ConnectionValidationException($"Der Name „{copy.Name}“ wird bereits verwendet.");
+            throw new ConnectionValidationException($"The name “{copy.Name}” is already in use.");
         }
 
         var otherAliases = list.Where(c => c.Id != copy.Id).SelectMany(c => c.Projects).Select(p => p.Alias)
@@ -282,7 +282,7 @@ public sealed partial class ConnectionStore
         {
             if (otherAliases.Contains(p.Alias) || !seen.Add(p.Alias))
             {
-                throw new ConnectionValidationException($"Kurzname „{p.Alias.ToUpperInvariant()}“ wird bereits verwendet");
+                throw new ConnectionValidationException($"Short name “{p.Alias.ToUpperInvariant()}” is already in use");
             }
         }
 
@@ -312,30 +312,30 @@ public sealed partial class ConnectionStore
     {
         if (string.IsNullOrWhiteSpace(c.Name))
         {
-            throw new ConnectionValidationException("Name der Verbindung fehlt.");
+            throw new ConnectionValidationException("Connection name missing.");
         }
 
         if (!NamePattern().IsMatch(c.Name.Trim()))
         {
-            throw new ConnectionValidationException("Der Name darf nur Buchstaben, Ziffern, „-“, „_“ und „.“ enthalten (max. 40 Zeichen).");
+            throw new ConnectionValidationException("The name may contain only letters, digits, “-”, “_” and “.” (max. 40 characters).");
         }
 
         if (!Uri.TryCreate(c.CollectionUrl?.Trim(), UriKind.Absolute, out var uri) ||
             (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
         {
-            throw new ConnectionValidationException("Collection-URL muss mit https:// beginnen.");
+            throw new ConnectionValidationException("Collection URL must start with https://.");
         }
 
         if (c.ReminderDays is < 0 or > 365)
         {
-            throw new ConnectionValidationException("Erinnerung muss zwischen 0 und 365 Tagen liegen.");
+            throw new ConnectionValidationException("Reminder must be between 0 and 365 days.");
         }
 
         foreach (var p in c.Projects)
         {
             if (string.IsNullOrWhiteSpace(p.Name))
             {
-                throw new ConnectionValidationException("Projektname fehlt.");
+                throw new ConnectionValidationException("Project name missing.");
             }
 
             if (!NamePattern().IsMatch(p.Alias.Trim()))
@@ -365,7 +365,7 @@ public sealed partial class ConnectionStore
     {
         if (string.IsNullOrWhiteSpace(pat))
         {
-            throw new ConnectionValidationException("Personal Access Token fehlt.");
+            throw new ConnectionValidationException("Personal access token missing.");
         }
 
         Directory.CreateDirectory(_paths.SecretsDirectory);
@@ -438,7 +438,7 @@ public sealed partial class ConnectionStore
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
-            throw new ConfigurationException($"connections.json ist ungültig: {ex.Message}", ex);
+            throw new ConfigurationException($"connections.json is invalid: {ex.Message}", ex);
         }
     }
 
@@ -475,12 +475,12 @@ public sealed partial class ConnectionStore
 public static class SchemaMigration
 {
     /// <summary>
-    /// Converts schema 2 rights ("levels": Write/Read/None) to Lesen/Schreiben. "Read" becomes ja/n/a,
-    /// except Work Items, which becomes ja/nein so no write is possible before the next discovery.
+    /// Converts schema 2 rights ("levels": Write/Read/None) to read/Write. "Read" becomes yes/n/a,
+    /// except Work Items, which becomes yes/no so no write is possible before the next discovery.
     /// </summary>
     public static string FromV2(string json)
     {
-        var root = JsonNode.Parse(json) as JsonObject ?? throw new ConfigurationException("connections.json ist leer.");
+        var root = JsonNode.Parse(json) as JsonObject ?? throw new ConfigurationException("connections.json is empty.");
         foreach (var conn in root["connections"]?.AsArray() ?? [])
         {
             if (conn is not JsonObject c)
@@ -526,7 +526,7 @@ public static class SchemaMigration
 
     public static List<Connection> FromV1(string json)
     {
-        var root = JsonNode.Parse(json) ?? throw new ConfigurationException("connections.json ist leer.");
+        var root = JsonNode.Parse(json) ?? throw new ConfigurationException("connections.json is empty.");
         var result = new List<Connection>();
         foreach (var old in root["connections"]?.AsArray() ?? [])
         {
@@ -536,7 +536,7 @@ public static class SchemaMigration
             }
 
             string? S(string name) => old[name]?.GetValue<string>();
-            var shortName = S("shortName") ?? "verbindung";
+            var shortName = S("shortName") ?? "connection";
             var missing = (old["missingScopes"]?.AsArray() ?? []).Select(n => n?.GetValue<string>()).OfType<string>().ToHashSet();
 
             AreaRights? scope = null;

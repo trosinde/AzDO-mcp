@@ -221,7 +221,7 @@ public class DiscoveryMergerTests
         stored.PatScope = Acc.All(Acc.W);
         var diff = DiscoveryMerger.Diff(stored, Result(D("id-shop", "SHOP", R(Acc.Ro))));
         var change = Assert.Single(Assert.Single(diff.Changed).Changes);
-        Assert.Equal("Work Items Schreiben: ja → nein", change.Text);
+        Assert.Equal("Work Items Write: yes → no", change.Text);
     }
 
     [Fact]
@@ -329,9 +329,9 @@ public class DiscoverCommandTests
         Assert.Equal(0, code);
         Assert.Contains("Alpha", output);
         Assert.Contains("Gamma", output);
-        Assert.Contains("3 neu", output);
-        Assert.Contains("PAT-Scope (Lesen/Schreiben): Work Items ja/ja · Code ja/n/a", output);
-        Assert.Contains("ja/nein", output); // Beta: Work Items Schreiben denied
+        Assert.Contains("3 new", output);
+        Assert.Contains("PAT scope (read/write): Work Items yes/yes · Code yes/n/a", output);
+        Assert.Contains("yes/no", output); // Beta: Work Items Schreiben denied
         Assert.Equal(before, File.ReadAllText(h.Dir.AppPaths.ConnectionsFile));
     }
 
@@ -373,7 +373,7 @@ public class DiscoverCommandTests
         using var h = WithTfs();
         var (code, _, err) = await Run(h, new FakeAzdo(), "nope");
         Assert.Equal(1, code);
-        Assert.Contains("Unbekannte Verbindung „nope“", err);
+        Assert.Contains("Unknown connection “nope”", err);
         Assert.Contains("tfs", err);
     }
 
@@ -411,9 +411,9 @@ public class ProjectSelectionTests
         var json = System.Text.Json.Nodes.JsonNode.Parse(r.Text)!;
         Assert.Equal(2, json["count"]!.GetValue<int>());
         var alpha = json["projects"]!.AsArray().Single(p => p!["project"]!.GetValue<string>() == "ALPHA")!;
-        Assert.Equal("ja", alpha["effectiveRights"]!["WorkItems"]!["write"]!.GetValue<string>());
-        Assert.Equal(("ja", "n/a"), (alpha["effectiveRights"]!["Code"]!["read"]!.GetValue<string>(), alpha["effectiveRights"]!["Code"]!["write"]!.GetValue<string>()));
-        Assert.Equal("nur Lesen · Schreibschalter aus", alpha["status"]!.GetValue<string>());
+        Assert.Equal("yes", alpha["effectiveRights"]!["WorkItems"]!["write"]!.GetValue<string>());
+        Assert.Equal(("yes", "n/a"), (alpha["effectiveRights"]!["Code"]!["read"]!.GetValue<string>(), alpha["effectiveRights"]!["Code"]!["write"]!.GetValue<string>()));
+        Assert.Equal("read only · write switch off", alpha["status"]!.GetValue<string>());
         Assert.Equal("tfs", alpha["connection"]!.GetValue<string>());
         Assert.False(alpha["writeSwitch"]!.GetValue<bool>());
         Assert.DoesNotContain(Fake.Pat, r.Text);

@@ -45,7 +45,7 @@ public sealed class ProjectDiscovery(AzdoClientFactory factory, TimeProvider? ti
         var rights = await reader.ReadAsync(projects, ct).ConfigureAwait(false);
         if (!reader.UsedSecurityApi)
         {
-            notes.Add("Security-API nicht verfügbar – Projektrechte per Lese-Test ermittelt (Schreiben: n/a).");
+            notes.Add("Security API not available – project permissions determined by a read test (write: n/a).");
         }
 
         // 4. PAT scope (collection-wide), probed on the project with the best rights so that a missing
@@ -117,7 +117,7 @@ public static class PatScopeProbe
         {
             var probe = await Probe(() => projectClient.JsonPatchAsync(HttpMethod.Post,
                 $"{p}/_apis/wit/workitems/$Task?validateOnly=true&api-version={AzdoClient.ApiVersion}",
-                new JsonArray(new JsonObject { ["op"] = "add", ["path"] = "/fields/System.Title", ["value"] = "Berechtigungsprüfung" }), ct)).ConfigureAwait(false);
+                new JsonArray(new JsonObject { ["op"] = "add", ["path"] = "/fields/System.Title", ["value"] = "Permission check" }), ct)).ConfigureAwait(false);
             // A missing "Task" type (400/404) says nothing about the scope; only 401/403 deny writing.
             wiWrite = probe == ProbeResult.Denied ? Check.No : Check.Yes;
         }
@@ -142,7 +142,7 @@ public static class PatScopeProbe
         Other,
     }
 
-    /// <summary>Ok → ja, 401/403 → nein, any other failure → n/a.</summary>
+    /// <summary>Ok → ja, 401/403 → no, any other failure → n/a.</summary>
     internal static Check ToCheck(ProbeResult r) => r switch
     {
         ProbeResult.Ok => Check.Yes,
@@ -270,7 +270,7 @@ public sealed class ProjectRightsReader(AzdoClient client)
     /// <summary>Without reading an area there is no writing in it either.</summary>
     private static AreaAccess Pair(Check read, Check write) => new(read, read == Check.No ? Check.No : write);
 
-    /// <summary>Answered permission → ja/nein; action not offered by this server → n/a.</summary>
+    /// <summary>Answered permission → yes/no; action not offered by this server → n/a.</summary>
     private static Check Bit(Dictionary<string, bool>? answers, string id) =>
         answers is null ? Check.NotTestable : answers.GetValueOrDefault(id) ? Check.Yes : Check.No;
 

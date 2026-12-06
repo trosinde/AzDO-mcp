@@ -26,15 +26,15 @@ public sealed class AzdoApiException(AzdoErrorKind kind, int? status, string mes
 
     public int? StatusCode { get; } = status;
 
-    /// <summary>Short text for the protocol column "Ergebnis".</summary>
+    /// <summary>Short text for the protocol column "Result".</summary>
     public string ShortResult => Kind switch
     {
-        AzdoErrorKind.Unauthorized => "401 PAT abgelaufen",
-        AzdoErrorKind.Forbidden => "403 Scope fehlt",
-        AzdoErrorKind.NotAvailable => "nicht verfügbar",
-        AzdoErrorKind.Unreachable => "nicht erreichbar",
-        AzdoErrorKind.Timeout => "Zeitüberschreitung",
-        _ => StatusCode is { } s ? $"{s} Fehler" : "Fehler",
+        AzdoErrorKind.Unauthorized => "401 PAT expired",
+        AzdoErrorKind.Forbidden => "403 scope missing",
+        AzdoErrorKind.NotAvailable => "not available",
+        AzdoErrorKind.Unreachable => "unreachable",
+        AzdoErrorKind.Timeout => "timeout",
+        _ => StatusCode is { } s ? $"{s} error" : "error",
     };
 }
 
@@ -89,7 +89,7 @@ public sealed class AzdoClient
 
     /// <summary>{collection}/{project}</summary>
     public string ProjectUrl => ProjectName is null
-        ? throw new InvalidOperationException("Kein Projekt gewählt.")
+        ? throw new InvalidOperationException("No project selected.")
         : $"{CollectionUrl}/{Uri.EscapeDataString(ProjectName)}";
 
     /// <summary>Same connection and PAT, other project.</summary>
@@ -143,11 +143,11 @@ public sealed class AzdoClient
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new AzdoApiException(AzdoErrorKind.Timeout, null, $"Zeitüberschreitung nach {_timeout.TotalSeconds:0} s – Server antwortet nicht.");
+            throw new AzdoApiException(AzdoErrorKind.Timeout, null, $"Timeout after {_timeout.TotalSeconds:0} s – server does not respond.");
         }
         catch (HttpRequestException ex)
         {
-            throw new AzdoApiException(AzdoErrorKind.Unreachable, null, Scrub($"Server nicht erreichbar: {ex.Message}"));
+            throw new AzdoApiException(AzdoErrorKind.Unreachable, null, Scrub($"Server unreachable: {ex.Message}"));
         }
 
         using (response)
@@ -163,7 +163,7 @@ public sealed class AzdoClient
                 if (IsHtml(response, body))
                 {
                     // On-prem servers redirect unauthenticated calls to an HTML sign-in page.
-                    throw new AzdoApiException(AzdoErrorKind.Unauthorized, 401, "401 PAT abgelaufen oder ungültig.");
+                    throw new AzdoApiException(AzdoErrorKind.Unauthorized, 401, "401 PAT expired or invalid.");
                 }
 
                 try
@@ -172,7 +172,7 @@ public sealed class AzdoClient
                 }
                 catch (JsonException)
                 {
-                    throw new AzdoApiException(AzdoErrorKind.Other, (int)response.StatusCode, "Antwort des Servers ist kein JSON.");
+                    throw new AzdoApiException(AzdoErrorKind.Other, (int)response.StatusCode, "Server response is not JSON.");
                 }
             }
 
@@ -189,19 +189,19 @@ public sealed class AzdoClient
         switch (response.StatusCode)
         {
             case HttpStatusCode.Unauthorized:
-                return new(AzdoErrorKind.Unauthorized, status, "401 PAT abgelaufen oder ungültig.");
+                return new(AzdoErrorKind.Unauthorized, status, "401 PAT expired or invalid.");
             case HttpStatusCode.Forbidden:
-                return new(AzdoErrorKind.Forbidden, status, Scrub("403 Scope fehlt" + (serverMessage is null ? "." : $": {serverMessage}")));
+                return new(AzdoErrorKind.Forbidden, status, Scrub("403 scope missing" + (serverMessage is null ? "." : $": {serverMessage}")));
             case HttpStatusCode.NotFound when serverMessage is null || IsHtml(response, body):
-                return new(AzdoErrorKind.NotAvailable, status, "Auf diesem Server nicht verfügbar.");
+                return new(AzdoErrorKind.NotAvailable, status, "Not available on this server.");
             case HttpStatusCode.NotFound:
-                return new(AzdoErrorKind.NotFound, status, Scrub($"404 Nicht gefunden: {serverMessage}"));
+                return new(AzdoErrorKind.NotFound, status, Scrub($"404 Not found: {serverMessage}"));
             case HttpStatusCode.BadRequest when typeKey is not null && typeKey.Contains("VersionOutOfRange", StringComparison.OrdinalIgnoreCase):
-                return new(AzdoErrorKind.NotAvailable, status, "Auf diesem Server nicht verfügbar (API-Version zu neu).");
+                return new(AzdoErrorKind.NotAvailable, status, "Not available on this server (API version too new).");
             case HttpStatusCode.BadRequest:
-                return new(AzdoErrorKind.BadRequest, status, Scrub($"400 Ungültige Anfrage: {serverMessage ?? "keine Details"}"));
+                return new(AzdoErrorKind.BadRequest, status, Scrub($"400 Bad request: {serverMessage ?? "no details"}"));
             default:
-                return new(AzdoErrorKind.Other, status, Scrub($"{status} {response.ReasonPhrase}: {serverMessage ?? "keine Details"}"));
+                return new(AzdoErrorKind.Other, status, Scrub($"{status} {response.ReasonPhrase}: {serverMessage ?? "no details"}"));
         }
     }
 

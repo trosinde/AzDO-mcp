@@ -6,14 +6,14 @@
             <!-- Header -->
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource Btn}" Content="Neu starten" Command="{Binding RestartCommand}" Margin="0,0,8,0"
-                            ToolTip="Alle laufenden Server lesen Verbindungen und Rechte neu ein" />
+                    <Button Style="{StaticResource Btn}" Content="Restart" Command="{Binding RestartCommand}" Margin="0,0,8,0"
+                            ToolTip="All running servers reload connections and permissions" />
                     <Button Style="{StaticResource Btn}" Content="{Binding PauseButtonText}" Command="{Binding PauseCommand}" Margin="0,0,8,0"
-                            ToolTip="Stoppen: jeder Tool-Aufruf wird abgelehnt, bis „Fortsetzen“" />
-                    <Button Style="{StaticResource BtnPrimary}" Content="+ Verbindung" Command="{Binding AddConnectionCommand}" />
+                            ToolTip="Stop: every tool call is denied until “Resume”" />
+                    <Button Style="{StaticResource BtnPrimary}" Content="+ Connection" Command="{Binding AddConnectionCommand}" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Übersicht" Style="{StaticResource H1}" />
+                    <TextBlock Text="Overview" Style="{StaticResource H1}" />
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                         <ContentPresenter Content="{Binding ServerPill}" ToolTip="{Binding ServerToolTip}" />
                         <TextBlock Text="{Binding ServerDetail}" FontSize="13" Foreground="{StaticResource TextMuted}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -27,11 +27,11 @@
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Left" FontFamily="{StaticResource IconFont}" Text="&#xE783;" FontSize="18" Foreground="#C42B1C" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Style="{StaticResource Btn}" Content="Später" Command="{Binding LaterCommand}" Margin="0,0,8,0" />
-                        <Button Style="{StaticResource BtnDanger}" Content="Importieren" Command="{Binding ImportCommand}" />
+                        <Button Style="{StaticResource Btn}" Content="Later" Command="{Binding LaterCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource BtnDanger}" Content="Import" Command="{Binding ImportCommand}" />
                     </StackPanel>
                     <TextBlock VerticalAlignment="Center" FontSize="13.5" Foreground="#4A0E12" TextWrapping="Wrap">
-                        <Run Text="{Binding LegacyText, Mode=OneWay}" FontWeight="Bold" /><Run Text=" in der alten " /><Run Text="config.json" FontFamily="{StaticResource MonoFont}" /><Run Text=". Importieren fasst sie pro Collection zusammen, speichert verschlüsselt (DPAPI) und löscht die Datei." />
+                        <Run Text="{Binding LegacyText, Mode=OneWay}" FontWeight="Bold" /><Run Text=" in the old " /><Run Text="config.json" FontFamily="{StaticResource MonoFont}" /><Run Text=". Import groups them per collection, stores them encrypted (DPAPI) and deletes the file." />
                     </TextBlock>
                 </DockPanel>
             </Border>
@@ -40,7 +40,7 @@
             <UniformGrid Columns="4" Margin="-6,18,-6,0">
                 <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="Verbindungen" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Connections" Style="{StaticResource Muted}" />
                         <TextBlock FontSize="26" FontWeight="SemiBold" Margin="0,4">
                             <Run Text="{Binding ConnectionCount, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding ProjectCountText, Mode=OneWay}" FontSize="14" FontWeight="Normal" Foreground="{StaticResource TextMuted}" />
                         </TextBlock>
@@ -59,21 +59,21 @@
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="Tool-Aufrufe heute" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Tool calls today" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding CallsToday}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
                         <TextBlock Text="{Binding WritesTodayText}" Style="{StaticResource Muted}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="Fehler (24 h)" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Errors (24 h)" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding Errors24h}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
                         <TextBlock Text="{Binding ErrorsHint}" Style="{StaticResource Muted}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="6,0" Padding="16,14">
                     <StackPanel>
-                        <TextBlock Text="Offene Freigaben" Style="{StaticResource Muted}" />
+                        <TextBlock Text="Open approvals" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding PendingCount}" FontSize="26" FontWeight="SemiBold" Margin="0,4" />
                         <Button Style="{StaticResource Link}" Content="{Binding PendingHint}" FontSize="12.5" HorizontalAlignment="Left"
                                 Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="log" />
@@ -92,9 +92,9 @@
                 <Border Grid.Row="0" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel Grid.IsSharedSizeScope="True">
                         <DockPanel Margin="14,12,14,8">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Verwalten"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Manage"
                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="connections" />
-                            <TextBlock Text="Verbindungen" Style="{StaticResource H2}" />
+                            <TextBlock Text="Connections" Style="{StaticResource H2}" />
                         </DockPanel>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -103,8 +103,8 @@
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="oRight" />
                                 <ColumnDefinition Width="Auto" SharedSizeGroup="oStat" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Verbindung / Projekt" Style="{StaticResource TableHeader}" />
-                            <TextBlock Grid.Column="1" Text="PAT läuft ab" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="0" Text="Connection / project" Style="{StaticResource TableHeader}" />
+                            <TextBlock Grid.Column="1" Text="PAT expires" Style="{StaticResource TableHeader}" />
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
                                 <ContentControl ContentTemplate="{StaticResource RightsHeader}" Focusable="False" Content="{Binding}" />
                                 <TextBlock Text="¹ ²" FontSize="11" Foreground="{StaticResource TextMuted}" />
@@ -129,13 +129,13 @@
                                                            Visibility="{Binding Subtitle, Converter={StaticResource NullToVis}}" />
                                                 <Border Margin="6,0,0,0" CornerRadius="9" Height="18" Padding="7,0" Background="{StaticResource NeutralBg}"
                                                         Visibility="{Binding IsDefault, Converter={StaticResource BoolToVis}}">
-                                                    <TextBlock Text="Standard" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource NeutralFg}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Default" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource NeutralFg}" VerticalAlignment="Center" />
                                                 </Border>
                                             </StackPanel>
                                             <ContentPresenter Grid.Column="1" Content="{Binding Expiry}" Margin="8,0" />
                                             <Grid Grid.Column="2" Margin="8,0" VerticalAlignment="Center">
                                                 <ItemsControl ItemsSource="{Binding Rights}" ItemsPanel="{StaticResource HorizontalPanel}" ItemTemplate="{StaticResource RightsCompactItem}" />
-                                                <Button x:Name="rescan" Style="{StaticResource Link}" Content="Neu einlesen" FontSize="12.5" Visibility="Collapsed"
+                                                <Button x:Name="rescan" Style="{StaticResource Link}" Content="Rescan" FontSize="12.5" Visibility="Collapsed"
                                                         Command="{Binding DataContext.RescanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
                                             </Grid>
                                             <Grid Grid.Column="3" Margin="8,0,14,0" VerticalAlignment="Center">
@@ -159,7 +159,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <TextBlock Text="Noch keine Verbindung – „+ Verbindung“ richtet Collection, PAT und Projekte in einem Durchgang ein." Margin="14,12">
+                        <TextBlock Text="No connection yet – “+ Connection” sets up collection, PAT and projects in one go." Margin="14,12">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
                                     <Setter Property="Visibility" Value="Collapsed" />
@@ -179,7 +179,7 @@
                 <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,12" VerticalAlignment="Top">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,4">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Einbinden"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Link}" Content="Connect"
                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="clients" />
                             <TextBlock Text="Clients" Style="{StaticResource H2}" />
                         </DockPanel>

@@ -10,21 +10,21 @@ internal static class PipelineTools
     public static IEnumerable<ToolDefinition> All()
     {
         yield return new("get_pipelines", ToolGroup.Pipelines,
-            "Listet Build-Pipelines und Release-Definitionen (ID, Name, Art, Pfad). Filter: name (enthält), kind (build oder release).",
-            Schema.Create().Str("name", "Name enthält").Str("kind", "build oder release (Standard: beide)", false, "build", "release").Project().Build(),
+            "Lists build pipelines and release definitions (ID, name, kind, path). Filters: name (contains), kind (build or release).",
+            Schema.Create().Str("name", "Name contains").Str("kind", "build or release (default: both)", false, "build", "release").Project().Build(),
             GetPipelines);
 
         yield return new("get_builds", ToolGroup.Pipelines,
-            "Builds, neueste zuerst, mit Nummer, Pipeline, Branch, Tags, Status und Ergebnis. Filter: pipelineId, branch, tags, result (succeeded, partiallySucceeded, failed, canceled), from/to (Standard letzte 30 Tage).",
-            Schema.Create().Int("pipelineId", "Build-Pipeline (Definition)").Str("branch", "Branch, z. B. main").StrArray("tags", "Nur Builds mit allen diesen Tags")
-                .Str("result", "succeeded, partiallySucceeded, failed oder canceled", false, "succeeded", "partiallySucceeded", "failed", "canceled")
-                .Str("from", "Ab Datum (ISO 8601)").Str("to", "Bis Datum").Int("top", "Maximale Anzahl (Standard 100, höchstens 1000)").Project().Build(),
+            "Builds, newest first, with number, pipeline, branch, tags, status and result. Filters: pipelineId, branch, tags, result (succeeded, partiallySucceeded, failed, canceled), from/to (default last 30 days).",
+            Schema.Create().Int("pipelineId", "Build pipeline (definition)").Str("branch", "Branch, e.g. main").StrArray("tags", "Only builds with all of these tags")
+                .Str("result", "succeeded, partiallySucceeded, failed or canceled", false, "succeeded", "partiallySucceeded", "failed", "canceled")
+                .Str("from", "From date (ISO 8601)").Str("to", "To date").Int("top", "Maximum count (default 100, at most 1000)").Project().Build(),
             GetBuilds);
 
         yield return new("get_releases", ToolGroup.Pipelines,
-            "Releases, neueste zuerst, mit Definition und Stages (Name, Status). Filter: definitionId, from/to (Standard letzte 30 Tage).",
-            Schema.Create().Int("definitionId", "Release-Definition").Str("from", "Ab Datum (ISO 8601)").Str("to", "Bis Datum")
-                .Int("top", "Maximale Anzahl (Standard 100, höchstens 1000)").Project().Build(),
+            "Releases, newest first, with definition and stages (name, status). Filters: definitionId, from/to (default last 30 days).",
+            Schema.Create().Int("definitionId", "Release definition").Str("from", "From date (ISO 8601)").Str("to", "To date")
+                .Int("top", "Maximum count (default 100, at most 1000)").Project().Build(),
             GetReleases);
     }
 
@@ -87,7 +87,7 @@ internal static class PipelineTools
             }
             catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotAvailable or AzdoErrorKind.NotFound)
             {
-                notes.Add("Release-Definitionen: auf diesem Server nicht verfügbar");
+                notes.Add("Release definitions: not available on this server");
             }
         }
 
@@ -185,7 +185,7 @@ internal static class PipelineTools
         }
         catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotFound)
         {
-            throw new AzdoApiException(AzdoErrorKind.NotAvailable, ex.StatusCode, "Auf diesem Server nicht verfügbar.");
+            throw new AzdoApiException(AzdoErrorKind.NotAvailable, ex.StatusCode, "Not available on this server.");
         }
 
         var list = Shape.Array(res.Items.Select(r => (JsonNode?)new JsonObject

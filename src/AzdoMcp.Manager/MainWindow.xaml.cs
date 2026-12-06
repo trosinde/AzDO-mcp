@@ -10,7 +10,7 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
-    /// <summary>Set by the app when "Beenden" was chosen; otherwise closing only hides to the tray.</summary>
+    /// <summary>Set by the app when "Exit" was chosen; otherwise closing only hides to the tray.</summary>
     public bool AllowClose { get; set; }
 
     protected override void OnClosing(CancelEventArgs e)

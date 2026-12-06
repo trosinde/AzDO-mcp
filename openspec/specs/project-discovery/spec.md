@@ -6,7 +6,7 @@ Finds all Azure DevOps projects a PAT can reach in one collection, determines wh
 ## Requirements
 
 ### Requirement: Login check
-Discovery SHALL start with `GET {collection}/_apis/connectionData` and report the authenticated user's ID and display name. A 401 SHALL stop discovery with "401 PAT abgelaufen oder ungültig".
+Discovery SHALL start with `GET {collection}/_apis/connectionData` and report the authenticated user's ID and display name. A 401 SHALL stop discovery with "401 PAT expired or invalid".
 
 #### Scenario: Valid PAT
 - **WHEN** discovery runs with a valid PAT
@@ -24,15 +24,15 @@ Discovery SHALL list every project visible to the PAT via `GET {collection}/_api
 - **THEN** all projects of all pages are listed exactly once
 
 ### Requirement: PAT scope per area
-Discovery SHALL determine, for the whole collection, the PAT scope per area as Lesen and Schreiben check values. Lesen SHALL come from read requests: success is "ja", 401/403 is "nein", any other failure is "n/a". Work Items Schreiben SHALL come from a create request with `validateOnly=true` that persists nothing: 401/403 is "nein", otherwise "ja". Schreiben for Code, Test and Iterationen SHALL be "n/a". No other write request SHALL be sent.
+Discovery SHALL determine, for the whole collection, the PAT scope per area as read and write check values. read SHALL come from read requests: success is "yes", 401/403 is "no", any other failure is "n/a". Work Items Write SHALL come from a create request with `validateOnly=true` that persists nothing: 401/403 is "no", otherwise "yes". Write for Code, Test and Iterations SHALL be "n/a". No other write request SHALL be sent.
 
 #### Scenario: Read-only PAT
 - **WHEN** reads succeed but the `validateOnly` create answers 403
-- **THEN** Work Items is Lesen "ja", Schreiben "nein"
+- **THEN** Work Items is read "yes", Write "no"
 
 #### Scenario: Full-access PAT
 - **WHEN** all reads and the `validateOnly` create succeed
-- **THEN** Work Items is "ja"/"ja" and Code, Test and Iterationen are Lesen "ja", Schreiben "n/a"
+- **THEN** Work Items is "yes"/"yes" and Code, Test and Iterations are read "yes", Write "n/a"
 
 #### Scenario: Probe where the user has rights
 - **WHEN** the first project in the collection gives the user no work item access and another one does
@@ -50,30 +50,30 @@ Discovery SHALL read the signed-in user's rights per project through the Securit
 - **THEN** that bit is used for the work item edit check
 
 ### Requirement: Project right values
-An answered permission SHALL give "ja" or "nein"; a permission the server does not offer, and Iterationen Schreiben, SHALL be "n/a"; a denied Lesen SHALL also deny Schreiben. Read probes SHALL give Lesen "ja"/"nein" and Schreiben "n/a".
+An answered permission SHALL give "yes" or "no"; a permission the server does not offer, and Iterations Write, SHALL be "n/a"; a denied read SHALL also deny Write. Read probes SHALL give read "yes"/"no" and Write "n/a".
 
 #### Scenario: Contribute denied
 - **WHEN** the Security API answers GenericContribute = false for SHOP
-- **THEN** SHOP's project right for Code Schreiben is "nein"
+- **THEN** SHOP's project right for Code Write is "no"
 
 #### Scenario: Security API forbidden
 - **WHEN** `_apis/permissions` answers 403
-- **THEN** rights fall back to read probes per project and every Schreiben value is "n/a"
+- **THEN** rights fall back to read probes per project and every Write value is "n/a"
 
 ### Requirement: Effective right
-The effective right per project, area and column (Lesen, Schreiben) SHALL combine PAT scope and project right: "nein" if either is "nein"; otherwise "?" if either is "?"; otherwise "n/a" if either is "n/a"; otherwise "ja".
+The effective right per project, area and column (read, Write) SHALL combine PAT scope and project right: "no" if either is "no"; otherwise "?" if either is "?"; otherwise "n/a" if either is "n/a"; otherwise "yes".
 
 #### Scenario: PAT limits
-- **WHEN** the project grants Git contribute and the PAT's Code Schreiben is "n/a"
-- **THEN** the effective Code Schreiben is "n/a"
+- **WHEN** the project grants Git contribute and the PAT's Code Write is "n/a"
+- **THEN** the effective Code Write is "n/a"
 
 #### Scenario: Project limits
 - **WHEN** the PAT can write work items but the user may not edit work items in OPS
-- **THEN** the effective Work Items Schreiben in OPS is "nein"
+- **THEN** the effective Work Items Write in OPS is "no"
 
 #### Scenario: Denied beats untestable
-- **WHEN** the PAT's Code Schreiben is "n/a" and the project right for Code Schreiben is "nein"
-- **THEN** the effective Code Schreiben is "nein"
+- **WHEN** the PAT's Code Write is "n/a" and the project right for Code Write is "no"
+- **THEN** the effective Code Write is "no"
 
 ### Requirement: Merge without overwriting
 Applying a discovery SHALL add selected new projects with defaults, update stored effective rights and visibility of existing projects, and SHALL NEVER change an existing project's alias, default flag, write switch or permission settings.
@@ -83,30 +83,30 @@ Applying a discovery SHALL add selected new projects with defaults, update store
 - **THEN** SHOP keeps its alias, write switch and modes; only its stored rights are refreshed
 
 ### Requirement: Rescan diff
-A rescan SHALL compare with the stored projects and report new projects, projects no longer visible, projects with changed rights and unchanged projects. A right SHALL count as changed only when a value becomes "nein" or stops being "nein" (shown as "<Bereich> <Lesen|Schreiben>: alt → neu"); other changes between "ja", "n/a" and "?" SHALL be stored silently. Projects no longer visible SHALL be marked and kept, never deleted automatically.
+A rescan SHALL compare with the stored projects and report new projects, projects no longer visible, projects with changed rights and unchanged projects. A right SHALL count as changed only when a value becomes "no" or stops being "no" (shown as "<Area> <Read|Write>: old → new"); other changes between "yes", "n/a" and "?" SHALL be stored silently. Projects no longer visible SHALL be marked and kept, never deleted automatically.
 
 #### Scenario: Project disappeared
 - **WHEN** QA-Automation is configured but no longer returned
-- **THEN** it is reported under "Nicht mehr sichtbar", stays configured, and its tools answer "kein Zugriff"
+- **THEN** it is reported under "No longer visible", stays configured, and its tools answer "no access"
 
 #### Scenario: Untestable change not reported
-- **WHEN** SHOP's Code Schreiben changes from "?" to "n/a"
+- **WHEN** SHOP's Code Write changes from "?" to "n/a"
 - **THEN** SHOP is listed as unchanged and the new value is stored on apply
 
 #### Scenario: More rights never enable writing
-- **WHEN** OPS's Work Items Schreiben changes from "nein" to "ja"
+- **WHEN** OPS's Work Items Write changes from "no" to "yes"
 - **THEN** the change is reported and OPS's write switch stays off
 
 #### Scenario: Fewer rights lock immediately
-- **WHEN** Musterlab's Test Lesen drops to "nein" and the rescan is applied
-- **THEN** test tools are blocked for Musterlab
+- **WHEN** MUSTERLAB's Test read drops to "no" and the rescan is applied
+- **THEN** test tools are blocked for MUSTERLAB
 
 ### Requirement: Discover command
-`azdo-mcp discover <verbindung>` SHALL print the discovery result (project, Lesen/Schreiben per area, status) for the named connection without changing anything; with `--apply` it SHALL apply it with the merge rules and add all new projects with defaults. It SHALL exit with 0 on success, 1 on errors and never print the PAT.
+`azdo-mcp discover <connection>` SHALL print the discovery result (project, read/write per area, status) for the named connection without changing anything; with `--apply` it SHALL apply it with the merge rules and add all new projects with defaults. It SHALL exit with 0 on success, 1 on errors and never print the PAT.
 
 #### Scenario: Dry run
 - **WHEN** `azdo-mcp discover tfs` runs
-- **THEN** the table with Lesen/Schreiben per area is printed and `connections.json` is unchanged
+- **THEN** the table with read/write per area is printed and `connections.json` is unchanged
 
 #### Scenario: Unknown connection
 - **WHEN** the named connection does not exist
@@ -120,11 +120,11 @@ Discovery results, logs, the CLI output and `connections.json` SHALL NOT contain
 - **THEN** neither the data folder nor the CLI output contains the PAT
 
 ### Requirement: Check values
-Every right SHALL be stored and shown per area (Work Items, Code, Test, Iterationen) as two separate values, Lesen and Schreiben, each with exactly one check value: "ja" (checked, allowed), "nein" (checked, denied), "n/a" (cannot be checked without really writing) or "?" (not checked yet). No value SHALL be shown as a restriction unless it was checked and denied.
+Every right SHALL be stored and shown per area (Work Items, Code, Test, Iterations) as two separate values, read and write, each with exactly one check value: "yes" (checked, allowed), "no" (checked, denied), "n/a" (cannot be checked without really writing) or "?" (not checked yet). No value SHALL be shown as a restriction unless it was checked and denied.
 
 #### Scenario: Untestable write is not a restriction
 - **WHEN** writing in Code cannot be checked without a real write
-- **THEN** Code Schreiben is "n/a" and not "nein" or "nur Lesen"
+- **THEN** Code Write is "n/a" and not "no" or "read only"
 
 #### Scenario: Never checked
 - **WHEN** a migrated project was never discovered

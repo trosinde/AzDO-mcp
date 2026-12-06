@@ -33,11 +33,11 @@ public sealed class MainViewModel : ObservableObject
 
         NavItems =
         [
-            new("overview", "Übersicht", "home"),
-            new("connections", "Verbindungen & PATs", "key"),
+            new("overview", "Overview", "home"),
+            new("connections", "Connections & PATs", "key"),
             new("clients", "MCP-Clients", "monitor"),
-            new("tools", "Tools & Rechte", "shield"),
-            new("log", "Protokoll", "list"),
+            new("tools", "Tools & permissions", "shield"),
+            new("log", "Log", "list"),
         ];
         _current = NavItems[0];
         _page = Overview;
@@ -81,7 +81,7 @@ public sealed class MainViewModel : ObservableObject
 
     public RelayCommand ToggleAutostartCommand { get; }
 
-    /// <summary>Click on "Update verfügbar" in the footer.</summary>
+    /// <summary>Click on "Update available" in the footer.</summary>
     public AsyncCommand UpdateCommand { get; }
 
     public bool CanUpdate => _ctx.Updates?.CanApply == true;
@@ -100,7 +100,7 @@ public sealed class MainViewModel : ObservableObject
 
     public object Page { get => _page; private set => Set(ref _page, value); }
 
-    public string FooterInstall => _ctx.Environment.IsInstalled ? "Benutzer-Installation · ohne Admin" : "Portable · ohne Admin";
+    public string FooterInstall => _ctx.Environment.IsInstalled ? "User installation · no admin" : "Portable · no admin";
 
     public string FooterVersion => $"v{_ctx.Environment.Version} · {_ctx.Updates?.StatusText ?? _ctx.UpdateStatus}";
 
@@ -109,12 +109,12 @@ public sealed class MainViewModel : ObservableObject
 
     public StatusLevel OverallLevel { get => _overallLevel; private set => Set(ref _overallLevel, value); }
 
-    /// <summary>"Server läuft · 2 Clients aktiv" or "Server pausiert".</summary>
+    /// <summary>"Server running · 2 clients active" or "Server paused".</summary>
     public string TrayStatus { get => _trayStatus; private set => Set(ref _trayStatus, value); }
 
     public int PendingCount => _ctx.Host.PendingApprovals.Count;
 
-    public string PendingMenuText => $"Offene Freigaben ({PendingCount})";
+    public string PendingMenuText => $"Open approvals ({PendingCount})";
 
     public bool Autostart { get => _autostart; private set => Set(ref _autostart, value); }
 
@@ -126,8 +126,8 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
-        if (!_ctx.Dialogs.Confirm("Update verfügbar",
-                $"Version {updates.AvailableVersion} installieren?\n\nLaufende MCP-Server werden beendet; die Clients starten sie beim nächsten Aufruf neu. Der Manager startet danach neu."))
+        if (!_ctx.Dialogs.Confirm("Update available",
+                $"Install version {updates.AvailableVersion}?\n\nRunning MCP servers are stopped; the clients start them again on the next call. The Manager restarts afterwards."))
         {
             return;
         }
@@ -135,7 +135,7 @@ public sealed class MainViewModel : ObservableObject
         await updates.ApplyAsync();
         if (updates.State == UpdateState.Failed)
         {
-            _ctx.Dialogs.Error("Update fehlgeschlagen", updates.Error ?? "unbekannter Fehler");
+            _ctx.Dialogs.Error("Update failed", updates.Error ?? "unknown error");
         }
     }
 
@@ -147,7 +147,7 @@ public sealed class MainViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or SecretUnreadableException or AzdoMcp.Core.Azdo.AzdoApiException)
         {
-            _ctx.Dialogs.Error("Projekte", ex.Message);
+            _ctx.Dialogs.Error("Projects", ex.Message);
             Navigate("connections");
         }
     }
@@ -171,7 +171,7 @@ public sealed class MainViewModel : ObservableObject
             return false;
         }
 
-        // Wizard and rescan belong to "Verbindungen & PATs" in the navigation.
+        // Wizard and rescan belong to "Connections & PATs" in the navigation.
         var navKey = key is "wizard" or "wizard-continue" or "rescan" ? "connections" : key;
         var item = NavItems.FirstOrDefault(n => n.Key == navKey) ?? NavItems[0];
         _current = item;
@@ -228,7 +228,7 @@ public sealed class MainViewModel : ObservableObject
         return true;
     }
 
-    /// <summary>Opens "Protokoll" with a request selected (Details in the notification).</summary>
+    /// <summary>Opens "Log" with a request selected (Details in the notification).</summary>
     public void ShowApproval(string requestId)
     {
         Navigate("log");
@@ -274,12 +274,12 @@ public sealed class MainViewModel : ObservableObject
     {
         var instances = _ctx.Host.Instances.Count;
         TrayStatus = _ctx.Host.IsPaused
-            ? "Server pausiert"
+            ? "Server paused"
             : instances switch
             {
-                0 => "Server bereit · kein Client aktiv",
-                1 => "Server läuft · 1 Client aktiv",
-                _ => $"Server läuft · {instances} Clients aktiv",
+                0 => "Server ready · no client active",
+                1 => "Server running · 1 client active",
+                _ => $"Server running · {instances} clients active",
             };
 
         TrayConnections.Clear();
@@ -290,8 +290,8 @@ public sealed class MainViewModel : ObservableObject
             var days = ExpiryClassifier.DaysLeft(c, _ctx.Today);
             var hint = s.Level switch
             {
-                StatusLevel.Warning when days is { } d => d == 1 ? "PAT in 1 Tag" : $"PAT in {d} Tagen",
-                StatusLevel.Error when s.ExpiryText == "abgelaufen" => "PAT abgelaufen",
+                StatusLevel.Warning when days is { } d => d == 1 ? "PAT in 1 day" : $"PAT in {d} days",
+                StatusLevel.Error when s.ExpiryText == "expired" => "PAT expired",
                 StatusLevel.Error => s.StatusText,
                 _ => null,
             };

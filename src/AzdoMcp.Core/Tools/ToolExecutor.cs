@@ -16,10 +16,10 @@ public sealed record ToolCallResult(string Text, bool IsError);
 /// </summary>
 public sealed class ToolExecutor
 {
-    public const string PausedText = "Vom Benutzer pausiert";
-    public const string DeniedText = "Vom Benutzer abgelehnt";
-    public const string TimedOutText = "Keine Antwort – abgelehnt";
-    public const string NoManagerText = "AzDO MCP Manager nicht gestartet – Freigabe nicht möglich";
+    public const string PausedText = "Paused by the user";
+    public const string DeniedText = "Denied by the user";
+    public const string TimedOutText = "No answer – denied";
+    public const string NoManagerText = "AzDO MCP Manager not running – approval not possible";
 
     private readonly ConnectionStore _store;
     private readonly AzdoClientFactory _clients;
@@ -41,7 +41,7 @@ public sealed class ToolExecutor
 
     public PermissionStore Permissions => _permissions;
 
-    /// <summary>Instructions for MCP initialize with the current Kurznamen.</summary>
+    /// <summary>Instructions for MCP initialize with the current Short names.</summary>
     public string Instructions()
     {
         try
@@ -106,12 +106,12 @@ public sealed class ToolExecutor
 
         if (tool is null)
         {
-            return Finish($"Unbekanntes Tool „{toolName}“.", true, AuditOutcome.Error, "unbekanntes Tool");
+            return Finish($"Unknown tool “{toolName}”.", true, AuditOutcome.Error, "unknown tool");
         }
 
         if (_manager.IsPaused)
         {
-            return Finish(PausedText + " – im AzDO MCP Manager fortsetzen.", true, AuditOutcome.Blocked, "pausiert");
+            return Finish(PausedText + " – resume in AzDO MCP Manager.", true, AuditOutcome.Blocked, "paused");
         }
 
         try
@@ -122,7 +122,7 @@ public sealed class ToolExecutor
                 target = Resolve(args.String("project"), out var error);
                 if (target is null)
                 {
-                    return Finish(error!, true, AuditOutcome.Error, "keine Verbindung");
+                    return Finish(error!, true, AuditOutcome.Error, "no connection");
                 }
 
             }
@@ -135,13 +135,13 @@ public sealed class ToolExecutor
             catch (ConfigurationException ex)
             {
                 // Fail closed: an unreadable permission file never grants rights.
-                return Finish($"Rechte nicht lesbar – AzDO MCP Manager öffnen. {ex.Message}", true, AuditOutcome.Blocked, "gesperrt");
+                return Finish($"Permissions not readable – open AzDO MCP Manager. {ex.Message}", true, AuditOutcome.Blocked, "blocked");
             }
 
             if (decision.Mode == PermissionMode.Blocked)
             {
                 workItemId = SafeId(args);
-                return Finish(decision.Reason + ".", true, AuditOutcome.Blocked, "gesperrt");
+                return Finish(decision.Reason + ".", true, AuditOutcome.Blocked, "blocked");
             }
 
             if (target is not null)
@@ -157,7 +157,7 @@ public sealed class ToolExecutor
                 if (await ForeignProjectAsync(client, target, checkId, ct).ConfigureAwait(false) is { } foreign)
                 {
                     workItemId = checkId;
-                    return Finish(foreign, true, AuditOutcome.Blocked, "abgelehnt");
+                    return Finish(foreign, true, AuditOutcome.Blocked, "denied");
                 }
             }
 
@@ -207,7 +207,7 @@ public sealed class ToolExecutor
         }
         catch (ToolArgumentException ex)
         {
-            return Finish(ex.Message, true, AuditOutcome.Error, "ungültige Parameter");
+            return Finish(ex.Message, true, AuditOutcome.Error, "invalid parameters");
         }
         catch (SecretUnreadableException ex)
         {
@@ -215,15 +215,15 @@ public sealed class ToolExecutor
         }
         catch (ConfigurationException ex)
         {
-            return Finish($"Konfiguration ungültig – AzDO MCP Manager öffnen. {ex.Message}", true, AuditOutcome.Error, "Konfiguration ungültig");
+            return Finish($"Configuration invalid – open AzDO MCP Manager. {ex.Message}", true, AuditOutcome.Error, "configuration invalid");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            return Finish("Abgebrochen.", true, AuditOutcome.Error, "abgebrochen");
+            return Finish("Canceled.", true, AuditOutcome.Error, "canceled");
         }
         catch (Exception ex) when (ex is IOException or JsonException or InvalidOperationException or FormatException or UnauthorizedAccessException)
         {
-            return Finish($"Interner Fehler ({ex.GetType().Name}): {ex.Message}", true, AuditOutcome.Error, "interner Fehler");
+            return Finish($"Internal error ({ex.GetType().Name}): {ex.Message}", true, AuditOutcome.Error, "internal error");
         }
     }
 
@@ -252,7 +252,7 @@ public sealed class ToolExecutor
             Connection = target?.Alias,
             DurationMs = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds,
             Outcome = AuditOutcome.Pending,
-            Result = "wartet auf Freigabe",
+            Result = "waiting for approval",
             IsWrite = tool.IsWrite,
             WorkItemId = request.WorkItemId,
             RequestId = request.RequestId,
@@ -263,9 +263,9 @@ public sealed class ToolExecutor
         return (request.RequestId, outcome switch
         {
             ApprovalOutcome.Approved => null,
-            ApprovalOutcome.Denied => (DeniedText + ".", "abgelehnt"),
-            ApprovalOutcome.TimedOut => (TimedOutText + " (nach " + _manager.ApprovalTimeout.TotalMinutes.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("de-DE")) + " min).", "abgelehnt"),
-            _ => (NoManagerText + ". Den Manager starten oder das Tool unter „Tools & Rechte“ auf „Erlaubt“ stellen.", "abgelehnt – Manager nicht gestartet"),
+            ApprovalOutcome.Denied => (DeniedText + ".", "denied"),
+            ApprovalOutcome.TimedOut => (TimedOutText + " (after " + _manager.ApprovalTimeout.TotalMinutes.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " min).", "denied"),
+            _ => (NoManagerText + ". Start the Manager or set the tool to “Allowed” under “Tools & permissions”.", "denied – Manager not running"),
         });
     }
 
@@ -309,8 +309,8 @@ public sealed class ToolExecutor
 
         var configured = target.Connection.Projects.FirstOrDefault(p => string.Equals(p.Name, owner, StringComparison.OrdinalIgnoreCase));
         return configured is null
-            ? $"Work Item {id} gehört nicht zu {target.Alias}"
-            : $"Work Item {id} gehört nicht zu {target.Alias} – es liegt in {configured.Alias}";
+            ? $"Work item {id} does not belong to {target.Alias}"
+            : $"Work item {id} does not belong to {target.Alias} – it is in {configured.Alias}";
     }
 
     public ProjectRef? Resolve(string? alias, out string? error)
@@ -318,7 +318,7 @@ public sealed class ToolExecutor
         var all = _store.AllProjects();
         if (all.Count == 0)
         {
-            error = "Kein Projekt eingerichtet – im AzDO MCP Manager unter „Verbindungen & PATs“ eine Verbindung anlegen und Projekte erkennen.";
+            error = "No project configured – in AzDO MCP Manager, add a connection under “Connections & PATs” and discover projects.";
             return null;
         }
 
@@ -331,8 +331,8 @@ public sealed class ToolExecutor
 
         var names = string.Join(", ", all.Select(p => p.Alias));
         error = string.IsNullOrWhiteSpace(alias)
-            ? $"Kein Standardprojekt festgelegt. „project“ angeben: {names}."
-            : $"Unbekannter Kurzname „{alias}“. Eingerichtet: {names}.";
+            ? $"No default project set. Give “project”: {names}."
+            : $"Unknown short name “{alias}”. Configured: {names}.";
         return null;
     }
 
@@ -361,7 +361,7 @@ public sealed class ToolExecutor
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Protokoll nicht schreibbar: {ex.Message}");
+            Console.Error.WriteLine($"Log not writable: {ex.Message}");
         }
     }
 }
@@ -373,7 +373,7 @@ public static class ClientNames
     {
         if (string.IsNullOrWhiteSpace(clientInfoName))
         {
-            return "unbekannt";
+            return "unknown";
         }
 
         var n = clientInfoName.Trim().ToLowerInvariant();

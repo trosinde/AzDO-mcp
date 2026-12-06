@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Build script
-`build\Build-Release.ps1 -Version <x.y.z>` SHALL restore, build, run the tests (unless `-SkipTests`), publish both executables, build the user manual and produce in one output folder (default `artifacts\release`, set with `-OutputDir`) the setup `AzdoMcp-win-Setup.exe`, the portable zip `AzdoMcp-<x.y.z>-portable.zip`, the Velopack update files, the manual `AzdoMcp-Handbuch-<x.y.z>.pdf` and `SHA256SUMS.txt`. Signing is optional and enabled by `-PfxPath` or `-CertificateThumbprint`. The script SHALL fail with a non-zero exit code if any step fails.
+`build\Build-Release.ps1 -Version <x.y.z>` SHALL restore, build, run the tests (unless `-SkipTests`), publish both executables, build the user manual and produce in one output folder (default `artifacts\release`, set with `-OutputDir`) the setup `AzdoMcp-win-Setup.exe`, the portable zip `AzdoMcp-<x.y.z>-portable.zip`, the Velopack update files, the manual `AzdoMcp-Manual-<x.y.z>.pdf` and `SHA256SUMS.txt`. Signing is optional and enabled by `-PfxPath` or `-CertificateThumbprint`. The script SHALL fail with a non-zero exit code if any step fails.
 
 #### Scenario: Failing test stops build
 - **WHEN** a unit test fails
@@ -9,7 +9,7 @@
 
 #### Scenario: Unsigned local build
 - **WHEN** `build\Build-Release.ps1 -Version 2.5.0-rc.2` runs without a certificate
-- **THEN** `artifacts\release` contains `AzdoMcp-win-Setup.exe`, `AzdoMcp-2.5.0-rc.2-portable.zip`, `AzdoMcp-2.5.0-rc.2-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json`, `AzdoMcp-Handbuch-2.5.0-rc.2.pdf` and `SHA256SUMS.txt`, contains no `AzdoMcp-win-Portable.zip`, and the script prints the warning "release is NOT signed"
+- **THEN** `artifacts\release` contains `AzdoMcp-win-Setup.exe`, `AzdoMcp-2.5.0-rc.2-portable.zip`, `AzdoMcp-2.5.0-rc.2-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json`, `AzdoMcp-Manual-2.5.0-rc.2.pdf` and `SHA256SUMS.txt`, contains no `AzdoMcp-win-Portable.zip`, and the script prints the warning "release is NOT signed"
 
 #### Scenario: Checksums cover all files
 - **WHEN** the build finishes
@@ -40,14 +40,14 @@ A regular release (tag without `-`) SHALL NOT be published unsigned; a prereleas
 - **THEN** the workflow publishes an unsigned prerelease and logs a warning
 
 ### Requirement: Release assets
-A GitHub release SHALL contain exactly `AzdoMcp-win-Setup.exe`, `AzdoMcp-<v>-portable.zip`, `AzdoMcp-Handbuch-<v>.pdf`, `SHA256SUMS.txt`, `AzdoMcp-<v>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` and, if built, `*-delta.nupkg`. If one of the mandatory assets (all except the delta package) is missing, the workflow SHALL fail without creating the release. Tags with `-` SHALL be published as prerelease.
+A GitHub release SHALL contain exactly `AzdoMcp-win-Setup.exe`, `AzdoMcp-<v>-portable.zip`, `AzdoMcp-Manual-<v>.pdf`, `SHA256SUMS.txt`, `AzdoMcp-<v>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` and, if built, `*-delta.nupkg`. If one of the mandatory assets (all except the delta package) is missing, the workflow SHALL fail without creating the release. Tags with `-` SHALL be published as prerelease.
 
 #### Scenario: Prerelease with mandatory assets
 - **WHEN** tag `v2.5.0-rc.2` is pushed
 - **THEN** a prerelease "AzDO MCP Manager v2.5.0-rc.2" is created with the assets listed above and without `AzdoMcp-win-Portable.zip`
 
 #### Scenario: Missing manual stops release
-- **WHEN** `AzdoMcp-Handbuch-<v>.pdf` is not in the output folder
+- **WHEN** `AzdoMcp-Manual-<v>.pdf` is not in the output folder
 - **THEN** the workflow fails and no release is created
 
 #### Scenario: Invalid tag

@@ -5,18 +5,18 @@
 .DESCRIPTION
   1. dotnet restore / build / test (Release; tests skipped with -SkipTests)
   2. publishes azdo-mcp.exe and AzdoMcp.Manager.exe self-contained (win-x64) into artifacts\pack
-  3. builds the user manual (build\Build-Manual.ps1) and copies it as AzdoMcp-Handbuch.pdf into the pack folder
+  3. builds the user manual (build\Build-Manual.ps1) and copies it as AzdoMcp-Manual.pdf into the pack folder
   4. signs both executables in the pack folder with signtool (only with a certificate)
   5. zips the pack folder to <OutputDir>\AzdoMcp-<Version>-portable.zip (no Update.exe: updates stay off)
   6. vpk pack: per-user setup AzdoMcp-win-Setup.exe and the Velopack update files; Velopack's own
      AzdoMcp-win-Portable.zip is deleted (it contains Update.exe)
   7. with a certificate: verifies the signatures of what ships (setup, lib/app in the full package,
      portable zip)
-  8. copies the manual as AzdoMcp-Handbuch-<Version>.pdf and writes SHA256SUMS.txt
+  8. copies the manual as AzdoMcp-Manual-<Version>.pdf and writes SHA256SUMS.txt
 
   Output in -OutputDir (default artifacts\release):
     AzdoMcp-win-Setup.exe, AzdoMcp-<Version>-portable.zip, AzdoMcp-<Version>-full.nupkg (and delta),
-    RELEASES, releases.win.json, assets.win.json, AzdoMcp-Handbuch-<Version>.pdf, SHA256SUMS.txt
+    RELEASES, releases.win.json, assets.win.json, AzdoMcp-Manual-<Version>.pdf, SHA256SUMS.txt
 
   Signing: with -PfxPath the certificate is imported into Cert:\CurrentUser\My for the duration of the build
   and signtool / vpk sign by thumbprint (/sha1). The password is a SecureString and never appears on a
@@ -82,7 +82,7 @@ if (-not $IsWindows -and $PSVersionTable.PSEdition -eq 'Core') {
 $Runtime = 'win-x64'
 $OwnExes = @('azdo-mcp.exe', 'AzdoMcp.Manager.exe')
 $SetupName = 'AzdoMcp-win-Setup.exe'
-$ManualName = 'AzdoMcp-Handbuch'
+$ManualName = 'AzdoMcp-Manual'
 
 $root = Split-Path $PSScriptRoot -Parent
 $OutputDir = if ([IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $root $OutputDir }

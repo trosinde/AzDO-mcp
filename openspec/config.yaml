@@ -11,11 +11,11 @@ context: |
   - Secrets: PATs never in plain text on disk, in logs, in client configs, in tests or commits.
     No real server URLs, PATs, names or customer data anywhere in the repo; use placeholders
     such as https://azdo.example.local/DefaultCollection.
-  - UI reference: docs/ui-proposal/*.dc.html (German UI texts are authoritative).
-  - Artifacts in English; user-facing UI strings in German as in the UI proposal.
+  - UI reference: the English texts of the application; docs/ui-proposal/*.dc.html is the historical German design.
+  - Everything in English: artifacts, user-facing UI strings, server messages and the manual.
 
 rules:
   specs:
-    - Quote German UI strings exactly as they appear in docs/ui-proposal.
+    - Quote UI strings exactly as the application shows them.
   tasks:
     - Every task states how it is verified (test name, command or manual check).

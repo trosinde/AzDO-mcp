@@ -102,7 +102,7 @@ internal static class Shape
 
         if (!DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var d))
         {
-            throw new ToolArgumentException($"Parameter „{name}“ muss ein Datum im Format JJJJ-MM-TT sein.");
+            throw new ToolArgumentException($"Parameter “{name}” must be a date in the format YYYY-MM-DD.");
         }
 
         return d;

@@ -104,7 +104,7 @@ public sealed class ManagerHost : IAsyncDisposable
         return true;
     }
 
-    /// <summary>"Stoppen": every server rejects calls until <see cref="ResumeAsync"/>.</summary>
+    /// <summary>"Stop": every server rejects calls until <see cref="ResumeAsync"/>.</summary>
     public Task PauseAsync()
     {
         _paused = true;
@@ -133,7 +133,7 @@ public sealed class ManagerHost : IAsyncDisposable
         return Instances.Count;
     }
 
-    /// <summary>"Neu starten": servers re-read configuration and refresh their tool list.</summary>
+    /// <summary>"Restart": servers re-read configuration and refresh their tool list.</summary>
     public Task ReloadAsync() => BroadcastAsync(new IpcMessage { Type = MessageTypes.Reload });
 
     private async Task BroadcastAsync(IpcMessage message)
@@ -219,7 +219,7 @@ public sealed class ManagerHost : IAsyncDisposable
         {
             case MessageTypes.Register:
                 session.Registered = true;
-                session.ClientName = msg.ClientName ?? "unbekannt";
+                session.ClientName = msg.ClientName ?? "unknown";
                 session.ProcessId = msg.ProcessId ?? 0;
                 session.StartedAt = msg.StartedAt ?? session.ConnectedAt;
                 session.LastCall = msg.LastCall ?? session.LastCall;
@@ -294,7 +294,7 @@ public sealed class ManagerHost : IAsyncDisposable
 
         public bool Registered { get; set; }
 
-        public string ClientName { get; set; } = "unbekannt";
+        public string ClientName { get; set; } = "unknown";
 
         public int ProcessId { get; set; }
 

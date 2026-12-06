@@ -1,74 +1,74 @@
 # Installation
 
-Es gibt zwei Varianten. Beide brauchen keine Admin-Rechte.
+There are two versions. Neither needs admin rights.
 
-| Variante | Datei | Für | Updates |
+| Version | File | For | Updates |
 |---|---|---|---|
-| **Setup** | `AzdoMcp-win-Setup.exe` | Normalfall: Installation für den angemeldeten Benutzer, Startmenü, Autostart | ja, wenn eine Update-Quelle eingerichtet ist (siehe [Update und Deinstallation](10-update-und-deinstallation.md)) |
-| **Portable** | `AzdoMcp-<Version>-portable.zip` | PCs, auf denen unter `%LOCALAPPDATA%` keine Programme laufen dürfen, oder zum Ausprobieren | nein |
+| **Setup** | `AzdoMcp-win-Setup.exe` | The normal case: installation for the signed-in user, Start menu, autostart | yes, if an update source is configured (see [Update and uninstall](10-update-and-uninstall.md)) |
+| **Portable** | `AzdoMcp-<version>-portable.zip` | PCs on which no programs may run from `%LOCALAPPDATA%`, or for trying it out | no |
 
-Beide Dateien und das Handbuch als `AzdoMcp-Handbuch-<Version>.pdf` liegen bei jedem Release. Mit `SHA256SUMS.txt` aus demselben Release prüfen Sie, ob eine Datei unverändert ist:
+Both files and the manual as `AzdoMcp-Manual-<version>.pdf` are attached to every release. With `SHA256SUMS.txt` from the same release you check that a file is unchanged:
 
 ```powershell
 Get-FileHash .\AzdoMcp-win-Setup.exe -Algorithm SHA256
 ```
 
-Der ausgegebene Wert muss mit der Zeile für die Datei in `SHA256SUMS.txt` übereinstimmen.
+The value shown must match the line for the file in `SHA256SUMS.txt`.
 
-## Installation mit dem Setup
+## Installing with the setup
 
-1. `AzdoMcp-win-Setup.exe` herunterladen und per Doppelklick starten. Es erscheint keine UAC-Abfrage.
-2. Das Setup installiert für den angemeldeten Benutzer nach `%LOCALAPPDATA%\AzdoMcp\`, legt im Startmenü den Eintrag «AzDO MCP Manager» an und aktiviert «Autostart bei Anmeldung».
-3. Danach startet der Manager und öffnet das Hauptfenster mit der «Übersicht». Zusätzlich erscheint sein Symbol im Infobereich der Taskleiste. Beim Autostart nach der Anmeldung startet er nur im Infobereich, ohne Fenster.
-4. Weiter mit dem Einrichten der ersten Verbindung (siehe [Verbindungen und Projekte](04-verbindungen-und-projekte.md)).
+1. Download `AzdoMcp-win-Setup.exe` and start it with a double-click. No UAC prompt appears.
+2. The setup installs for the signed-in user into `%LOCALAPPDATA%\AzdoMcp\`, adds the Start menu entry “AzDO MCP Manager” and turns on “Start at sign-in”.
+3. The Manager then starts and opens the main window with the “Overview”. Its icon also appears in the notification area of the taskbar. On autostart after sign-in it starts in the notification area only, without a window.
+4. Continue with setting up the first connection (see [Connections and projects](04-connections-and-projects.md)).
 
-Nach der Installation liegen die Dateien so:
+After installation the files are here:
 
-| Pfad | Inhalt |
+| Path | Content |
 |---|---|
 | `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp.Manager.exe` | Manager |
-| `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` | MCP-Server. Dieser Pfad bleibt nach jedem Update gleich; die Einträge in den MCP-Clients müssen nie angepasst werden. |
-| `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp-Handbuch.pdf` | Dieses Handbuch |
-| `%LOCALAPPDATA%\AzdoMcpData\` | Ihre Verbindungen, verschlüsselten PATs, Rechte und das Protokoll. Wird beim ersten Start angelegt und bei Updates und Deinstallation nicht verändert. |
+| `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` | MCP server. This path stays the same after every update; the entries in the MCP clients never need to be changed. |
+| `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp-Manual.pdf` | This manual |
+| `%LOCALAPPDATA%\AzdoMcpData\` | Your connections, encrypted PATs, permissions and the log. Created on the first start and not changed by updates or uninstall. |
 
-Der Autostart steht unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` und startet den Manager bei der Anmeldung im Infobereich. Sie schalten ihn im Tray-Menü mit «Autostart bei Anmeldung» ein oder aus.
+The autostart is in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` and starts the Manager in the notification area at sign-in. You turn it on or off in the tray menu with “Start at sign-in”.
 
-Wird der Manager ein zweites Mal gestartet, holt er das bereits laufende Fenster in den Vordergrund; es läuft immer nur eine Instanz.
+If the Manager is started a second time, it brings the running window to the front; only one instance ever runs.
 
-## Stille Installation (IT)
+## Silent installation (IT)
 
-Für die Verteilung durch die IT installiert
+For distribution by IT,
 
 ```powershell
 AzdoMcp-win-Setup.exe --silent
 ```
 
-ohne Fenster. Das Setup muss im Kontext des Benutzers laufen, für den installiert wird (nicht als SYSTEM), weil es in dessen Profil installiert. Der Manager startet dann nicht sofort, sondern erst bei der nächsten Anmeldung über den Autostart.
+installs without a window. The setup must run in the context of the user it installs for (not as SYSTEM), because it installs into that user's profile. The Manager then does not start right away but at the next sign-in through the autostart.
 
-Verbindungen und PATs richtet jeder Benutzer danach selbst ein; ein PAT gehört immer zu einer Person und lässt sich nicht vorab verteilen.
+Each user then sets up connections and PATs themselves; a PAT always belongs to one person and cannot be distributed in advance.
 
-## Portable-Variante
+## Portable version
 
-1. `AzdoMcp-<Version>-portable.zip` in einen eigenen Ordner entpacken, den Sie beschreiben dürfen, z.B. `%USERPROFILE%\Tools\AzdoMcp`.
-2. `AzdoMcp.Manager.exe` starten.
+1. Extract `AzdoMcp-<version>-portable.zip` into a folder of its own that you can write to, e.g. `%USERPROFILE%\Tools\AzdoMcp`.
+2. Start `AzdoMcp.Manager.exe`.
 
-Unterschiede zum Setup:
+Differences from the setup:
 
-- Keine Updates. Der Fussbereich zeigt «Portable · ohne Admin». Für eine neue Version entpacken Sie die neue ZIP-Datei.
-- Kein Startmenü-Eintrag. «Autostart bei Anmeldung» im Tray-Menü funktioniert auch hier und startet den Manager aus dem entpackten Ordner.
-- Die Seite «MCP-Clients» trägt den tatsächlichen Pfad von `azdo-mcp.exe` im entpackten Ordner ein. Verschieben Sie den Ordner, tragen Sie die Clients dort erneut ein.
-- Das Handbuch `AzdoMcp-Handbuch.pdf` liegt im entpackten Ordner.
-- Die Benutzerdaten liegen wie beim Setup unter `%LOCALAPPDATA%\AzdoMcpData\`. Setup und Portable-Variante teilen sich also dieselben Verbindungen.
+- No updates. The footer shows “Portable · no admin”. For a new version, extract the new ZIP file.
+- No Start menu entry. “Start at sign-in” in the tray menu works here too and starts the Manager from the extracted folder.
+- The “MCP clients” page enters the actual path of `azdo-mcp.exe` in the extracted folder. If you move the folder, add the clients there again.
+- The manual `AzdoMcp-Manual.pdf` is in the extracted folder.
+- The user data is in `%LOCALAPPDATA%\AzdoMcpData\`, as with the setup. Setup and portable version therefore share the same connections.
 
 ## SmartScreen
 
-Reguläre Versionen sind digital signiert. Vorabversionen (z.B. `2.5.0-rc.2`) können unsigniert sein. Zeigt Windows dann beim Start «Der Computer wurde durch Windows geschützt», wählen Sie «Weitere Informationen» und danach «Trotzdem ausführen». Tun Sie das nur für Dateien aus dem offiziellen Release, deren Prüfsumme mit `SHA256SUMS.txt` übereinstimmt.
+Regular versions are digitally signed. Prereleases (e.g. `2.5.0-rc.2`) can be unsigned. If Windows then shows “Windows protected your PC” on start, choose “More info” and then “Run anyway”. Only do this for files from the official release whose checksum matches `SHA256SUMS.txt`.
 
-## AppLocker und WDAC
+## AppLocker and WDAC
 
-Manche Firmenrichtlinien (AppLocker, Windows Defender Application Control) blockieren Programme unter `%LOCALAPPDATA%`. Dann startet weder der Manager noch der Server. Zwei Wege:
+Some company policies (AppLocker, Windows Defender Application Control) block programs in `%LOCALAPPDATA%`. Then neither the Manager nor the server starts. Two ways out:
 
-- Die IT gibt den Ordner `%LOCALAPPDATA%\AzdoMcp\` frei, für reguläre Versionen am besten über das Signaturzertifikat statt über den Pfad.
-- Sie entpacken die Portable-Variante in einen Ordner, in dem Programme erlaubt sind.
+- IT allows the folder `%LOCALAPPDATA%\AzdoMcp\`, for regular versions preferably by the signing certificate rather than by path.
+- You extract the portable version into a folder where programs are allowed.
 
-Wichtig für die Freigabe: Beide Programme müssen laufen dürfen, `AzdoMcp.Manager.exe` und `azdo-mcp.exe`. Den Server startet der KI-Client; ist nur der Manager freigegeben, meldet der Client, dass der Server nicht startet.
+Important for the exception: both programs must be allowed to run, `AzdoMcp.Manager.exe` and `azdo-mcp.exe`. The AI client starts the server; if only the Manager is allowed, the client reports that the server does not start.

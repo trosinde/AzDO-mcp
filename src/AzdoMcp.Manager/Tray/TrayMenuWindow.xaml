@@ -1,7 +1,7 @@
 <Window x:Class="AzdoMcp.Manager.Tray.TrayMenuWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AzDO MCP Manager – Menü" Width="300" SizeToContent="Height"
+        Title="AzDO MCP Manager – menu" Width="300" SizeToContent="Height"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
         ShowInTaskbar="False" Topmost="True" ShowActivated="True" FontFamily="{StaticResource UiFont}"
         Deactivated="OnDeactivated" KeyDown="OnKeyDown">
@@ -37,7 +37,7 @@
         <Border.Effect>
             <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.22" />
         </Border.Effect>
-        <StackPanel AutomationProperties.Name="Tray-Menü">
+        <StackPanel AutomationProperties.Name="Tray menu">
             <StackPanel Margin="12,10,12,8">
                 <TextBlock Text="AzDO MCP Manager" FontSize="14" FontWeight="Bold" />
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
@@ -62,19 +62,19 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Border Style="{StaticResource Sep}" />
-            <Button Style="{StaticResource Mi}" Click="OnOpen"><TextBlock Text="Verwaltung öffnen" FontWeight="SemiBold" /></Button>
+            <Button Style="{StaticResource Mi}" Click="OnOpen"><TextBlock Text="Open manager" FontWeight="SemiBold" /></Button>
             <Button Style="{StaticResource Mi}" Click="OnApprovals"><TextBlock Text="{Binding PendingMenuText}" /></Button>
-            <Button Style="{StaticResource Mi}" Click="OnRestart"><TextBlock Text="Server neu starten" /></Button>
+            <Button Style="{StaticResource Mi}" Click="OnRestart"><TextBlock Text="Restart servers" /></Button>
             <Button Style="{StaticResource Mi}" Click="OnAutostart">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Text="✓" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
                                Visibility="{Binding Autostart, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center" />
-                    <TextBlock Text="Autostart bei Anmeldung" />
+                    <TextBlock Text="Start at sign-in" />
                 </DockPanel>
             </Button>
-            <Button Style="{StaticResource Mi}" Click="OnLogFolder"><TextBlock Text="Protokollordner öffnen" /></Button>
+            <Button Style="{StaticResource Mi}" Click="OnLogFolder"><TextBlock Text="Open log folder" /></Button>
             <Border Style="{StaticResource Sep}" />
-            <Button Style="{StaticResource Mi}" Click="OnExit"><TextBlock Text="Beenden" /></Button>
+            <Button Style="{StaticResource Mi}" Click="OnExit"><TextBlock Text="Exit" /></Button>
         </StackPanel>
     </Border>
 </Window>

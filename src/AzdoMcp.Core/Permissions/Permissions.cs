@@ -10,13 +10,13 @@ namespace AzdoMcp.Core.Permissions;
 [JsonConverter(typeof(JsonStringEnumConverter<PermissionMode>))]
 public enum PermissionMode
 {
-    /// <summary>Erlaubt – runs immediately.</summary>
+    /// <summary>Allowed – runs immediately.</summary>
     Allowed = 0,
 
-    /// <summary>Nachfragen – needs approval per call.</summary>
+    /// <summary>Ask – needs approval per call.</summary>
     Ask = 1,
 
-    /// <summary>Gesperrt – not offered to the AI.</summary>
+    /// <summary>Blocked – not offered to the AI.</summary>
     Blocked = 2,
 }
 
@@ -24,9 +24,9 @@ public static class PermissionModeNames
 {
     public static string Display(this PermissionMode mode) => mode switch
     {
-        PermissionMode.Allowed => "Erlaubt",
-        PermissionMode.Ask => "Nachfragen",
-        PermissionMode.Blocked => "Gesperrt",
+        PermissionMode.Allowed => "Allowed",
+        PermissionMode.Ask => "Ask",
+        PermissionMode.Blocked => "Blocked",
         _ => mode.ToString(),
     };
 }
@@ -44,7 +44,7 @@ public sealed class ScopeModes
     public ScopeModes Clone() => new() { Groups = new(Groups), Tools = new(Tools) };
 }
 
-/// <summary>Where a mode came from – for the "wie Gruppe / Ausnahme" hints and messages.</summary>
+/// <summary>Where a mode came from – for the "as group / Override" hints and messages.</summary>
 public enum ModeSource
 {
     Default,
@@ -219,25 +219,25 @@ public static class PermissionEvaluator
             var alias = target.Alias;
             if (!target.Project.Visible)
             {
-                return new(PermissionMode.Blocked, $"kein Zugriff – {alias} ist in Azure DevOps nicht mehr sichtbar", PermissionBlockKind.NotVisible);
+                return new(PermissionMode.Blocked, $"no access – {alias} is no longer visible in Azure DevOps", PermissionBlockKind.NotVisible);
             }
 
             var effective = target.Effective;
             var area = Access.AreaOf(tool.Group);
-            // Only a checked "nein" restricts; "n/a" and "?" leave the decision to Azure DevOps.
+            // Only a checked "no" restricts; "n/a" and "?" leave the decision to Azure DevOps.
             if (effective[area].Read == Check.No)
             {
-                return new(PermissionMode.Blocked, $"403 Scope fehlt – {area.Display()}: kein Zugriff in {alias}", PermissionBlockKind.MissingScope);
+                return new(PermissionMode.Blocked, $"403 scope missing – {area.Display()}: no access in {alias}", PermissionBlockKind.MissingScope);
             }
 
             if (tool.IsWrite && !target.Project.AllowWrite)
             {
-                return new(PermissionMode.Blocked, $"Für {alias} gesperrt (Schreibschalter aus)", PermissionBlockKind.WriteDisabled);
+                return new(PermissionMode.Blocked, $"Blocked for {alias} (write switch off)", PermissionBlockKind.WriteDisabled);
             }
 
             if (tool.IsWrite && effective[AccessArea.WorkItems].Write == Check.No)
             {
-                return new(PermissionMode.Blocked, $"Für {alias} gesperrt (nur Lesen)", PermissionBlockKind.WriteDisabled);
+                return new(PermissionMode.Blocked, $"Blocked for {alias} (read only)", PermissionBlockKind.WriteDisabled);
             }
         }
 
@@ -245,14 +245,14 @@ public static class PermissionEvaluator
         {
             return source switch
             {
-                ModeSource.ProjectGroup or ModeSource.ProjectTool => new(PermissionMode.Blocked, $"Für {target!.Alias} gesperrt", PermissionBlockKind.Project),
-                ModeSource.ConnectionGroup or ModeSource.ConnectionTool => new(PermissionMode.Blocked, $"Für {target!.Connection.Name} gesperrt", PermissionBlockKind.Connection),
-                _ => new(PermissionMode.Blocked, "Tool gesperrt", PermissionBlockKind.Global),
+                ModeSource.ProjectGroup or ModeSource.ProjectTool => new(PermissionMode.Blocked, $"Blocked for {target!.Alias}", PermissionBlockKind.Project),
+                ModeSource.ConnectionGroup or ModeSource.ConnectionTool => new(PermissionMode.Blocked, $"Blocked for {target!.Connection.Name}", PermissionBlockKind.Connection),
+                _ => new(PermissionMode.Blocked, "Tool blocked", PermissionBlockKind.Global),
             };
         }
 
         return mode == PermissionMode.Ask
-            ? new(PermissionMode.Ask, "Freigabe nötig")
+            ? new(PermissionMode.Ask, "Approval required")
             : new(PermissionMode.Allowed, null);
     }
 }
@@ -330,7 +330,7 @@ public sealed class PermissionStore(AppPaths paths)
         }
         catch (JsonException ex)
         {
-            throw new ConfigurationException($"permissions.json ist ungültig: {ex.Message}", ex);
+            throw new ConfigurationException($"permissions.json is invalid: {ex.Message}", ex);
         }
     }
 }
@@ -370,17 +370,17 @@ public static class ToolListing
             var listed = tool with { InputSchema = WithShortNames(tool.InputSchema, shown) };
             result.Add(blockedFor.Count == 0
                 ? listed
-                : listed with { Description = $"{tool.Description} Nicht verfügbar für: {string.Join(", ", blockedFor)}." });
+                : listed with { Description = $"{tool.Description} Not available for: {string.Join(", ", blockedFor)}." });
         }
 
         return result;
     }
 
-    /// <summary>Stable fingerprint to detect when list_changed must be sent (includes the Kurznamen).</summary>
+    /// <summary>Stable fingerprint to detect when list_changed must be sent (includes the Short names).</summary>
     public static string Signature(IEnumerable<ToolDefinition> tools) =>
         string.Join("\n", tools.Select(t => t.Name + "|" + t.Description + "|" + t.InputSchema.ToJsonString()));
 
-    /// <summary>The "project" parameter lists the configured Kurznamen as allowed values.</summary>
+    /// <summary>The "project" parameter lists the configured Short names as allowed values.</summary>
     public static System.Text.Json.Nodes.JsonObject WithShortNames(System.Text.Json.Nodes.JsonObject schema, IReadOnlyList<ProjectRef> projects)
     {
         if (projects.Count == 0 || schema["properties"]?["project"] is null)
@@ -392,7 +392,7 @@ public static class ToolListing
         var project = (System.Text.Json.Nodes.JsonObject)copy["properties"]!["project"]!;
         var table = string.Join(", ", projects.Select(p => $"{p.Alias} = {p.Project.Name}"));
         var standard = projects.FirstOrDefault(p => p.Project.IsDefault)?.Alias;
-        project["description"] = $"Kurzname des Azure-DevOps-Projekts: {table}." + (standard is null ? "" : $" Ohne Angabe: Standardprojekt {standard}.");
+        project["description"] = $"Short name of the Azure DevOps project: {table}." + (standard is null ? "" : $" If omitted: default project {standard}.");
         project["enum"] = new System.Text.Json.Nodes.JsonArray(projects.Select(p => (System.Text.Json.Nodes.JsonNode)p.Alias).ToArray());
         return copy;
     }

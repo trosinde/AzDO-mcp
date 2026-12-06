@@ -18,13 +18,13 @@ internal static class TraceTools
     public static IEnumerable<ToolDefinition> All()
     {
         yield return new("trace_links", ToolGroup.WorkItemsRead,
-            "Verfolgt Verknüpfungen in beide Richtungen: von Work Items (IDs oder WIQL), einem Pull Request, einem Commit oder einem Testlauf zu "
-            + string.Join(", ", Kinds) + ". Liefert Knoten, Kanten und eine Zusammenfassung je Start. refPattern (z. B. REQ-\\d+) verbindet zusätzlich Objekte, deren Titel, Commit-Nachricht, Branch- oder Testname denselben Treffer enthalten.",
-            Schema.Create().IntArray("workItems", "Start: Work-Item-IDs").Str("wiql", "Start: WIQL-Abfrage (statt workItems)")
-                .Int("pullRequest", "Start: ID eines Pull Requests").Str("commit", "Start: Commit-ID (mit repository)").Str("repository", "Repository des Commits")
-                .Int("testRun", "Start: ID eines Testlaufs")
-                .StrArray("include", "Zu verfolgende Arten (Standard: alle außer children und parent)")
-                .Int("depth", "Tiefe 1 oder 2 (Standard 1)").Str("refPattern", "Regulärer Ausdruck für IDs im Text, z. B. REQ-\\d+")
+            "Follows links in both directions: from work items (IDs or WIQL), a pull request, a commit or a test run to "
+            + string.Join(", ", Kinds) + ". Returns nodes, edges and a summary per start. refPattern (e.g. REQ-\\d+) also connects objects whose title, commit message, branch or test name contains the same match.",
+            Schema.Create().IntArray("workItems", "Start: work item IDs").Str("wiql", "Start: WIQL query (instead of workItems)")
+                .Int("pullRequest", "Start: ID of a pull request").Str("commit", "Start: commit ID (with repository)").Str("repository", "Repository of the commit")
+                .Int("testRun", "Start: ID of a test run")
+                .StrArray("include", "Kinds to follow (default: all except children and parent)")
+                .Int("depth", "Depth 1 or 2 (default 1)").Str("refPattern", "Regular expression for IDs in text, e.g. REQ-\\d+")
                 .Project().Build(),
             Trace);
     }
@@ -93,7 +93,7 @@ internal static class TraceTools
     {
         var a = t.Args;
         var include = a.StringList("include") is { Count: > 0 } inc
-            ? inc.Select(k => Kinds.FirstOrDefault(x => x.Equals(k, StringComparison.OrdinalIgnoreCase)) ?? throw new ToolArgumentException($"Unbekannte Art „{k}“. Erlaubt: {string.Join(", ", Kinds)}.")).ToHashSet()
+            ? inc.Select(k => Kinds.FirstOrDefault(x => x.Equals(k, StringComparison.OrdinalIgnoreCase)) ?? throw new ToolArgumentException($"Unknown kind “{k}”. Allowed: {string.Join(", ", Kinds)}.")).ToHashSet()
             : DefaultKinds.ToHashSet();
         var depth = a.IntOr("depth", 1, 1, 2);
         var refRx = Aggregate.Pattern(a.String("refPattern"), "refPattern");
@@ -111,7 +111,7 @@ internal static class TraceTools
         var startCount = new[] { a.Has("workItems") || a.Has("wiql"), a.Has("pullRequest"), a.Has("commit"), a.Has("testRun") }.Count(x => x);
         if (startCount != 1)
         {
-            throw new ToolArgumentException("Genau einen Start angeben: workItems/wiql, pullRequest, commit oder testRun.");
+            throw new ToolArgumentException("Give exactly one start: workItems/wiql, pullRequest, commit or testRun.");
         }
 
         if (a.String("wiql") is { Length: > 0 } wiql)
@@ -480,8 +480,8 @@ internal static class TraceTools
 
         var runId = int.Parse(key["testRun:".Length..], CultureInfo.InvariantCulture);
         var load = await TestTools.LoadResultsAsync(t, [runId], null, latest: true, t.CancellationToken).ConfigureAwait(false);
-        g.Nodes[key]["title"] = $"Testlauf {runId}";
-        g.Nodes[key]["state"] = $"{load.Results.Count(r => Shape.Str(r["outcome"]) == "Passed")}/{load.Results.Count} bestanden";
+        g.Nodes[key]["title"] = $"Test run {runId}";
+        g.Nodes[key]["state"] = $"{load.Results.Count(r => Shape.Str(r["outcome"]) == "Passed")}/{load.Results.Count} passed";
         if (!expand)
         {
             return next;
@@ -542,7 +542,7 @@ internal static class TraceTools
             }
             catch (AzdoApiException)
             {
-                g.Notes.Add("Letztes Testergebnis nicht ermittelbar");
+                g.Notes.Add("Last test result not determinable");
                 return;
             }
 
@@ -638,7 +638,7 @@ internal static class TraceTools
                 }
                 catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
                 {
-                    throw new ToolArgumentException("„refPattern“ braucht zu lange – Muster vereinfachen.");
+                    throw new ToolArgumentException("“refPattern” takes too long – simplify the pattern.");
                 }
             }
 
@@ -699,7 +699,7 @@ internal static class TraceTools
     {
         if (!g.Nodes.ContainsKey(start))
         {
-            return "nicht gefunden oder nicht in diesem Projekt";
+            return "not found or not in this project";
         }
 
         var reach = new HashSet<string>(StringComparer.Ordinal);
@@ -760,9 +760,9 @@ internal static class TraceTools
 
         if (g.Foreign.GetValueOrDefault(start) is > 0 and var foreign)
         {
-            parts.Add(foreign == 1 ? "1 Verknüpfung in andere Projekte" : $"{foreign} Verknüpfungen in andere Projekte");
+            parts.Add(foreign == 1 ? "1 link into other projects" : $"{foreign} links into other projects");
         }
 
-        return parts.Count == 0 ? "keine Verknüpfungen" : string.Join(" · ", parts);
+        return parts.Count == 0 ? "no links" : string.Join(" · ", parts);
     }
 }

@@ -10,14 +10,14 @@ public class PipeFramingTests
     public async Task Round_trip()
     {
         var ms = new MemoryStream();
-        var request = new ApprovalRequest { Client = "Claude Code", Tool = "update_work_item", Title = "Claude Code möchte #1 ändern" };
+        var request = new ApprovalRequest { Client = "Claude Code", Tool = "update_work_item", Title = "Claude Code wants to change #1" };
         await new IpcWriter(ms).SendAsync(new IpcMessage { Type = MessageTypes.ApproveRequest, RequestId = request.RequestId, Request = request }, TestContext.Current.CancellationToken);
         await new IpcWriter(ms).SendAsync(new IpcMessage { Type = MessageTypes.Pause }, TestContext.Current.CancellationToken);
         ms.Position = 0;
 
         var first = await IpcFraming.ReadAsync(ms, TestContext.Current.CancellationToken);
         Assert.Equal(MessageTypes.ApproveRequest, first!.Type);
-        Assert.Equal("Claude Code möchte #1 ändern", first.Request!.Title);
+        Assert.Equal("Claude Code wants to change #1", first.Request!.Title);
         Assert.Equal(MessageTypes.Pause, (await IpcFraming.ReadAsync(ms, TestContext.Current.CancellationToken))!.Type);
         Assert.Null(await IpcFraming.ReadAsync(ms, TestContext.Current.CancellationToken));
     }

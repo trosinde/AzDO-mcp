@@ -3,7 +3,7 @@ using AzdoMcp.Core.Permissions;
 
 namespace AzdoMcp.Core.Discovery;
 
-/// <summary>One changed value; only moves to or from "nein" count.</summary>
+/// <summary>One changed value; only moves to or from "no" count.</summary>
 public sealed record AreaChange(AccessArea Area, AccessColumn Column, Check? Old, Check? New)
 {
     public string Text => $"{Area.Display()} {Column.Display()}: {Old.Display()} → {New.Display()}";
@@ -107,7 +107,7 @@ public static class DiscoveryMerger
                 Name = d.Name,
                 Alias = choice.Alias,
                 IsDefault = choice.IsDefault,
-                // Only a checked "nein" prevents writing; more rights later never switch it on.
+                // Only a checked "no" prevents writing; more rights later never switch it on.
                 AllowWrite = choice.AllowWrite && d.Effective[AccessArea.WorkItems].Write != Check.No,
                 ProjectRights = d.ProjectRights.Clone(),
                 Visible = true,

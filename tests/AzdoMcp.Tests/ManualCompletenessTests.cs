@@ -66,7 +66,7 @@ public class ManualCompletenessTests
         await service.CheckAsync(ct);
         var upToDate = service.StatusText;
 
-        // The UI appends the version ("Update verfügbar (2.0.1)"); the manual only needs the fixed part.
+        // The UI appends the version ("Update available (2.0.1)"); the manual only needs the fixed part.
         const string probeVersion = "9.9.9";
         backend.Available = probeVersion;
         await service.CheckAsync(ct);

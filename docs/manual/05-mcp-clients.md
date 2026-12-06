@@ -1,85 +1,85 @@
-# MCP-Clients
+# MCP clients
 
-Damit Ihr KI-Assistent die Azure-DevOps-Tools nutzen kann, muss er den Server kennen. Die Seite «MCP-Clients» im Manager trägt ihn mit einem Klick ein oder liefert einen Prompt, mit dem der Assistent sich selbst einrichtet.
+For your AI assistant to use the Azure DevOps tools, it must know the server. The page “MCP clients” in the Manager adds it with one click or provides a prompt with which the assistant sets itself up.
 
-![MCP-Clients einbinden mit einer Karte je Client](images/clients.png)
+![Connect MCP clients with one card per client](images/clients.png)
 
-Der Eintrag ist für alle Clients gleich aufgebaut:
+The entry is the same for all clients:
 
-| Angabe | Wert |
+| Item | Value |
 |---|---|
-| Name des Servers | `azure-devops` |
-| Programm | `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` (im Eintrag ausgeschrieben). Bei der Portable-Variante der Pfad im entpackten Ordner. |
+| Server name | `azure-devops` |
+| Program | `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` (written out in the entry). For the portable version, the path in the extracted folder. |
 | Argument | `--stdio` |
 
-Der Eintrag enthält keinen PAT, keine Collection-URL und keine Projektnamen. PATs bleiben verschlüsselt im Benutzerprofil, in keiner Client-Konfiguration. Unten auf der Seite steht unter «Programm» der Pfad zum Server mit «Pfad kopieren» und dem Hinweis «Pfad bleibt nach Updates gleich. Beim Eintragen wird eine Sicherung der Client-Konfiguration angelegt.»
+The entry contains no PAT, no collection URL and no project names. PATs stay encrypted in your user profile, never in a client configuration. At the bottom of the page, “Program” shows the path to the server with “Copy path” and the note “The path stays the same after updates. Adding the server makes a backup of the client configuration.”
 
-## Status je Client
+## Status per client
 
-Jede Karte zeigt oben rechts den Status:
+Each card shows its status at the top right:
 
-| Status | Bedeutung |
+| Status | Meaning |
 |---|---|
-| «eingerichtet» | Der Client hat einen Eintrag für `azdo-mcp.exe` |
-| «offen» | Noch kein Eintrag |
-| «prüfen» (gelb) | Nur bei OpenCode: Die Datei enthält unter `mcp` einen Block `servers`, den OpenCode nicht liest, auch wenn ein Eintrag `azure-devops` vorhanden ist. Die Karte zeigt dazu «„servers“ unter „mcp“ ist kein gültiger Eintrag – Prompt nutzen oder Datei korrigieren». |
-| «Datei fehlerhaft» (rot) | Die Konfigurationsdatei des Clients ist kein gültiges JSON. Der Manager schreibt dann nichts hinein. |
+| “set up” | The client has an entry for `azdo-mcp.exe` |
+| “not set up” | No entry yet |
+| “check” (yellow) | OpenCode only: the file contains a block `servers` under `mcp` that OpenCode does not read, even if an entry `azure-devops` exists. The card shows ““servers” under “mcp” is not a valid entry – use the prompt or fix the file”. |
+| “File faulty” (red) | The configuration file of the client is not valid JSON. The Manager then writes nothing into it. |
 
-Die «Übersicht» zeigt dieselben Clients unten mit «aktiv», «eingerichtet» oder «offen» und dem Link «Einbinden».
+The “Overview” shows the same clients at the bottom with “active”, “set up” or “not set up” and the link “Connect”.
 
-## Ein-Klick-Einrichtung
+## One-click setup
 
-| Client | Knopf | Was passiert |
+| Client | Button | What happens |
 |---|---|---|
-| Claude Code | «Befehl kopieren» | Kopiert den Befehl `claude mcp add --scope user azure-devops -- "<Pfad>\azdo-mcp.exe" --stdio` in die Zwischenablage. Führen Sie ihn in einem Terminal aus. |
-| Claude Code | «Ausführen» | Führt denselben Befehl direkt aus, wenn die Claude-Code-CLI gefunden wird. Sonst erscheint «Claude-Code-CLI („claude“) nicht gefunden. Befehl kopieren und in einem Terminal ausführen.» |
-| Claude Desktop | «In claude_desktop_config.json eintragen» | Trägt den Server unter `mcpServers` in `%APPDATA%\Claude\claude_desktop_config.json` ein |
-| OpenCode | «In opencode.jsonc eintragen» (bzw. `opencode.json`) | Trägt den Server unter `mcp` in `%USERPROFILE%\.config\opencode\opencode.jsonc` ein; Kommentare in der Datei bleiben erhalten |
-| VS Code / GitHub Copilot | «Benutzer-mcp.json» | Trägt den Server unter `servers` in `%APPDATA%\Code\User\mcp.json` ein und gilt damit für alle Workspaces |
-| VS Code / GitHub Copilot | «Workspace .vscode/mcp.json …» | Fragt nach einem Workspace-Ordner und trägt den Server in dessen `.vscode\mcp.json` ein |
+| Claude Code | “Copy command” | Copies the command `claude mcp add --scope user azure-devops -- "<path>\azdo-mcp.exe" --stdio` to the clipboard. Run it in a terminal. |
+| Claude Code | “Run” | Runs the same command directly if the Claude Code CLI is found. Otherwise it shows “Claude Code CLI (“claude”) not found. Copy the command and run it in a terminal.” |
+| Claude Desktop | “Add to claude_desktop_config.json” | Adds the server under `mcpServers` in `%APPDATA%\Claude\claude_desktop_config.json` |
+| OpenCode | “Add to opencode.jsonc” (or `opencode.json`) | Adds the server under `mcp` in `%USERPROFILE%\.config\opencode\opencode.jsonc`; comments in the file are kept |
+| VS Code / GitHub Copilot | “User mcp.json” | Adds the server under `servers` in `%APPDATA%\Code\User\mcp.json`, so it applies to all workspaces |
+| VS Code / GitHub Copilot | “Workspace .vscode/mcp.json …” | Asks for a workspace folder and adds the server to its `.vscode\mcp.json` |
 
-Beim Eintragen in eine Datei gilt:
+When writing to a file:
 
-- Der Manager ändert nur seinen eigenen Eintrag `azure-devops`. Andere Server und Einstellungen bleiben unverändert.
-- Vorher legt er neben der Datei eine Sicherung an: `<Datei>.azdo-mcp-backup-<JJJJMMTThhmmss>`.
-- Danach meldet er «Eingetragen» mit dem Pfad der Datei und der Sicherung. Kann er nicht schreiben, meldet er «Nicht eingetragen» und «Die Datei wurde nicht verändert.» mit dem Grund.
+- The Manager only changes its own entry `azure-devops`. Other servers and settings stay unchanged.
+- It first makes a backup next to the file: `<file>.azdo-mcp-backup-<YYYYMMDDhhmmss>`.
+- It then reports “Added” with the path of the file and of the backup. If it cannot write, it reports “Not added” and “The file was not changed.” with the reason.
 
-Starten Sie den Client danach neu, damit er den Server lädt.
+Then restart the client so it loads the server.
 
-## Prompt zum Einrichten
+## Setup prompt
 
-Jede Karte enthält den Abschnitt «Prompt zum Einrichten» mit einem fertigen Text. Statt des Ein-Klick-Eintrags kopieren Sie ihn mit «Prompt kopieren» und fügen ihn in den Assistenten ein; der Assistent richtet den Server dann selbst ein. Das hilft, wenn Sie den Eintrag nachvollziehen wollen, wenn eine Datei von Hand bearbeitet wurde oder wenn bei OpenCode ein ungültiger Block `servers` korrigiert werden muss.
+Each card has the section “Setup prompt” with a ready text. Instead of the one-click entry, copy it with “Copy prompt” and paste it into the assistant; the assistant then sets up the server itself. This helps if you want to follow the entry, if a file was edited by hand, or if an invalid `servers` block must be fixed for OpenCode.
 
-| Client | Wohin einfügen | Was der Prompt verlangt |
+| Client | Where to paste | What the prompt asks for |
 |---|---|---|
-| Claude Code | «In Claude Code einfügen» | Den Befehl `claude mcp add …` ausführen, einen vorhandenen Eintrag vorher entfernen, das Ergebnis mit `claude mcp list` prüfen |
-| Claude Desktop | «für einen Assistenten mit Dateizugriff (z. B. Claude Code)» | `claude_desktop_config.json` bearbeiten, den Eintrag unter `mcpServers` anlegen oder ersetzen, danach Claude Desktop neu starten |
-| OpenCode | «In OpenCode einfügen» | Den Eintrag direkt unter `mcp` anlegen oder ersetzen, Einträge aus einem Zwischenschlüssel `servers` eine Ebene nach oben verschieben, danach OpenCode neu starten |
-| VS Code / GitHub Copilot | «Im Agent-Modus von GitHub Copilot einfügen» | Den Eintrag unter `servers` in der Benutzerdatei `mcp.json` anlegen oder ersetzen, danach in VS Code «MCP: List Servers» öffnen und `azure-devops` starten |
+| Claude Code | “Paste into Claude Code” | Run the command `claude mcp add …`, remove an existing entry first, check the result with `claude mcp list` |
+| Claude Desktop | “for an assistant with file access (e.g. Claude Code)” | Edit `claude_desktop_config.json`, add or replace the entry under `mcpServers`, then restart Claude Desktop |
+| OpenCode | “Paste into OpenCode” | Add or replace the entry directly under `mcp`, move entries from an intermediate key `servers` up one level, then restart OpenCode |
+| VS Code / GitHub Copilot | “Paste into GitHub Copilot agent mode” | Add or replace the entry under `servers` in the user file `mcp.json`, then open “MCP: List Servers” in VS Code and start `azure-devops` |
 
-Alle Prompts verlangen vom Assistenten, die Datei vorher zu sichern, sonst nichts zu ändern (auch keine Tokens, Header oder anderen Server) und gültiges JSON zu schreiben. Sie enthalten keinen PAT, keine Collection-URL und keinen Projektnamen und lassen sich deshalb gefahrlos weitergeben.
+All prompts ask the assistant to back up the file first, change nothing else (no tokens, headers or other servers either) and write valid JSON. They contain no PAT, no collection URL and no project name, so you can pass them on safely.
 
-Der Prompt für Claude Desktop verlangt das Bearbeiten einer Datei. Fügen Sie ihn deshalb in einen Assistenten mit Dateizugriff ein, z.B. Claude Code.
+The prompt for Claude Desktop asks for editing a file. Paste it into an assistant with file access, e.g. Claude Code.
 
-## Testfrage
+## Test question
 
-Nach dem Neustart des Clients prüfen Sie die Einrichtung mit der Testfrage, die auf jeder Karte steht:
+After restarting the client, check the setup with the test question shown on each card:
 
-> Welche Azure-DevOps-Projekte kennst du?
+> Which Azure DevOps projects do you know?
 
-Der Assistent sollte Ihre eingerichteten Projekte mit ihren Kurznamen nennen, z.B. `SHOP`, `OPS` und `Musterlab`, und das Standardprojekt. Ist ein Standardprojekt eingerichtet, schlägt die Karte zusätzlich eine zweite Frage vor, z.B.:
+The assistant should name your configured projects with their short names, e.g. `SHOP`, `OPS` and `MUSTERLAB`, and the default project. If a default project is configured, the card also suggests a second question, e.g.:
 
-> Zeig die offenen Bugs in SHOP
+> Show the open bugs in SHOP
 
-Bleibt die Antwort aus oder kennt der Assistent keine Projekte:
+If there is no answer or the assistant knows no projects:
 
-- Ist der Client wirklich neu gestartet? Viele Clients laden ihre Server nur beim Start.
-- Zeigt die Karte «eingerichtet»? Wenn nicht, erneut eintragen.
-- Sind Projekte eingerichtet (siehe [Verbindungen und Projekte](04-verbindungen-und-projekte.md))? Ohne Projekte meldet der Server dem Assistenten, dass noch kein Projekt eingerichtet ist.
-- Erscheint der Aufruf im «Protokoll»? Weitere Ursachen stehen in [Meldungen und Fehlerbehebung](09-meldungen-und-fehlerbehebung.md).
+- Was the client really restarted? Many clients load their servers only at start.
+- Does the card show “set up”? If not, add it again.
+- Are projects configured (see [Connections and projects](04-connections-and-projects.md))? Without projects, the server tells the assistant that no project is configured yet.
+- Does the call appear in the “Log”? More causes are in [Messages and troubleshooting](09-messages-and-troubleshooting.md).
 
-## Mehrere Clients gleichzeitig
+## Several clients at once
 
-Jeder Client startet seine eigene Instanz von `azdo-mcp.exe`. Alle Instanzen nutzen dieselben Verbindungen und Rechte. Der Manager zeigt aktive Clients in der «Übersicht» und im Tray-Menü («Server läuft · N Clients aktiv»).
+Each client starts its own instance of `azdo-mcp.exe`. All instances use the same connections and permissions. The Manager shows active clients in the “Overview” and in the tray menu (“Server running · N clients active”).
 
-Ändern Sie Verbindungen, Kurznamen oder Rechte im Manager, lesen laufende Server sie selbst neu ein; ein Neustart des Clients ist nicht nötig. «Neu starten» in der «Übersicht» oder «Server neu starten» im Tray-Menü veranlasst alle laufenden Server, Verbindungen und Rechte sofort neu einzulesen.
+If you change connections, short names or permissions in the Manager, running servers reload them by themselves; restarting the client is not needed. “Restart” in the “Overview” or “Restart servers” in the tray menu makes all running servers reload connections and permissions immediately.

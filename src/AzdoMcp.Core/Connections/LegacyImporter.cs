@@ -107,7 +107,7 @@ public sealed class LegacyImporter(ConnectionStore store)
                 usedAliases.Add(alias);
                 if (alias != wanted)
                 {
-                    messages.Add($"„{entry.Name}“ gab es schon – importiert als „{alias}“.");
+                    messages.Add($"“{entry.Name}” already existed – imported as “{alias}”.");
                 }
 
                 connection.Projects.Add(new ProjectEntry
@@ -126,7 +126,7 @@ public sealed class LegacyImporter(ConnectionStore store)
         var imported = store.SaveAll(items);
         File.Delete(config.Path);
         var projects = imported.Sum(c => c.Projects.Count);
-        messages.Insert(0, $"{projects} Projekt(e) in {imported.Count} Verbindung(en) importiert, PATs verschlüsselt, {Path.GetFileName(config.Path)} gelöscht.");
+        messages.Insert(0, $"Imported {projects} project(s) in {imported.Count} connection(s), PATs encrypted, {Path.GetFileName(config.Path)} deleted.");
         return new ImportResult(imported, messages);
     }
 
@@ -148,7 +148,7 @@ public sealed class LegacyImporter(ConnectionStore store)
     {
         if (!Uri.TryCreate(entry.BaseUrl.Trim().TrimEnd('/'), UriKind.Absolute, out var uri))
         {
-            throw new ConnectionValidationException($"baseUrl von „{entry.Name}“ ist keine gültige URL.");
+            throw new ConnectionValidationException($"baseUrl of “{entry.Name}” is not a valid URL.");
         }
 
         var segments = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries)
@@ -159,7 +159,7 @@ public sealed class LegacyImporter(ConnectionStore store)
 
         if (segments.Count == 0)
         {
-            throw new ConnectionValidationException($"baseUrl von „{entry.Name}“ enthält kein Projekt.");
+            throw new ConnectionValidationException($"baseUrl of “{entry.Name}” contains no project.");
         }
 
         var collectionSegments = segments.Take(segments.Count - 1).Select(Uri.EscapeDataString);

@@ -1,121 +1,119 @@
 <div align="center">
 
-<!-- App-Icon folgt: Sobald es ein Icon gibt, steht es hier (<img src="..." width="96" alt="">). -->
+<!-- App icon to follow: as soon as there is an icon, it goes here (<img src="..." width="96" alt="">). -->
 
 # AzDO MCP Manager
 
-**Azure DevOps für Ihren KI-Assistenten – Sie bestimmen, was er darf.**
+**Azure DevOps for your AI assistant – you decide what it may do.**
 
-<img src="docs/assets/hero.png" width="860" alt="Übersicht des AzDO MCP Managers: MCP-Server läuft, Verbindung azdo-server/DefaultCollection mit den Projekten SHOP, OPS und Musterlab, Rechte je Bereich, Clients Claude Code und OpenCode aktiv">
+<img src="docs/assets/hero.png" width="860" alt="Overview of AzDO MCP Manager: MCP server running, connections tfs and services with the projects SHOP, OPS, MUSTERLAB and WEB, permissions per area, clients Claude Code and OpenCode active">
 
 </div>
 
-Sie möchten Work Items, Pull Requests, Pipelines und Testergebnisse nicht mehr zusammenklicken, sondern
-einfach fragen – in Claude Code, Claude Desktop, OpenCode oder VS Code mit GitHub Copilot.
-AzDO MCP Manager verbindet Ihren KI-Assistenten mit Azure DevOps Server (on-prem) und Azure DevOps Services.
-Ihr Personal Access Token (PAT) bleibt verschlüsselt auf Ihrem Rechner, und Sie legen fest, was der
-Assistent lesen, ändern oder nur nach Ihrer Freigabe tun darf. Für Windows, ohne Admin-Rechte.
+You no longer want to click work items, pull requests, pipelines and test results together but simply ask – in
+Claude Code, Claude Desktop, OpenCode or VS Code with GitHub Copilot. AzDO MCP Manager connects your AI assistant to
+Azure DevOps Server (on-prem) and Azure DevOps Services. Your personal access token (PAT) stays encrypted on your
+computer, and you decide what the assistant may read, change or only do after your approval. For Windows, without
+admin rights.
 
-> **Status: Vorabversion.** Die neueste Version finden Sie unter
-> [Releases](https://github.com/trosinde/AzDO-mcp/releases/latest) – mit Setup, Portable-Variante und
-> Handbuch als PDF.
+> **Status: prerelease.** The newest version is under
+> [Releases](https://github.com/trosinde/AzDO-mcp/releases/latest) – with setup, portable version and the
+> manual as PDF.
 
-## Warum AzDO MCP Manager
+## Why AzDO MCP Manager
 
-### In einer Minute verbunden
+### Connected in a minute
 
-Sie geben Collection-URL und PAT ein, der Assistent findet alle Projekte, die Ihr PAT sieht, und zeigt je
-Bereich, was Sie dort lesen und schreiben dürfen. Für jedes Projekt wählen Sie einen Kurznamen wie «SHOP»,
-über den Sie es später im Prompt ansprechen.
+You enter the collection URL and PAT, the wizard finds all projects your PAT can see and shows per area what you may
+read and write there. For each project you choose a short name such as “SHOP” that you use to address it in a prompt
+later.
 
-<img src="docs/assets/feature-1-erkennung.png" width="720" alt="Projekt-Erkennung: Liste der gefundenen Projekte mit effektivem Recht je Bereich und Auswahl, welche Projekte eingerichtet werden">
+<img src="docs/assets/feature-discovery.png" width="720" alt="Project discovery: list of the projects found with the effective permission per area and the choice of which projects to set up">
 
-### Sie bestimmen, was die KI darf
+### You decide what the AI may do
 
-Schreiben ist pro Projekt zunächst ausgeschaltet. Jede Tool-Gruppe und jedes Tool steht auf «Erlaubt»,
-«Nachfragen» oder «Gesperrt»; bei «Nachfragen» erscheint ein Freigabefenster mit «Erlauben» und «Ablehnen».
+Write is off per project at first. Every tool group and every tool is set to “Allowed”, “Ask” or “Blocked”; with
+“Ask”, an approval window appears with “Allow” and “Deny”.
 
-<img src="docs/assets/feature-2-rechte.png" width="720" alt="Seite Tools &amp; Rechte mit den Modi Erlaubt, Nachfragen und Gesperrt je Gruppe, Tool, Verbindung und Projekt; unten rechts ein Freigabefenster: Claude Code möchte ein Work Item in SHOP ändern">
+<img src="docs/assets/feature-permissions.png" width="720" alt="Page Tools & permissions with the modes Allowed, Ask and Blocked per group, tool, connection and project; at the bottom right an approval window: Claude Code wants to change a work item in SHOP">
 
-### Ein Klick für Ihren Assistenten
+### One click for your assistant
 
-Die Seite «MCP-Clients» trägt den Server mit einem Klick in Claude Code, Claude Desktop, OpenCode oder
-VS Code/Copilot ein – ohne JSON von Hand zu bearbeiten. Alternativ kopieren Sie einen fertigen Prompt, und der
-Assistent richtet den Server selbst ein.
+The page “MCP clients” adds the server to Claude Code, Claude Desktop, OpenCode or VS Code/Copilot with one click –
+without editing JSON by hand. Alternatively you copy a ready prompt, and the assistant sets up the server itself.
 
-<img src="docs/assets/feature-3-clients.png" width="720" alt="Seite MCP-Clients mit je einer Karte für Claude Code, Claude Desktop, OpenCode und VS Code/Copilot und ihrem Einrichtungsstatus">
+<img src="docs/assets/feature-clients.png" width="720" alt="Page MCP clients with one card each for Claude Code, Claude Desktop, OpenCode and VS Code/Copilot and their setup status">
 
-### Fragen statt Klickstrecken
+### Ask instead of clicking
 
-Der Assistent wertet Pull Requests, Reviews, Branches, Builds und Testergebnisse für Sie aus und folgt
-Verknüpfungen von der Story bis zum Test. Jeder Aufruf steht im Protokoll – nur Metadaten, nie Feldinhalte
-oder Ihr PAT.
+The assistant analyses pull requests, reviews, branches, builds and test results for you and follows links from the
+story to the test. Every call is in the log – metadata only, never field contents or your PAT.
 
-<img src="docs/assets/feature-4-protokoll.png" width="720" alt="Protokoll mit Tool-Aufrufen von Claude Code und OpenCode in den Projekten SHOP und OPS und einer offenen Freigabe rechts">
+<img src="docs/assets/feature-log.png" width="720" alt="Log with tool calls of Claude Code and OpenCode in the projects SHOP and OPS and an open approval on the right">
 
-## Vorher und nachher
+## Before and after
 
-**Vorher:** In Azure DevOps Branches öffnen, nach Datum sortieren, für jeden Branch nach offenen Pull Requests
-suchen und eine Liste abtippen.
+**Before:** open branches in Azure DevOps, sort by date, look for open pull requests for each branch and type up a
+list.
 
-**Nachher:** Eine Frage an den Assistenten:
+**After:** one question to the assistant:
 
 ```text
-Welche Branches in SHOP haben seit 30 Tagen keinen Commit und keinen Pull Request?
+Which branches in SHOP have had no commit and no pull request for 30 days?
 ```
 
-## Loslegen
+## Get started
 
-1. **Herunterladen und installieren** – Laden Sie `AzdoMcp-win-Setup.exe` aus dem
-   [neuesten Release](https://github.com/trosinde/AzDO-mcp/releases/latest) und starten Sie die Datei mit einem
-   Doppelklick. Es erscheint keine Admin-Abfrage; der Manager startet danach im Infobereich der Taskleiste.
-2. **Verbindung anlegen** – Unter «Verbindungen & PATs» wählen Sie «+ Neue Verbindung», geben die
-   Collection-URL (z. B. `https://azdo.example.local/DefaultCollection`) und Ihren PAT ein und richten die
-   gefundenen Projekte ein.
-3. **Assistenten einbinden** – Auf der Seite «MCP-Clients» tragen Sie den Server mit einem Klick bei Ihrem
-   Assistenten ein und starten diesen neu.
-4. **Testen** – Fragen Sie Ihren Assistenten: «Welche Azure-DevOps-Projekte kennst du?»
+1. **Download and install** – download `AzdoMcp-win-Setup.exe` from the
+   [newest release](https://github.com/trosinde/AzDO-mcp/releases/latest) and start it with a double-click. No admin
+   prompt appears; the Manager then starts in the notification area of the taskbar.
+2. **Add a connection** – under “Connections & PATs”, choose “+ New connection”, enter the collection URL (e.g.
+   `https://azdo.example.local/DefaultCollection`) and your PAT, and set up the projects found.
+3. **Connect your assistant** – on the page “MCP clients”, add the server to your assistant with one click and
+   restart it.
+4. **Test** – ask your assistant: “Which Azure DevOps projects do you know?”
 
-Ohne Installation geht es auch: Entpacken Sie `AzdoMcp-<Version>-portable.zip` in einen eigenen Ordner und
-starten Sie `AzdoMcp.Manager.exe` (ohne automatische Updates).
+It also works without installing: extract `AzdoMcp-<version>-portable.zip` into a folder of its own and start
+`AzdoMcp.Manager.exe` (without automatic updates).
 
-Windows meldet «Der Computer wurde durch Windows geschützt», oder eine Firmenrichtlinie blockiert das Programm?
-Das Handbuch beschreibt im Kapitel [Installation](docs/manual/03-installation.md), was zu tun ist.
+Windows shows “Windows protected your PC”, or a company policy blocks the program? The chapter
+[Installation](docs/manual/03-installation.md) of the manual describes what to do.
 
-## Mehr erfahren
+## Learn more
 
-- **Handbuch** – als PDF `AzdoMcp-Handbuch-<Version>.pdf` im
-  [neuesten Release](https://github.com/trosinde/AzDO-mcp/releases/latest) und im Programmordner;
-  Quelle in [docs/manual](docs/manual/index.md)
-- **Tools** – alle Tools je Gruppe mit Beispielfragen: [Handbuch, Kapitel Tools](docs/manual/07-tools.md)
-- **Sicherheit und Daten** – [Berechtigungen und Freigaben](docs/manual/06-berechtigungen-und-freigaben.md) ·
-  [Protokoll und Daten](docs/manual/08-protokoll-und-daten.md)
-- **Alle Dokumente** – [docs/README.md](docs/README.md)
-- **Entwicklung** – Build, Tests und Release: [docs/entwicklung.md](docs/entwicklung.md)
+- **Manual** – as PDF `AzdoMcp-Manual-<version>.pdf` in the
+  [newest release](https://github.com/trosinde/AzDO-mcp/releases/latest) and in the program folder;
+  source in [docs/manual](docs/manual/index.md)
+- **Tools** – all tools per group with example questions: [manual, chapter Tools](docs/manual/07-tools.md)
+- **Security and data** – [Permissions and approvals](docs/manual/06-permissions-and-approvals.md) ·
+  [Log and data](docs/manual/08-log-and-data.md)
+- **All documents** – [docs/README.md](docs/README.md)
+- **Development** – build, tests and release: [docs/development.md](docs/development.md)
 
 ## Roadmap
 
-Erledigt:
+Done:
 
-- **MCP-Server** – Server für Azure DevOps Server und Services, PATs verschlüsselt (DPAPI), Protokoll
-- **Tool-Rechte** – «Erlaubt», «Nachfragen», «Gesperrt» je Gruppe, Tool, Verbindung und Projekt, mit Freigabefenster
-- **Tray-Manager** – Verwaltung von Verbindungen, PATs, Rechten, Freigaben und Clients ohne JSON
-- **Windows-Pakete** – Setup pro Benutzer ohne Admin-Rechte und Portable-ZIP
-- **Projekt-Erkennung** – eine Verbindung pro Collection, Projekte und effektive Rechte automatisch erkannt
-- **Kurznamen** – Projekte im Prompt mit Kurznamen wie «SHOP» ansprechen
-- **Einrichtungs-Prompts** – fertiger Prompt je Client, mit dem der Assistent den Server selbst einrichtet
-- **Rechte-Anzeige** – Lesen und Schreiben je Bereich mit ja, nein, n/a und ?
-- **Code- und Testauswertung** – Pull Requests, Branches, Pipelines, Testergebnisse, Verknüpfungen und Kennzahlen
+- **MCP server** – server for Azure DevOps Server and Services, PATs encrypted (DPAPI), log
+- **Tool permissions** – “Allowed”, “Ask”, “Blocked” per group, tool, connection and project, with approval window
+- **Tray manager** – manage connections, PATs, permissions, approvals and clients without JSON
+- **Windows packages** – per-user setup without admin rights and portable ZIP
+- **Project discovery** – one connection per collection, projects and effective permissions discovered automatically
+- **Short names** – address projects in a prompt with short names such as “SHOP”
+- **Setup prompts** – a ready prompt per client with which the assistant sets up the server itself
+- **Permission display** – read and write per area with yes, no, n/a and ?
+- **Code and test analysis** – pull requests, branches, pipelines, test results, links and metrics
+- **Release and manual** – signed releases with checksums, manual as PDF, this README
 
-In Arbeit:
+In progress:
 
-- **Release und Handbuch** – signierte Releases mit Prüfsummen, Handbuch als PDF, diese README
+- **English** – user interface, server messages, manual and screenshots in English
 
-Jede Änderung wird zuerst in [`openspec/changes/`](openspec/changes) beschrieben und dann umgesetzt – siehe
-[Entwicklung](docs/entwicklung.md#arbeitsweise-spec-driven-mit-openspec).
+Every change is first described in [`openspec/changes/`](openspec/changes) and then implemented – see
+[Development](docs/development.md#way-of-working-spec-driven-with-openspec).
 
-## Projekt
+## Project
 
-Datenschutz: Alles bleibt auf Ihrem Rechner – PAT verschlüsselt, keine Telemetrie, der Manager spricht nur mit
-Ihrem Azure DevOps (und mit Ihrer Update-Quelle, falls eingerichtet).
-· [Beitragen](CONTRIBUTING.md) · [Sicherheitslücke melden](SECURITY.md) · Lizenz: [MIT](LICENSE)
+Privacy: everything stays on your computer – PAT encrypted, no telemetry, the Manager only talks to your Azure DevOps
+(and to your update source, if configured).
+· [Contributing](CONTRIBUTING.md) · [Report a vulnerability](SECURITY.md) · License: [MIT](LICENSE)

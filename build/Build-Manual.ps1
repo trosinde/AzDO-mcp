@@ -10,7 +10,7 @@
      and works while Edge is open).
   3. Checks that the PDF exists and reports size and page count.
 
-  Output (default): artifacts/manual/AzdoMcp-Handbuch.html and artifacts/manual/AzdoMcp-Handbuch.pdf.
+  Output (default): artifacts/manual/AzdoMcp-Manual.html and artifacts/manual/AzdoMcp-Manual.pdf.
   Needs Windows for the PDF step (Edge); with -SkipPdf only the HTML is built (any OS).
 
 .EXAMPLE
@@ -25,11 +25,11 @@ param(
     # Shown on the title page. Default: <Version> from Directory.Build.props.
     [string] $Version,
 
-    # Folder for AzdoMcp-Handbuch.html and .pdf.
+    # Folder for AzdoMcp-Manual.html and .pdf.
     [string] $OutputDir = 'artifacts/manual',
 
     # File name of the PDF (and of the HTML with .html).
-    [string] $Name = 'AzdoMcp-Handbuch',
+    [string] $Name = 'AzdoMcp-Manual',
 
     # msedge.exe; default: searched in Program Files (x86), Program Files and the App Paths registry key.
     [string] $EdgePath,
