@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using AzdoMcp.Core.Audit;
 using AzdoMcp.Core.Connections;
 using AzdoMcp.Core.Permissions;
-using AzdoMcp.Core.Tools;
 using AzdoMcp.Manager.Core.Clients;
 using AzdoMcp.Manager.Core.Mvvm;
 

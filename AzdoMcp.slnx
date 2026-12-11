@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AzdoMcp.Core/AzdoMcp.Core.csproj" />
+    <Project Path="src/AzdoMcp.Server/AzdoMcp.Server.csproj" />
+    <Project Path="src/AzdoMcp.Manager.Core/AzdoMcp.Manager.Core.csproj" />
+    <Project Path="src/AzdoMcp.Manager/AzdoMcp.Manager.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AzdoMcp.Tests/AzdoMcp.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path=".editorconfig" />
+  </Folder>
+</Solution>

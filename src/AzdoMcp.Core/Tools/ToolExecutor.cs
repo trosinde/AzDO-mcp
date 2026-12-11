@@ -289,7 +289,7 @@ public sealed class ToolExecutor
     ];
 
     /// <summary>Error text when the item lies in another project; null when it belongs to the target or cannot be read.</summary>
-    private async Task<string?> ForeignProjectAsync(AzdoClient client, ProjectRef target, int id, CancellationToken ct)
+    private static async Task<string?> ForeignProjectAsync(AzdoClient client, ProjectRef target, int id, CancellationToken ct)
     {
         string? owner;
         try

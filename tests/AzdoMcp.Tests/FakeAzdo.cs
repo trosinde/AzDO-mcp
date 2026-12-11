@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -71,14 +72,14 @@ internal sealed class FakeAzdo : HttpMessageHandler
             var tokenIndex = q.IndexOf("continuationToken=", StringComparison.Ordinal);
             if (tokenIndex >= 0)
             {
-                start = int.Parse(q[(tokenIndex + "continuationToken=".Length)..].Split('&')[0]);
+                start = int.Parse(q[(tokenIndex + "continuationToken=".Length)..].Split('&')[0], CultureInfo.InvariantCulture);
             }
 
             var page = Projects.Skip(start).Take(PageSize).ToList();
             var res = Json(new JsonObject { ["value"] = new JsonArray(page.Select(p => (JsonNode)new JsonObject { ["id"] = p.Id, ["name"] = p.Name }).ToArray()) });
             if (start + PageSize < Projects.Count)
             {
-                res.Headers.Add("x-ms-continuationtoken", (start + PageSize).ToString());
+                res.Headers.Add("x-ms-continuationtoken", (start + PageSize).ToString(CultureInfo.InvariantCulture));
             }
 
             return res;
@@ -105,7 +106,7 @@ internal sealed class FakeAzdo : HttpMessageHandler
         {
             var parts = request.RequestUri!.AbsolutePath.Split('/');
             var ns = parts[^2];
-            var bit = int.Parse(parts[^1]);
+            var bit = int.Parse(parts[^1], CultureInfo.InvariantCulture);
             var tokens = Uri.UnescapeDataString(request.RequestUri.Query.Split("tokens=")[1].Split('&')[0]).Split(',');
             var values = tokens.Select(t => (JsonNode)Allowed(ns, bit, t)).ToArray();
             return Json(new JsonObject { ["value"] = new JsonArray(values) });
@@ -186,7 +187,7 @@ internal sealed class FakeAzdo : HttpMessageHandler
         return proj is not null && (bit == 512 ? proj.TestRead : proj.WiRead || proj.GitRead);
     }
 
-    private static JsonNode Ns(string id, string name, params (string Name, int Bit)[] actions) => new JsonObject
+    private static JsonObject Ns(string id, string name, params (string Name, int Bit)[] actions) => new JsonObject
     {
         ["namespaceId"] = id,
         ["name"] = name,

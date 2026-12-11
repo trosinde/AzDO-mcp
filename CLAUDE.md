@@ -30,10 +30,10 @@ that manages connections/PATs, tool permissions and approvals. Windows only.
 | `src/AzdoMcp.Server` | `azdo-mcp.exe --stdio` and `discover` CLI, MCP SDK glue (net10.0) |
 | `src/AzdoMcp.Manager.Core` | view models, wizard, pipe host, client setup (net10.0, testable) |
 | `src/AzdoMcp.Manager` | WPF tray app, views `*View.xaml` (net10.0-windows) |
-| `tests/AzdoMcp.Tests` | xUnit v3, runs as an executable, fakes for HTTP and DPAPI |
+| `tests/AzdoMcp.Tests` | xUnit v3 on Microsoft.Testing.Platform, fakes for HTTP and DPAPI |
 | `openspec/` | specs and changes (spec-driven); read before changing behaviour |
 | `docs/ui-proposal/` | original UI artboards (German, historical; the app texts are authoritative) |
-| `build/` | `Build-Release.ps1` (release), `Build-Manual.ps1` + `ManualBuilder/` (manual, not in `AzdoMcp.sln`) |
+| `build/` | `Build-Release.ps1` (release), `Build-Manual.ps1` + `ManualBuilder/` (manual, not in `AzdoMcp.slnx`), `coverage-gate.ps1`, `check-licenses.py`, repository setup (`Setup-Repository.ps1`, `Test-RepositorySetup.ps1`, `RepositoryState.ps1`) |
 | `docs/manual/` | user manual (English), `images/` are screenshots of the real views from `tools/Screenshots` |
 | `docs/assets/` | README images |
 | `docs/development.md` | developer docs: build, tests, screenshots, release, workflows |
@@ -42,19 +42,30 @@ that manages connections/PATs, tool permissions and approvals. Windows only.
 ## Commands
 
 ```powershell
-dotnet build AzdoMcp.sln
-dotnet run --project tests/AzdoMcp.Tests          # all tests
+dotnet build AzdoMcp.slnx
+dotnet test --solution AzdoMcp.slnx               # all tests (Microsoft.Testing.Platform)
 openspec validate --all --strict
 pwsh ./build/Build-Manual.ps1 -SkipPdf            # manual as HTML -> artifacts/manual
 ./build/Build-Release.ps1 -Version x.y.z          # release build -> artifacts/release (Windows)
 dotnet run -c Release --project tools/Screenshots -- .   # re-render manual/README screenshots (Windows)
 ```
 
+## CI and repository
+
+- `ci.yml`: `Build and test (Windows)` (build, tests with coverage, coverage gate for `AzdoMcp.Core`,
+  manual HTML), `OpenSpec validate`, `Core tests (Linux) and licences` (`build/check-licenses.py`, no GPL/AGPL).
+  Keep these check names: the ruleset "main protection" requires the first two.
+- `signing-test.yml`: signed build with a throwaway certificate and tamper check when release scripts change.
+- Repository state as code: `build/RepositoryState.ps1`, applied by `build/Setup-Repository.ps1` and audited by
+  `build/Test-RepositorySetup.ps1` (or `/setup-repository`). Owner only, local session with `gh` admin rights;
+  cloud sessions cannot set rulesets or secrets.
+
 From WSL use the Windows SDK: `/mnt/c/Users/<user>/AppData/Local/Microsoft/dotnet/dotnet.exe`.
 Set `AZDOMCP_DATA` to a temp folder for manual server runs so the real profile stays untouched.
 
 ## Conventions
 
-- C# latest, nullable on, warnings are errors.
+- C# 14, nullable on, warnings are errors; .NET analyzers `latest-recommended` and code style from `.editorconfig`
+  are enforced in the build. Suppress a rule only in `.editorconfig`, with a reason.
 - Everything in English: user-facing strings, server messages, docs, code and commits.
 - Small thematic commits, English messages.

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AzdoMcp.Core.Azdo;
 using AzdoMcp.Core.Discovery;
 
@@ -57,7 +58,7 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         }
         catch (AzdoApiException ex)
         {
-            areas.Add(new("Server", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Error", "Server responds with an error", ex.Message));
+            areas.Add(new("Server", StatusLevel.Error, ex.StatusCode?.ToString(CultureInfo.InvariantCulture) ?? "Error", "Server responds with an error", ex.Message));
             return new(now, true, false, null, null, areas, [], null);
         }
 
@@ -72,7 +73,7 @@ public sealed class ConnectionTester(AzdoClientFactory factory, TimeProvider? ti
         }
         catch (AzdoApiException ex)
         {
-            areas.Add(new("Projects", StatusLevel.Error, ex.StatusCode?.ToString() ?? "Error", "Projects not readable", ex.Message));
+            areas.Add(new("Projects", StatusLevel.Error, ex.StatusCode?.ToString(CultureInfo.InvariantCulture) ?? "Error", "Projects not readable", ex.Message));
             return new(now, true, true, user, apiVersion, areas, [], null);
         }
 

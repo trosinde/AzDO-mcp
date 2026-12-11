@@ -1,5 +1,7 @@
 name: CI
 
+# Same jobs and check names as the other MCP servers (Outlook, Intranet, SonarQube, Polarion). The ruleset
+# "main protection" (build/Setup-Repository.ps1) requires "Build and test (Windows)" and "OpenSpec validate".
 on:
   push:
     branches: [main]
@@ -23,7 +25,7 @@ jobs:
   build-test:
     name: Build and test (Windows)
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -37,14 +39,23 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'dotnet-tools.json', '**/global.json') }}
           restore-keys: nuget-${{ runner.os }}-
 
+      - name: Check solution
+        shell: pwsh
+        run: |
+          if (-not (Test-Path AzdoMcp.slnx)) { throw 'AzdoMcp.slnx not found' }
+
       - name: Restore
-        run: dotnet restore AzdoMcp.sln
+        run: dotnet restore AzdoMcp.slnx
 
       - name: Build
-        run: dotnet build AzdoMcp.sln -c Release --no-restore
+        run: dotnet build AzdoMcp.slnx -c Release --no-restore
 
       - name: Test
-        run: dotnet run --project tests/AzdoMcp.Tests -c Release --no-build -- -result-trx TestResults/AzdoMcp.Tests.trx
+        run: >
+          dotnet test --solution AzdoMcp.slnx -c Release --no-build
+          --coverage --coverage-output-format cobertura
+          --report-xunit-trx
+          --results-directory TestResults
 
       # Failed tests as annotations: readable on the run page and via the public API, without log access.
       - name: Annotate failed tests
@@ -60,6 +71,10 @@ jobs:
               Write-Output "::error title=$title::$msg"
             }
           }
+
+      - name: Coverage gate (Core >= 80 %)
+        shell: pwsh
+        run: ./build/coverage-gate.ps1 -Results TestResults -Package AzdoMcp.Core -Minimum 80
 
       - name: Upload test results
         if: always()
@@ -81,6 +96,33 @@ jobs:
           path: artifacts/manual/*.html
           if-no-files-found: error
 
+  core-linux:
+    # Core and the tests that need no Windows also build and run under WSL/Linux; licence check.
+    name: Core tests (Linux) and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'dotnet-tools.json', '**/global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Build (EnableWindowsTargeting)
+        run: dotnet build AzdoMcp.slnx -c Release
+
+      - name: Core tests
+        run: dotnet test --project tests/AzdoMcp.Tests -c Release --no-build
+
+      - name: Licence check (no GPL/AGPL)
+        run: python3 build/check-licenses.py AzdoMcp.slnx
+
   openspec:
     name: OpenSpec validate
     runs-on: ubuntu-latest
@@ -91,4 +133,6 @@ jobs:
         with:
           node-version: 22
       - name: Validate specs
-        run: npx --yes @fission-ai/openspec@1.17.0 validate --all --strict
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: npx --yes @fission-ai/openspec@1.17.0 validate --all --strict --no-interactive

@@ -3,7 +3,6 @@ using AzdoMcp.Core;
 using AzdoMcp.Core.Audit;
 using AzdoMcp.Core.Connections;
 using AzdoMcp.Core.Permissions;
-using AzdoMcp.Core.Tools;
 using AzdoMcp.Manager.Core.ViewModels;
 
 namespace AzdoMcp.Tests;
@@ -207,7 +206,7 @@ public class WorkItemProjectCheckTests
         var r = await h.Call("get_work_item", new { project = "SHOP", id = 5000 });
         Assert.True(r.IsError);
         Assert.Equal("Work item 5000 does not belong to SHOP – it is in OPS", r.Text);
-        var record = h.Records().Last();
+        var record = h.Records()[^1];
         Assert.Equal(AuditOutcome.Blocked, record.Outcome);
         Assert.Equal("denied", record.Result);
         Assert.Empty(h.Http.Calls);

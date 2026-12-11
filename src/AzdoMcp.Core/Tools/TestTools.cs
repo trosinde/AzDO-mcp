@@ -127,10 +127,12 @@ internal static class TestTools
         return Output(Shape.Envelope("runs", Shape.Array(runs.Select(r => (JsonNode?)CompactRun(t, r))), load.Processed, load.Truncated, notes));
     }
 
+    private static readonly string[] ResultSources = ["runId", "buildId", "releaseId", "planId"];
+
     private static async Task<string> GetResults(ToolInvocation t)
     {
         var a = t.Args;
-        var chosen = new[] { "runId", "buildId", "releaseId", "planId" }.Where(a.Has).ToList();
+        var chosen = ResultSources.Where(a.Has).ToList();
         if (chosen.Count != 1)
         {
             throw new ToolArgumentException("Give exactly one of runId, buildId, releaseId or planId.");
@@ -188,7 +190,7 @@ internal static class TestTools
     {
         var notes = new List<string>();
         var ct = t.CancellationToken;
-        IReadOnlyList<int>? buildIds = f.BuildId is { } b ? [b] : null;
+        List<int>? buildIds = f.BuildId is { } b ? [b] : null;
         if (f.Tags is { Count: > 0 })
         {
             if (!t.CanRead(AccessArea.Pipelines))

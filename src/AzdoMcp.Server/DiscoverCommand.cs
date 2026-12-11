@@ -11,7 +11,7 @@ namespace AzdoMcp.Server;
 /// </summary>
 internal static class DiscoverCommand
 {
-    public static async Task<int> RunAsync(string[] args, ConnectionStore store, AzdoClientFactory clients, TextWriter output, TextWriter error, CancellationToken ct = default, PermissionSettings? permissions = null)
+    public static async Task<int> RunAsync(string[] args, ConnectionStore store, AzdoClientFactory clients, TextWriter output, TextWriter error, PermissionSettings? permissions = null, CancellationToken ct = default)
     {
         var rest = args.SkipWhile(a => a != "discover").Skip(1).ToList();
         var apply = rest.Remove("--apply");

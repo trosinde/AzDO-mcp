@@ -309,7 +309,7 @@ public class DiscoverCommandTests
     {
         var o = new StringWriter();
         var e = new StringWriter();
-        var code = await DiscoverCommand.RunAsync(["discover", .. args], h.Store, new AzdoClientFactory(azdo), o, e, TestContext.Current.CancellationToken);
+        var code = await DiscoverCommand.RunAsync(["discover", .. args], h.Store, new AzdoClientFactory(azdo), o, e, ct: TestContext.Current.CancellationToken);
         return (code, o.ToString(), e.ToString());
     }
 
@@ -404,7 +404,7 @@ public class ProjectSelectionTests
         using var h = new Harness();
         h.Store.Save(new Connection { Name = "tfs", CollectionUrl = Fake.Collection }, Fake.Pat);
         var azdo = new FakeAzdo();
-        await DiscoverCommand.RunAsync(["discover", "tfs", "--apply"], h.Store, new AzdoClientFactory(azdo), TextWriter.Null, TextWriter.Null, TestContext.Current.CancellationToken);
+        await DiscoverCommand.RunAsync(["discover", "tfs", "--apply"], h.Store, new AzdoClientFactory(azdo), TextWriter.Null, TextWriter.Null, ct: TestContext.Current.CancellationToken);
         h.SetConn("Alpha", c => c.Projects.RemoveAll(p => p.Alias == "GAMMA"));
 
         var r = await h.Call("list_projects");

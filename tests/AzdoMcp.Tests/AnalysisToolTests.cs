@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using AzdoMcp.Core;
@@ -93,7 +94,7 @@ internal static class Az
         ["completedDate"] = started,
         ["totalTests"] = 3,
         ["passedTests"] = 2,
-        ["build"] = buildId is null ? null : new JsonObject { ["id"] = buildId.ToString(), ["name"] = $"2026110{buildId % 10}.1" },
+        ["build"] = buildId is null ? null : new JsonObject { ["id"] = buildId?.ToString(CultureInfo.InvariantCulture), ["name"] = $"2026110{buildId % 10}.1" },
         ["release"] = releaseId is null ? null : new JsonObject { ["id"] = releaseId, ["name"] = "Release-" + releaseId, ["environmentName"] = "Sanity", ["environmentId"] = 7 },
         ["plan"] = new JsonObject { ["id"] = "2691", ["name"] = "Plan SW1" },
     };
@@ -109,7 +110,7 @@ internal static class Az
         ["outcome"] = outcome,
         ["durationInMs"] = 120.0,
         ["startedDate"] = started,
-        ["build"] = buildId is null ? null : new JsonObject { ["id"] = buildId.ToString(), ["name"] = $"2026110{buildId % 10}.1" },
+        ["build"] = buildId is null ? null : new JsonObject { ["id"] = buildId?.ToString(CultureInfo.InvariantCulture), ["name"] = $"2026110{buildId % 10}.1" },
         ["errorMessage"] = outcome == "Failed" ? new string('x', 1500) : null,
         ["associatedBugs"] = new JsonArray(bugs.Select(b => (JsonNode)new JsonObject { ["id"] = b }).ToArray()),
         ["owner"] = Max.DeepClone(),
@@ -203,9 +204,11 @@ public class GitAnalysisToolTests
     [Fact]
     public async Task Branches_ahead_behind_and_stale_without_pr()
     {
+        // The tool compares with the real clock: main must stay recent, whatever day the test runs.
+        var recent = DateTimeOffset.UtcNow.AddDays(-1).ToString("o", CultureInfo.InvariantCulture);
         using var h = new Harness("SHOP");
         h.Http.On("/repositories/app/stats/branches", Az.List(
-            new JsonObject { ["name"] = "main", ["isBaseVersion"] = true, ["aheadCount"] = 0, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "a1", ["committer"] = new JsonObject { ["date"] = "2026-11-10T00:00:00Z" }, ["author"] = new JsonObject { ["name"] = "Max Muster" } } },
+            new JsonObject { ["name"] = "main", ["isBaseVersion"] = true, ["aheadCount"] = 0, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "a1", ["committer"] = new JsonObject { ["date"] = recent }, ["author"] = new JsonObject { ["name"] = "Max Muster" } } },
             new JsonObject { ["name"] = "feature/a", ["aheadCount"] = 3, ["behindCount"] = 5, ["commit"] = new JsonObject { ["commitId"] = "b2", ["committer"] = new JsonObject { ["date"] = "2026-01-01T00:00:00Z" } } },
             new JsonObject { ["name"] = "feature/b", ["aheadCount"] = 1, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "c3", ["committer"] = new JsonObject { ["date"] = "2026-01-01T00:00:00Z" } } }));
         h.Http.On("/repositories/app/pullrequests", Az.List(Az.Pr(7, "active", "2026-11-01T00:00:00Z") is var pr && (pr["sourceRefName"] = "refs/heads/feature/b") is not null ? pr : pr));
@@ -233,8 +236,8 @@ public class GitAnalysisToolTests
         h.Http.OnRaw("/_apis/git/pullrequests?", req =>
         {
             var q = System.Web.HttpUtility.ParseQueryString(req.RequestUri!.Query);
-            var skip = int.Parse(q["$skip"]!);
-            var top = int.Parse(q["$top"]!);
+            var skip = int.Parse(q["$skip"]!, CultureInfo.InvariantCulture);
+            var top = int.Parse(q["$top"]!, CultureInfo.InvariantCulture);
             return FakeHttp.Json(new JsonObject { ["value"] = new JsonArray(prs.Skip(skip).Take(top).Select(p => p!.DeepClone()).ToArray()) }.ToJsonString());
         });
 
@@ -311,7 +314,7 @@ public class GitAnalysisToolTests
         h.Http.OnRaw("/_apis/git/pullrequests?", req =>
         {
             var q = System.Web.HttpUtility.ParseQueryString(req.RequestUri!.Query);
-            return FakeHttp.Json(Az.List(all.Skip(int.Parse(q["$skip"]!)).Take(int.Parse(q["$top"]!)).ToArray()));
+            return FakeHttp.Json(Az.List(all.Skip(int.Parse(q["$skip"]!, CultureInfo.InvariantCulture)).Take(int.Parse(q["$top"]!, CultureInfo.InvariantCulture)).ToArray()));
         });
         h.Http.On("/threads", Az.List());
         var r = Az.Json(await h.Call("get_pull_requests", new { include = new[] { "threads" }, top = 1000 }));

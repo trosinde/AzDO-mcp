@@ -144,7 +144,8 @@ public static class Program
         await Page("clients", null, null, Path.Combine(manual, "clients.png"), Path.Combine(assets, "feature-clients.png"));
         await Page("log", null, () =>
         {
-            var pending = fx.Context.Host.PendingApprovals.FirstOrDefault();
+            var approvals = fx.Context.Host.PendingApprovals;
+            var pending = approvals.Count > 0 ? approvals[0] : null;
             if (pending is not null)
             {
                 vm.ShowApproval(pending.RequestId);
@@ -156,7 +157,7 @@ public static class Program
         // Tools & permissions with the approval window in front: the README picture for "you decide".
         vm.Navigate("tools", null);
         await SettleAsync();
-        var request = fx.Context.Host.PendingApprovals.First();
+        var request = fx.Context.Host.PendingApprovals[0];
         var approval = new ApprovalWindow(request) { ShowActivated = false, ShowInTaskbar = false, Left = -20000, Top = -20000 };
         approval.Show();
         await SettleAsync();
@@ -240,7 +241,7 @@ public static class Program
         throw new TimeoutException($"Screenshot fixture: {what} did not appear.");
     }
 
-    private static BitmapSource Render(FrameworkElement element, (FrameworkElement Visual, Point At)? overlay)
+    private static RenderTargetBitmap Render(FrameworkElement element, (FrameworkElement Visual, Point At)? overlay)
     {
         element.UpdateLayout();
         var size = new Size(element.ActualWidth, element.ActualHeight);
@@ -261,7 +262,7 @@ public static class Program
         return Bitmap(visual, size);
     }
 
-    private static BitmapSource SideBySide(FrameworkElement left, FrameworkElement right)
+    private static RenderTargetBitmap SideBySide(FrameworkElement left, FrameworkElement right)
     {
         left.UpdateLayout();
         right.UpdateLayout();
@@ -289,7 +290,7 @@ public static class Program
         (element as Control)?.Background ?? (element as Panel)?.Background ?? (element as Border)?.Background
         ?? (Window.GetWindow(element)?.Background) ?? Brushes.White;
 
-    private static BitmapSource Bitmap(Visual visual, Size size)
+    private static RenderTargetBitmap Bitmap(Visual visual, Size size)
     {
         var bmp = new RenderTargetBitmap((int)Math.Ceiling(size.Width * Scale), (int)Math.Ceiling(size.Height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         bmp.Render(visual);
@@ -297,7 +298,7 @@ public static class Program
         return bmp;
     }
 
-    private static void Save(BitmapSource png, string path)
+    private static void Save(RenderTargetBitmap png, string path)
     {
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(png));

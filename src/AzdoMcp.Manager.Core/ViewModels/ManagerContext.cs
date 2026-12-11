@@ -1,6 +1,5 @@
 using AzdoMcp.Core;
 using AzdoMcp.Core.Audit;
-using AzdoMcp.Core.Azdo;
 using AzdoMcp.Core.Connections;
 using AzdoMcp.Core.Discovery;
 using AzdoMcp.Core.Permissions;

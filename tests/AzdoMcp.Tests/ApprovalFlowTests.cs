@@ -57,7 +57,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         var result = await call;
         Assert.False(result.IsError, result.Text);
         Assert.Contains(_h.Http.Requests, r => r.Method == HttpMethod.Patch);
-        var final = _h.Records().Last();
+        var final = _h.Records()[^1];
         Assert.Equal(AuditOutcome.Ok, final.Outcome);
         Assert.Equal(req.RequestId, final.RequestId);
         Assert.Empty(_host.PendingApprovals);
@@ -73,7 +73,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         Assert.True(result.IsError);
         Assert.Contains("Denied by the user", result.Text);
         Assert.DoesNotContain(_h.Http.Requests, r => r.Method == HttpMethod.Patch);
-        Assert.Equal("denied", _h.Records().Last().Result);
+        Assert.Equal("denied", _h.Records()[^1].Result);
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
         Assert.True(paused.IsError);
         Assert.Contains("Paused by the user", paused.Text);
         Assert.DoesNotContain(_h.Http.Requests, r => r.Url.Contains("/workitems/1?"));
-        Assert.Equal("paused", _h.Records().Last().Result);
+        Assert.Equal("paused", _h.Records()[^1].Result);
 
         await _host.ResumeAsync();
         await Eventually.True(() => !_channel.IsPaused);
