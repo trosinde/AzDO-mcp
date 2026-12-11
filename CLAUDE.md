@@ -50,6 +50,16 @@ pwsh ./build/Build-Manual.ps1 -SkipPdf            # manual as HTML -> artifacts/
 dotnet run -c Release --project tools/Screenshots -- .   # re-render manual/README screenshots (Windows)
 ```
 
+## CI and repository
+
+- `ci.yml`: `Build and test (Windows)` (build, tests with coverage, coverage gate for `AzdoMcp.Core`,
+  manual HTML), `OpenSpec validate`, `Core tests (Linux) and licences` (`build/check-licenses.py`, no GPL/AGPL).
+  Keep these check names: the ruleset "main protection" requires the first two.
+- `signing-test.yml`: signed build with a throwaway certificate and tamper check when release scripts change.
+- Repository state as code: `build/RepositoryState.ps1`, applied by `build/Setup-Repository.ps1` and audited by
+  `build/Test-RepositorySetup.ps1` (or `/setup-repository`). Owner only, local session with `gh` admin rights;
+  cloud sessions cannot set rulesets or secrets.
+
 From WSL use the Windows SDK: `/mnt/c/Users/<user>/AppData/Local/Microsoft/dotnet/dotnet.exe`.
 Set `AZDOMCP_DATA` to a temp folder for manual server runs so the real profile stays untouched.
 
