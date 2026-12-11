@@ -1,7 +1,7 @@
 ## 0. Before starting
 
 - [ ] 0.1 Owner: finish `add-release-and-manual` (last check: regular tag without signing secret fails), then archive it
-- [ ] 0.2 Archive `switch-to-english` (all tasks done)
+- [x] 0.2 Archive `switch-to-english` (all tasks done)
 
 ## 1. Build frame (branch `chore/align-with-mcp-family`)
 
