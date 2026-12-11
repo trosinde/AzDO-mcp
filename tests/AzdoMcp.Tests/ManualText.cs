@@ -60,18 +60,18 @@ internal sealed partial class ManualText
         return new ManualText(directory, plain);
     }
 
-    /// <summary>Walks up from the test binaries to the folder that contains AzdoMcp.sln.</summary>
+    /// <summary>Walks up from the test binaries to the folder that contains AzdoMcp.slnx.</summary>
     private static string FindRepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "AzdoMcp.sln")))
+            if (File.Exists(Path.Combine(dir.FullName, "AzdoMcp.slnx")))
             {
                 return dir.FullName;
             }
         }
 
-        throw new DirectoryNotFoundException($"AzdoMcp.sln not found above {AppContext.BaseDirectory}.");
+        throw new DirectoryNotFoundException($"AzdoMcp.slnx not found above {AppContext.BaseDirectory}.");
     }
 
     [GeneratedRegex(@"\s+")]

@@ -130,12 +130,12 @@ try {
     New-Item -ItemType Directory -Force $pack, $work, $OutputDir | Out-Null
     $common = @('-c', 'Release', "-p:Version=$Version", '--nologo')
 
-    Invoke-Step 'Restore' { & $dotnet restore AzdoMcp.sln --nologo }
-    Invoke-Step 'Build' { & $dotnet build AzdoMcp.sln @common --no-restore }
+    Invoke-Step 'Restore' { & $dotnet restore AzdoMcp.slnx --nologo }
+    Invoke-Step 'Build' { & $dotnet build AzdoMcp.slnx @common --no-restore }
     if ($SkipTests) {
         Write-Warning 'Tests skipped (-SkipTests).'
     } else {
-        Invoke-Step 'Test' { & $dotnet run --project tests/AzdoMcp.Tests -c Release --no-build }
+        Invoke-Step 'Test' { & $dotnet test --solution AzdoMcp.slnx -c Release --no-build }
     }
 
     # Both executables go into one folder; self-contained so no .NET runtime is needed.

@@ -5,7 +5,7 @@
 | Tool | Version / note |
 |---|---|
 | Windows | x64. The WPF app, the setup, the signing and the screenshots can only be built and checked on Windows. |
-| .NET SDK | as in [`global.json`](../global.json) (10.0.100 or a newer feature band). `Build-Release.ps1` also finds a per-user SDK in `%LOCALAPPDATA%\Microsoft\dotnet`. |
+| .NET SDK | as in [`global.json`](../global.json) (10.0.403 or a newer feature band; needed for `AzdoMcp.slnx`). `Build-Release.ps1` also finds a per-user SDK in `%LOCALAPPDATA%\Microsoft\dotnet`. |
 | PowerShell | 7 (`pwsh`) for the scripts in `build/` |
 | Velopack CLI `vpk` | as a local tool from [`dotnet-tools.json`](../dotnet-tools.json): `dotnet tool restore` |
 | Microsoft Edge | only for the manual as PDF (headless); without Edge use `Build-Manual.ps1 -SkipPdf` |
@@ -18,14 +18,26 @@ For test runs of the server, set `AZDOMCP_DATA` to a temporary folder so the rea
 ## Build and test
 
 ```powershell
-dotnet restore AzdoMcp.sln
-dotnet build AzdoMcp.sln -c Release
-dotnet run --project tests/AzdoMcp.Tests -c Release
+dotnet restore AzdoMcp.slnx
+dotnet build AzdoMcp.slnx -c Release
+dotnet test --solution AzdoMcp.slnx -c Release
 openspec validate --all --strict
 ```
 
-The tests (xUnit v3) run as an executable, with fakes for HTTP and DPAPI; they need neither an Azure DevOps nor
-admin rights. On Linux or WSL with a Linux SDK, the solution only builds with `-p:EnableWindowsTargeting=true`.
+The tests (xUnit v3) run through Microsoft.Testing.Platform (`global.json`), with fakes for HTTP and DPAPI; they
+need neither an Azure DevOps nor admin rights. `dotnet run --project tests/AzdoMcp.Tests` still works and runs the
+same tests. `Directory.Build.props` turns on the .NET analyzers (`latest-recommended`) and the code style rules of
+`.editorconfig`; every finding breaks the build. Rules are suppressed only in `.editorconfig`, with a reason.
+`EnableWindowsTargeting` is set, so the whole solution also builds on Linux or WSL with a Linux SDK; do not mix
+the Windows and the Linux SDK in the same clone (they overwrite each other's `obj/`).
+
+Coverage like CI (line coverage of `AzdoMcp.Core`, gate in `build/coverage-gate.ps1`):
+
+```powershell
+dotnet test --solution AzdoMcp.slnx -c Release --coverage --coverage-output-format cobertura --results-directory TestResults
+pwsh ./build/coverage-gate.ps1 -Results TestResults
+python3 build/check-licenses.py AzdoMcp.slnx   # no GPL/AGPL dependency
+```
 
 ## Build the manual
 
@@ -52,7 +64,7 @@ tool group, the modes, the footer texts and the command line.
 ## Screenshots
 
 The pictures of the manual (`docs/manual/images/`) and of the README (`docs/assets/`) are screenshots of the real
-Manager. `tools/Screenshots` (not in `AzdoMcp.sln`, not shipped) starts the WPF views on a temporary profile with
+Manager. `tools/Screenshots` (not in `AzdoMcp.slnx`, not shipped) starts the WPF views on a temporary profile with
 placeholder data, an in-memory Azure DevOps (`tests/AzdoMcp.Tests/FakeAzdo.cs`) and two simulated MCP servers on a
 private named pipe, one of them waiting for an approval. It renders each page at twice the size to PNG.
 
@@ -114,14 +126,14 @@ src/
   AzdoMcp.Manager.Core/   view models, wizard, pipe host, client setup (net10.0, testable)
   AzdoMcp.Manager/        WPF tray app AzdoMcp.Manager.exe (net10.0-windows)
 tests/
-  AzdoMcp.Tests/          xUnit v3 as EXE, fakes for HTTP and DPAPI, completeness of the manual
+  AzdoMcp.Tests/          xUnit v3 (Microsoft.Testing.Platform), fakes for HTTP and DPAPI, completeness of the manual
 build/
   Build-Release.ps1       release: build, tests, signing, packages, checksums
   Test-ReleaseSignatures.ps1  signature check of setup, full package and portable zip
   Build-Manual.ps1        manual as HTML and PDF
-  ManualBuilder/          Markdown -> HTML (not in AzdoMcp.sln, not shipped)
+  ManualBuilder/          Markdown -> HTML (not in AzdoMcp.slnx, not shipped)
 tools/
-  Screenshots/            renders the real views to PNG for manual and README (not in AzdoMcp.sln, not shipped)
+  Screenshots/            renders the real views to PNG for manual and README (not in AzdoMcp.slnx, not shipped)
 docs/
   manual/                 user manual (Markdown), images/ with the pictures
   assets/                 pictures of the README
