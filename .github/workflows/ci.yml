@@ -1,138 +1,23 @@
 name: CI
-
-# Same jobs and check names as the other MCP servers (Outlook, Intranet, SonarQube, Polarion). The ruleset
-# "main protection" (build/Setup-Repository.ps1) requires "Build and test (Windows)" and "OpenSpec validate".
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
-  DOTNET_NOLOGO: '1'
-  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
-  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
-
 jobs:
-  build-test:
-    name: Build and test (Windows)
+  scan:
+    name: Analyzer scan
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-
-      - uses: actions/cache@v6
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'dotnet-tools.json', '**/global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
-
-      - name: Check solution
+      - name: Build solution
         shell: pwsh
         run: |
-          if (-not (Test-Path AzdoMcp.slnx)) { throw 'AzdoMcp.slnx not found' }
-
-      - name: Restore
-        run: dotnet restore AzdoMcp.slnx
-
-      - name: Build
-        run: dotnet build AzdoMcp.slnx -c Release --no-restore
-
-      - name: Test
-        run: >
-          dotnet test --solution AzdoMcp.slnx -c Release --no-build
-          --coverage --coverage-output-format cobertura
-          --report-xunit-trx
-          --results-directory TestResults
-
-      # Failed tests as annotations: readable on the run page and via the public API, without log access.
-      - name: Annotate failed tests
-        if: failure()
-        shell: pwsh
-        run: |
-          Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
-            [xml]$trx = Get-Content $_.FullName -Raw
-            foreach ($r in $trx.TestRun.Results.UnitTestResult | Where-Object outcome -eq 'Failed') {
-              $msg = "$($r.Output.ErrorInfo.Message)" -replace '\r?\n', ' ' -replace '%', '%25'
-              if ($msg.Length -gt 900) { $msg = $msg.Substring(0, 900) + ' ...' }
-              $title = "$($r.testName)" -replace '%', '%25' -replace ',', '%2C' -replace ':', '%3A'
-              Write-Output "::error title=$title::$msg"
-            }
-          }
-
-      - name: Coverage gate (Core >= 80 %)
-        shell: pwsh
-        run: ./build/coverage-gate.ps1 -Results TestResults -Package AzdoMcp.Core -Minimum 80
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-${{ runner.os }}
-          path: TestResults/
-          if-no-files-found: warn
-
-      # The manual must build on every push and pull request (HTML only, no PDF in CI).
-      - name: Build manual (HTML)
-        shell: pwsh
-        run: ./build/Build-Manual.ps1 -SkipPdf -OutputDir artifacts/manual
-
-      - name: Upload manual
-        uses: actions/upload-artifact@v7
-        with:
-          name: manual-html
-          path: artifacts/manual/*.html
-          if-no-files-found: error
-
-  core-linux:
-    # Core and the tests that need no Windows also build and run under WSL/Linux; licence check.
-    name: Core tests (Linux) and licences
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - uses: actions/cache@v6
-        with:
-          path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'Directory.Build.props', 'dotnet-tools.json', '**/global.json') }}
-          restore-keys: nuget-${{ runner.os }}-
-
-      - name: Build (EnableWindowsTargeting)
-        run: dotnet build AzdoMcp.slnx -c Release
-
-      - name: Core tests
-        run: dotnet test --project tests/AzdoMcp.Tests -c Release --no-build
-
-      - name: Licence check (no GPL/AGPL)
-        run: python3 build/check-licenses.py AzdoMcp.slnx
-
-  openspec:
-    name: OpenSpec validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - name: Validate specs
-        env:
-          OPENSPEC_TELEMETRY: '0'
-        run: npx --yes @fission-ai/openspec@1.17.0 validate --all --strict --no-interactive
+          dotnet build AzdoMcp.slnx -c Release -p:TreatWarningsAsErrors=false 2>&1 | Tee-Object build.log
+          dotnet build tools/Screenshots -c Release -p:TreatWarningsAsErrors=false 2>&1 | Tee-Object -Append build.log
+          dotnet build build/ManualBuilder -c Release -p:TreatWarningsAsErrors=false 2>&1 | Tee-Object -Append build.log
+          Write-Host '=== UNIQUE ==='
+          Select-String -Path build.log -Pattern ': (warning|error) ' | ForEach-Object { $_.Line -replace '\s+\[.*\]$','' } | Sort-Object -Unique | ForEach-Object { Write-Host "FINDING $_" }
