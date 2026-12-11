@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "../AzdoMcp.sln",
+    "projects": [
+      "src/AzdoMcp.Server/AzdoMcp.Server.csproj",
+      "src/AzdoMcp.Manager/AzdoMcp.Manager.csproj"
+    ]
+  }
+}
