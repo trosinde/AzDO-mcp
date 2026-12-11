@@ -470,7 +470,7 @@ internal static class AnalysisTools
     private static string? MostFrequent(IEnumerable<string?> names) =>
         names.OfType<string>().GroupBy(n => n).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Key).FirstOrDefault();
 
-    private static JsonObject Result(string groupBy, IReadOnlyList<string> metrics, JsonArray rows, JsonObject total, int processed, bool truncated, IReadOnlyCollection<string> notes, int excluded, int counted)
+    private static JsonObject Result(string groupBy, IReadOnlyList<string> metrics, JsonArray rows, JsonObject total, int processed, bool truncated, List<string> notes, int excluded, int counted)
     {
         var o = new JsonObject
         {

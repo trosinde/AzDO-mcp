@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -143,17 +144,17 @@ internal static partial class AiMarking
         var text = new StringBuilder($"{s.LevelText} ({detail})");
         if (s.Unmarked > 0)
         {
-            text.Append($"; {s.UnmarkedText}");
+            text.Append(CultureInfo.InvariantCulture, $"; {s.UnmarkedText}");
         }
 
         if (s.Models.Count > 0)
         {
-            text.Append($"; models {string.Join(", ", s.Models)}");
+            text.Append(CultureInfo.InvariantCulture, $"; models {string.Join(", ", s.Models)}");
         }
 
         if (s.Truncated)
         {
-            text.Append($"; only the newest {PullRequestWriteTools.MaxCommits} commits checked");
+            text.Append(CultureInfo.InvariantCulture, $"; only the newest {PullRequestWriteTools.MaxCommits} commits checked");
         }
 
         return text.ToString();

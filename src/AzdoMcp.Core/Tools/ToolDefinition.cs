@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AzdoMcp.Core.Azdo;
@@ -129,7 +130,7 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
 
         if (v.ValueKind == JsonValueKind.Array)
         {
-            return v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number ? e.GetInt32() : int.Parse(e.GetString()!)).ToList();
+            return v.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.Number ? e.GetInt32() : int.Parse(e.GetString()!, CultureInfo.InvariantCulture)).ToList();
         }
 
         if (v.ValueKind == JsonValueKind.String)

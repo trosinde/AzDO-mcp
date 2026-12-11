@@ -5,7 +5,6 @@ using AzdoMcp.Core.Audit;
 using AzdoMcp.Core.Azdo;
 using AzdoMcp.Core.Connections;
 using AzdoMcp.Core.Permissions;
-using AzdoMcp.Core.Tools;
 using AzdoMcp.Manager.Core.Clients;
 using AzdoMcp.Manager.Core.Ipc;
 using AzdoMcp.Manager.Core.Services;
@@ -370,7 +369,7 @@ public class ConnectionsViewModelTests
     {
         await using var m = new ManagerHarness("AA", "BB");
         var vm = new ConnectionsViewModel(m.Ctx);
-        vm.DefaultProject = vm.DefaultProjectOptions.Single(o => o.Text.StartsWith("BB"));
+        vm.DefaultProject = vm.DefaultProjectOptions.Single(o => o.Text.StartsWith("BB", StringComparison.Ordinal));
         Assert.True(m.H.Proj("BB").Project.IsDefault);
         Assert.False(m.H.Proj("AA").Project.IsDefault);
     }

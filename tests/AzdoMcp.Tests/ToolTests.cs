@@ -195,7 +195,7 @@ public class ToolExecutorTests
         var req = h.Http.Calls.Single();
         Assert.Equal("application/json-patch+json", req.ContentType);
         Assert.Contains("System.LinkTypes.Hierarchy-Reverse", req.Body);
-        Assert.True(h.Records().Last().IsWrite);
+        Assert.True(h.Records()[^1].IsWrite);
         Assert.Equal(["waiting for approval", "OK"], h.Records().Select(x => x.Result));
     }
 

@@ -151,7 +151,7 @@ public class PullRequestWriteTests
         Assert.Contains(h.Http.Requests, x => x.Url.Contains("repositories/web/commits/c1?", StringComparison.Ordinal)); // truncated message read in full
         Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Patch); // preview equals the pull request's commits
 
-        var rec = h.Records().Last();
+        var rec = h.Records()[^1];
         Assert.True(rec.IsWrite);
         Assert.Equal("OK", rec.Result);
     }

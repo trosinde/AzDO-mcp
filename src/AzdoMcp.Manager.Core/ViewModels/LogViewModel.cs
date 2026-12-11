@@ -145,7 +145,7 @@ public sealed class LogViewModel : ObservableObject
         var pending = _ctx.Host.PendingApprovals;
         if (SelectedApproval is null || pending.All(p => p.RequestId != SelectedApproval.RequestId))
         {
-            SelectedApproval = pending.FirstOrDefault();
+            SelectedApproval = pending.Count > 0 ? pending[0] : null;
         }
 
         Tick();

@@ -28,7 +28,7 @@ public class ConnectionTesterTests
         Assert.True(r.Succeeded);
         Assert.Equal(["OPS", "SHOP"], r.Projects);
         Assert.Contains(r.Areas, a => a.Text == "Signed in as Max Muster");
-        Assert.Contains(r.Areas, a => a.Text.StartsWith("Server reachable · API"));
+        Assert.Contains(r.Areas, a => a.Text.StartsWith("Server reachable · API", StringComparison.Ordinal));
         Assert.Equal(Acc.W, r.PatScope![AccessArea.WorkItems]);
         Assert.Equal(Acc.Rn, r.PatScope[AccessArea.Code]);
         Assert.Equal(Acc.Rn, r.PatScope[AccessArea.Test]);

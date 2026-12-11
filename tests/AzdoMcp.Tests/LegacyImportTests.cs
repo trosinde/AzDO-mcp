@@ -1,3 +1,4 @@
+using System.Globalization;
 using AzdoMcp.Core.Connections;
 
 namespace AzdoMcp.Tests;
@@ -7,7 +8,7 @@ public class LegacyImportTests
     private static string WriteV1(TempDir dir, int entries = 3, bool samePat = true, string collection = Fake.Collection)
     {
         var projects = string.Join(",\n", Enumerable.Range(1, entries).Select(i =>
-            $$"""    "P{{i}}": { "baseUrl": "{{collection}}/Project{{i}}", "pat": "{{Fake.Pat}}{{(samePat ? "" : i.ToString())}}" }"""));
+            $$"""    "P{{i}}": { "baseUrl": "{{collection}}/Project{{i}}", "pat": "{{Fake.Pat}}{{(samePat ? "" : i.ToString(CultureInfo.InvariantCulture))}}" }"""));
         var path = Path.Combine(dir.Path, "config.json");
         File.WriteAllText(path, $$"""
             {

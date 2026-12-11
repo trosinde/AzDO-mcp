@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AzdoMcp.Core;
 using AzdoMcp.Core.Permissions;
@@ -37,7 +38,7 @@ public class ManualCompletenessTests
         var chapter = Chapter(ToolsChapter, report);
         foreach (var tool in ToolCatalog.All.Where(t => !ManualText.ContainsWord(chapter, t.Name)))
         {
-            report.AppendLine($"  {tool.Name} (ToolCatalog, group \"{tool.Group.Display()}\")");
+            report.AppendLine(CultureInfo.InvariantCulture, $"  {tool.Name} (ToolCatalog, group \"{tool.Group.Display()}\")");
         }
 
         Assert.True(report.Length == 0, $"Missing in the tools chapter {Describe(ToolsChapter)}:\n{report}");
@@ -87,7 +88,7 @@ public class ManualCompletenessTests
         var chapter = Chapter(UpdateChapter, report);
         foreach (var (text, source) in required.Where(r => !chapter.Contains(r.Text, StringComparison.Ordinal)))
         {
-            report.AppendLine($"  \"{text}\" ({source})");
+            report.AppendLine(CultureInfo.InvariantCulture, $"  \"{text}\" ({source})");
         }
 
         Assert.True(report.Length == 0, $"Missing in the update chapter {Describe(UpdateChapter)}:\n{report}");
@@ -100,7 +101,7 @@ public class ManualCompletenessTests
         var chapter = Chapter(ReferenceChapter, report);
         foreach (var (text, source) in Commands.Where(c => !ManualText.ContainsWord(chapter, c.Text)))
         {
-            report.AppendLine($"  \"{text}\" ({source})");
+            report.AppendLine(CultureInfo.InvariantCulture, $"  \"{text}\" ({source})");
         }
 
         Assert.True(report.Length == 0, $"Missing in the reference chapter {Describe(ReferenceChapter)}:\n{report}");
@@ -114,7 +115,7 @@ public class ManualCompletenessTests
             return M.Plain[file];
         }
 
-        report.AppendLine($"  chapter file {prefix}*.md not found in {M.Directory}");
+        report.AppendLine(CultureInfo.InvariantCulture, $"  chapter file {prefix}*.md not found in {M.Directory}");
         return string.Empty;
     }
 
