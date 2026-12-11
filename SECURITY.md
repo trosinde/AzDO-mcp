@@ -11,6 +11,7 @@ You will get an answer as soon as the maintainer has reviewed the report.
 ## Release signing
 
 Regular releases (tags without `-`) are signed with the code signing certificate of AzDO MCP Manager. Its public
-part will be committed as `build/signing/AzdoMcp.cer`.
+part is committed as `build/signing/AzdoMcp.cer`.
 
-- SHA-1 thumbprint: pending (extracted from the signed v2.6.0 release, see `/setup-repository`)
+- SHA-1 thumbprint: AAEA1A87A2BB82C33D1B70AD73EA946C65179C4F
+- Valid until: 2029-12-05
