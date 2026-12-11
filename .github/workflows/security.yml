@@ -92,7 +92,7 @@ jobs:
 
       # EnableWindowsTargeting lets the WPF projects restore on Linux (no build needed for the SBOM).
       - name: Restore
-        run: dotnet restore AzdoMcp.sln -p:EnableWindowsTargeting=true
+        run: dotnet restore AzdoMcp.slnx -p:EnableWindowsTargeting=true
 
       - name: SBOM (CycloneDX)
         run: |
