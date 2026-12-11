@@ -204,9 +204,11 @@ public class GitAnalysisToolTests
     [Fact]
     public async Task Branches_ahead_behind_and_stale_without_pr()
     {
+        // The tool compares with the real clock: main must stay recent, whatever day the test runs.
+        var recent = DateTimeOffset.UtcNow.AddDays(-1).ToString("o", CultureInfo.InvariantCulture);
         using var h = new Harness("SHOP");
         h.Http.On("/repositories/app/stats/branches", Az.List(
-            new JsonObject { ["name"] = "main", ["isBaseVersion"] = true, ["aheadCount"] = 0, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "a1", ["committer"] = new JsonObject { ["date"] = "2026-11-10T00:00:00Z" }, ["author"] = new JsonObject { ["name"] = "Max Muster" } } },
+            new JsonObject { ["name"] = "main", ["isBaseVersion"] = true, ["aheadCount"] = 0, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "a1", ["committer"] = new JsonObject { ["date"] = recent }, ["author"] = new JsonObject { ["name"] = "Max Muster" } } },
             new JsonObject { ["name"] = "feature/a", ["aheadCount"] = 3, ["behindCount"] = 5, ["commit"] = new JsonObject { ["commitId"] = "b2", ["committer"] = new JsonObject { ["date"] = "2026-01-01T00:00:00Z" } } },
             new JsonObject { ["name"] = "feature/b", ["aheadCount"] = 1, ["behindCount"] = 0, ["commit"] = new JsonObject { ["commitId"] = "c3", ["committer"] = new JsonObject { ["date"] = "2026-01-01T00:00:00Z" } } }));
         h.Http.On("/repositories/app/pullrequests", Az.List(Az.Pr(7, "active", "2026-11-01T00:00:00Z") is var pr && (pr["sourceRefName"] = "refs/heads/feature/b") is not null ? pr : pr));
