@@ -2,7 +2,7 @@
 
 ## Purpose
 
-AzDO MCP Manager connects AI assistants such as Claude Code, Claude Desktop, OpenCode or VS Code with GitHub Copilot to Azure DevOps. The assistant can then query work items, pull requests, branches, builds, releases, test results and iterations and, if you allow it, create and change work items. Instead of clicking through Azure DevOps, you ask a question:
+AzDO MCP Manager connects AI assistants such as Claude Code, Claude Desktop, GitHub Copilot (CLI or VS Code) or OpenCode to Azure DevOps. The assistant can then query work items, pull requests, branches, builds, releases, test results and iterations and, if you allow it, create and change work items. Instead of clicking through Azure DevOps, you ask a question:
 
 > Show the open bugs in SHOP · show me work item 4711 from SHOP
 

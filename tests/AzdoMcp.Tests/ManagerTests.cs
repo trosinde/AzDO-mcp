@@ -1212,9 +1212,10 @@ public class ClientConfigWriterTests
     {
         await using var m = new ManagerHarness();
         var vm = new ClientsViewModel(m.Ctx);
-        Assert.Equal(["Claude Code", "Claude Desktop", "OpenCode", "VS Code / GitHub Copilot"], vm.Cards.Select(c => c.Name));
+        Assert.Equal(["Claude Code", "Claude Desktop", "Copilot CLI", "VS Code", "OpenCode"], vm.Cards.Select(c => c.Name));
+        Assert.Equal(["Claude", "GitHub Copilot", "OpenCode"], vm.Tools.Select(t => t.Name));
         Assert.All(vm.Cards, c => Assert.Equal("not set up", c.Status.Text));
-        vm.Cards[0].Actions[0].Command.Execute(null);
+        vm.Cards[0].Actions.Single(a => a.Text == "Copy command").Command.Execute(null);
         Assert.Equal(m.Ctx.Clients.ClaudeCodeCommand, m.Dialogs.Clipboard);
         vm.Cards[1].Actions[0].Command.Execute(null);
         Assert.Equal("set up", vm.Cards[1].Status.Text);

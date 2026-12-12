@@ -55,7 +55,9 @@ Notes on the PAT:
 |---|---|---|
 | Claude Code | Copy the command or run it directly | via the command `claude mcp add` (user scope) |
 | Claude Desktop | Entry with one click | `%APPDATA%\Claude\claude_desktop_config.json` |
-| OpenCode | Entry with one click | `%USERPROFILE%\.config\opencode\opencode.jsonc` (or `opencode.json` if only that file exists) |
+| GitHub Copilot CLI | Entry with one click or copy the command | `%USERPROFILE%\.copilot\mcp-config.json` or the command `copilot mcp add` |
+| OpenCode 1.x and 2.x | Entry with one click; in WSL copy the entry or the prompt | `%USERPROFILE%\.config\opencode\opencode.jsonc` (or `opencode.json` if only that file exists); in WSL `~/.config/opencode/opencode.json` |
+| OpenCode Desktop | no configuration of its own | uses the configuration of the OpenCode server it connects to |
 | VS Code / GitHub Copilot | Entry with one click, for the user or a workspace | `%APPDATA%\Code\User\mcp.json` or `.vscode\mcp.json` in the workspace |
 
 The client must be installed. For Claude Code, the command `claude` must be on the search path so that “Run” works; otherwise copy the command. For VS Code, use GitHub Copilot in agent mode. Details in [MCP clients](05-mcp-clients.md).

@@ -17,6 +17,7 @@ these artboards.
 | `Tray.dc.html` (toast) | 6 · Approval toast | `Tray/ApprovalWindow.xaml` | `ApprovalRequest` (Core/Ipc) |
 | `Erkennung.dc.html` | 7 · Project discovery | `Views/ProjectDiscoveryView.xaml` (step “Projects” of the wizard) | `SetupWizardViewModel` |
 | `NeuEinlesen.dc.html` | 8 · Rescan | `Views/ProjectRescanView.xaml` | `ProjectRescanViewModel` |
+| `ClientsTools.dc.html` | 9 · Connect MCP clients, tool cards (English, current; change `unify-client-setup`) – template for all MCP servers of the family | `Views/ClientsView.xaml` | `ClientsViewModel` (`ToolCard`, `ClientCard`) |
 
 Frame (title bar, navigation, footer “User installation · no admin”, “v… · Updates: …”): `MainWindow.xaml`. Colours,
 pills and traffic lights: `Themes/Theme.xaml`.
@@ -36,8 +37,8 @@ tool group, effective permission on the right; style as artboards 2 and 4) → *
   projects instead of a check box “default connection” (the default applies per project) – too narrow at 1120 px otherwise.
 - **Project discovery**: all new projects with at least one readable area are preselected (even code only);
   the artboard shows such a project unchecked.
-- **MCP clients**: each card also has the section “Setup prompt” with “Copy prompt” and a test question; status
-  “check” (yellow) when OpenCode contains a `servers` block under `mcp` (no artboard).
+- **MCP clients**: replaced by artboard 9 (`ClientsTools.dc.html`): one card per tool with a CLI | Desktop toggle,
+  folded setup prompt, Copilot CLI and OpenCode 1.x/2.x and WSL.
 - **Short names**: “alias” is called “short name” in the UI; under “Connections & PATs” there is a field per project
   below the projects box to rename it (no artboard).
 - **Permission display**: instead of one traffic light per area (write / read only / no access), all pages show

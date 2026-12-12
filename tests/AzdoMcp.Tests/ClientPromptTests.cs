@@ -15,7 +15,7 @@ public class ClientPromptTests
         AppDirectory = Path.Combine(dir.Path, "Local", "AzdoMcp", "current"),
     });
 
-    private static readonly ClientKind[] All = [ClientKind.ClaudeCode, ClientKind.ClaudeDesktop, ClientKind.OpenCode, ClientKind.VsCode];
+    private static readonly ClientKind[] All = [ClientKind.ClaudeCode, ClientKind.ClaudeDesktop, ClientKind.CopilotCli, ClientKind.VsCode, ClientKind.OpenCode];
 
     [Fact]
     public void Claude_code_prompt_runs_add_and_checks_list()
@@ -29,16 +29,44 @@ public class ClientPromptTests
     }
 
     [Fact]
-    public void Opencode_prompt_names_entry_and_fixes_wrapper()
+    public void Opencode_prompt_checks_version_and_keeps_both_formats()
     {
         using var dir = new TempDir();
         var s = Setup(dir);
         var p = s.Prompt(ClientKind.OpenCode);
+        Assert.StartsWith("First run opencode --version.", p, StringComparison.Ordinal);
         Assert.Contains(s.OpenCodeConfig, p);
         Assert.Contains("\"azure-devops\": " + s.OpenCodeEntry().ToJsonString(), p);
         Assert.Contains("\"type\":\"local\"", p);
-        Assert.Contains("intermediate key “servers”", p);
+        Assert.Contains("with OpenCode 2.x under “mcp” → “servers”", p);
+        Assert.Contains("Do not move other servers between the two levels.", p);
+        Assert.DoesNotContain("move its entries up", p);
         Assert.Contains("backup copy", p);
+    }
+
+    [Fact]
+    public void Opencode_wsl_prompt_uses_mnt_path()
+    {
+        using var dir = new TempDir();
+        var s = Setup(dir);
+        var p = s.OpenCodeWslPrompt();
+        Assert.Contains("~/.config/opencode/opencode.json in WSL", p);
+        Assert.Contains(s.OpenCodeWslExePath, p);
+        Assert.Contains("opencode --version", p);
+    }
+
+    [Fact]
+    public void Copilot_cli_prompt_runs_add_and_checks_list()
+    {
+        using var dir = new TempDir();
+        var s = Setup(dir);
+        var p = s.Prompt(ClientKind.CopilotCli);
+        Assert.Contains(s.CopilotCliCommand, p);
+        Assert.Contains("~/.copilot/mcp-config.json", p);
+        Assert.Contains("copilot mcp list", p);
+        Assert.Contains("tokens", p);
+        Assert.Equal("Paste into Copilot CLI", ClientSetupService.PromptTarget(ClientKind.CopilotCli));
+        Assert.Equal("Paste into Copilot Chat in agent mode", ClientSetupService.PromptTarget(ClientKind.VsCode));
     }
 
     [Fact]
@@ -73,12 +101,12 @@ public class ClientPromptTests
             Projects = [new ProjectEntry { Name = "Demo Project One", Alias = "SHOP", IsDefault = true }],
         }, Fake.Pat);
         var vm = new ClientsViewModel(m.Ctx);
-        foreach (var card in vm.Cards)
+        foreach (var prompt in vm.Cards.Select(c => c.Prompt).Append(m.Ctx.Clients.OpenCodeWslPrompt()))
         {
-            Assert.DoesNotContain(Fake.Pat, card.Prompt);
-            Assert.DoesNotContain("azdo.example.local", card.Prompt);
-            Assert.DoesNotContain("Demo Project One", card.Prompt);
-            Assert.Contains("tokens", card.Prompt);
+            Assert.DoesNotContain(Fake.Pat, prompt);
+            Assert.DoesNotContain("azdo.example.local", prompt);
+            Assert.DoesNotContain("Demo Project One", prompt);
+            Assert.Contains("tokens", prompt);
         }
     }
 
@@ -105,22 +133,28 @@ public class ClientPromptTests
     }
 
     [Fact]
-    public async Task Opencode_wrapper_is_flagged()
+    public async Task Opencode_servers_block_is_valid_and_duplicate_is_flagged()
     {
         await using var m = new ManagerHarness();
         var path = m.Ctx.Clients.OpenCodeConfig;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, """
-            { "mcp": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] }, "servers": { "other": { "type": "local" } } } }
+            { "mcp": { "servers": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] }, "other": { "type": "local" } } } }
             """);
         var state = m.Ctx.Clients.Detect(ClientKind.OpenCode);
-        Assert.Equal(ClientSetupService.OpenCodeWrapperWarning, state.Warning);
+        Assert.True(state.IsConfigured);
+        Assert.Null(state.Warning);
+        Assert.Equal("format 2.x", state.Detail);
         var card = new ClientsViewModel(m.Ctx).Cards.Single(c => c.Kind == ClientKind.OpenCode);
-        Assert.Equal(("check", "y"), (card.Status.Text, card.Status.Tone));
-        Assert.Equal(ClientSetupService.OpenCodeWrapperWarning, card.Warning);
+        Assert.Equal(("set up · format 2.x", "g"), (card.Status.Text, card.Status.Tone));
 
-        File.WriteAllText(path, """{ "mcp": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] } } }""");
-        Assert.Null(m.Ctx.Clients.Detect(ClientKind.OpenCode).Warning);
+        File.WriteAllText(path, """
+            { "mcp": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] }, "servers": { "azure-devops": { "type": "local", "command": ["azdo-mcp.exe", "--stdio"] } } } }
+            """);
+        Assert.Equal(ClientSetupService.OpenCodeDuplicateWarning, m.Ctx.Clients.Detect(ClientKind.OpenCode).Warning);
+        card = new ClientsViewModel(m.Ctx).Cards.Single(c => c.Kind == ClientKind.OpenCode);
+        Assert.Equal(("check", "y"), (card.Status.Text, card.Status.Tone));
+        Assert.Equal(ClientSetupService.OpenCodeDuplicateWarning, card.Warning);
     }
 
     [Fact]
