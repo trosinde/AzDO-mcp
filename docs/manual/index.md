@@ -2,7 +2,7 @@
 
 **Azure DevOps for your AI assistant – you decide what it may do.**
 
-Manual for users and for IT. It describes how to install AzDO MCP Manager, set up connections to Azure DevOps, connect your AI assistant (Claude Code, Claude Desktop, OpenCode, VS Code with GitHub Copilot) and decide which tools the assistant may run without asking, only with your approval or not at all. It also covers all tools, the log, the messages and the command line.
+Manual for users and for IT. It describes how to install AzDO MCP Manager, set up connections to Azure DevOps, connect your AI assistant (Claude Code, Claude Desktop, GitHub Copilot CLI, VS Code with GitHub Copilot, OpenCode) and decide which tools the assistant may run without asking, only with your approval or not at all. It also covers all tools, the log, the messages and the command line.
 
 <!-- Title page: everything above "## Contents" becomes the title page of the PDF (build/ManualBuilder). The build script adds version and date. -->
 

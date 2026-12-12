@@ -11,7 +11,7 @@
 </div>
 
 You no longer want to click work items, pull requests, pipelines and test results together but simply ask – in
-Claude Code, Claude Desktop, OpenCode or VS Code with GitHub Copilot. AzDO MCP Manager connects your AI assistant to
+Claude Code, Claude Desktop, GitHub Copilot (CLI or VS Code) or OpenCode. AzDO MCP Manager connects your AI assistant to
 Azure DevOps Server (on-prem) and Azure DevOps Services. Your personal access token (PAT) stays encrypted on your
 computer, and you decide what the assistant may read, change or only do after your approval. For Windows, without
 admin rights.
@@ -39,10 +39,10 @@ Write is off per project at first. Every tool group and every tool is set to “
 
 ### One click for your assistant
 
-The page “MCP clients” adds the server to Claude Code, Claude Desktop, OpenCode or VS Code/Copilot with one click –
-without editing JSON by hand. Alternatively you copy a ready prompt, and the assistant sets up the server itself.
+The page “MCP clients” adds the server to Claude Code, Claude Desktop, GitHub Copilot CLI, VS Code or OpenCode
+(1.x and 2.x, also in WSL) with one click – without editing JSON by hand. Alternatively you copy a ready prompt, and the assistant sets up the server itself.
 
-<img src="docs/assets/feature-clients.png" width="720" alt="Page MCP clients with one card each for Claude Code, Claude Desktop, OpenCode and VS Code/Copilot and their setup status">
+<img src="docs/assets/feature-clients.png" width="720" alt="Page MCP clients with one card each for Claude, GitHub Copilot and OpenCode, a toggle between command-line and desktop variant and their setup status">
 
 ### Ask instead of clicking
 
@@ -105,10 +105,9 @@ Done:
 - **Code and test analysis** – pull requests, branches, pipelines, test results, links and metrics
 - **Release and manual** – signed releases with checksums, manual as PDF, this README
 - **English** – user interface, server messages, manual and screenshots in English
-
-In progress:
-
 - **Pull requests with AI marking** – open pull requests and mark them from the AI trailers of their commits
+- **Security scanning** – CodeQL, dependency scan and SBOM in every release
+- **Unified client page** – one card per tool (Claude, GitHub Copilot, OpenCode), GitHub Copilot CLI, OpenCode 1.x/2.x and WSL
 
 Every change is first described in [`openspec/changes/`](openspec/changes) and then implemented – see
 [Development](docs/development.md#way-of-working-spec-driven-with-openspec).
