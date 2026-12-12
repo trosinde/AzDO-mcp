@@ -62,7 +62,7 @@ public sealed class ClientSetupService(ManagerEnvironment env, TimeProvider? tim
 
     public string ClaudeCodeConfig => Path.Combine(env.UserProfile, ".claude.json");
 
-    public string CopilotCliConfig => Path.Combine(env.UserProfile, ".copilot", "mcp-config.json");
+    public string CopilotCliConfig => Path.Join(env.UserProfile, ".copilot", "mcp-config.json");
 
     public const string OpenCodeWslConfig = "~/.config/opencode/opencode.json";
 

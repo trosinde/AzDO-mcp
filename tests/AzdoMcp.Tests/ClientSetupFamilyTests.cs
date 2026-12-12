@@ -10,10 +10,10 @@ public class ClientSetupFamilyTests
 {
     private static ClientSetupService Setup(TempDir dir) => new(new ManagerEnvironment
     {
-        LocalAppData = Path.Combine(dir.Path, "Local"),
-        AppData = Path.Combine(dir.Path, "Roaming"),
+        LocalAppData = Path.Join(dir.Path, "Local"),
+        AppData = Path.Join(dir.Path, "Roaming"),
         UserProfile = dir.Path,
-        AppDirectory = Path.Combine(dir.Path, "Local", "AzdoMcp", "current"),
+        AppDirectory = Path.Join(dir.Path, "Local", "AzdoMcp", "current"),
     });
 
     [Fact]
@@ -21,7 +21,7 @@ public class ClientSetupFamilyTests
     {
         using var dir = new TempDir();
         var s = Setup(dir);
-        Assert.Equal(Path.Combine(dir.Path, ".copilot", "mcp-config.json"), s.CopilotCliConfig);
+        Assert.Equal(Path.Join(dir.Path, ".copilot", "mcp-config.json"), s.CopilotCliConfig);
         Assert.False(s.Detect(ClientKind.CopilotCli).IsConfigured);
 
         Directory.CreateDirectory(Path.GetDirectoryName(s.CopilotCliConfig)!);
@@ -47,8 +47,8 @@ public class ClientSetupFamilyTests
         var s = Setup(dir);
         Assert.Equal($"copilot mcp add azure-devops -- \"{s.ExePath}\" --stdio", s.CopilotCliCommand);
         Assert.Null(ClientSetupService.FindCopilotCli(dir.Path));
-        File.WriteAllText(Path.Combine(dir.Path, "copilot.cmd"), "");
-        Assert.Equal(Path.Combine(dir.Path, "copilot.cmd"), ClientSetupService.FindCopilotCli(dir.Path));
+        File.WriteAllText(Path.Join(dir.Path, "copilot.cmd"), "");
+        Assert.Equal(Path.Join(dir.Path, "copilot.cmd"), ClientSetupService.FindCopilotCli(dir.Path));
     }
 
     [Fact]
