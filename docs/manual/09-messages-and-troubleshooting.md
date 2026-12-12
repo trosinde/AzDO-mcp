@@ -249,17 +249,25 @@ If a tool is blocked in single projects, its description for the assistant also 
 | “Quoted name expected.” | A name is not in quotes. |
 | “String not closed.” | A quote is missing. |
 
-**Cause:** the configuration file of the client is faulty; the card shows “File faulty”. The Manager deliberately does not change a faulty file.
+**Cause:** the configuration file of the client is faulty; the side shows “File faulty”. The Manager deliberately does not change a faulty file.
 
 **Action:** fix the file in an editor, or use “Copy prompt” and let the assistant do the setup ([MCP clients](05-mcp-clients.md)). Without a reason text (only a Windows message): the file is read-only or open in the client – quit the client and try again.
 
-### OpenCode: entry under “servers”
+### OpenCode: entry on both levels
 
-> ““servers” under “mcp” is not a valid entry – use the prompt or fix the file”
+> ““azure-devops” is under “mcp” and under “mcp” → “servers” – keep one”
 
-**Cause:** `opencode.json` has an intermediate key `servers` under `mcp` that OpenCode does not know. The card shows “check”.
+**Cause:** `opencode.json` has the entry `azure-devops` twice: directly under `mcp` (OpenCode 1.x) and under `mcp` → `servers` (OpenCode 2.x). The OpenCode side shows “check”.
 
-**Action:** “Copy prompt” and paste it into OpenCode; the prompt moves the entries up one level.
+**Action:** keep the level of your OpenCode version (`opencode --version`) and delete the other entry, or “Copy prompt” and paste it into OpenCode.
+
+### Copilot CLI not found
+
+> “Copilot CLI (“copilot”) not found on PATH – copy the command or write the file.”
+
+**Cause:** the command `copilot` is not on the search path (`PATH`).
+
+**Action:** “Write to config” writes the entry without the CLI; or “Copy command” and run it in a terminal where `copilot` works.
 
 ### Claude Code not found
 
