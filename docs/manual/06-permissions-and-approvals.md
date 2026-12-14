@@ -122,9 +122,9 @@ Open requests also appear in the “Log” with the result “waiting for approv
 
 ## Pause all servers
 
-In the “Overview”, “Stop” pauses all running servers: every tool call is denied with “Paused by the user”, also calls with the mode “Allowed”. The status shows “MCP server paused”, the tray menu “Server paused”. “Resume” ends the pause.
+In the “Overview”, “Stop” pauses all running servers: every tool call is denied with “Paused by the user”, also calls with the mode “Allowed”. The tray menu does the same with “Stop all server instances” and “Resume all server instances”. While paused, the status shows “MCP server paused”, the tray menu “Server paused”, and the tray icon is grey with pause bars. “Resume” ends the pause.
 
-“Restart” in the “Overview” or “Restart servers” in the tray menu makes all running servers reload connections and permissions.
+“Restart” in the “Overview” makes all running servers reload connections and permissions.
 
 ## Blocked calls
 

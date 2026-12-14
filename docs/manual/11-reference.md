@@ -82,7 +82,7 @@ Messages:
 | “PAT for azdo-example not readable – please replace it” | Enter the PAT again in the Manager ([Messages and troubleshooting](09-messages-and-troubleshooting.md)). |
 | Errors from Azure DevOps, e.g. “401 PAT expired or invalid.” | See [Messages and troubleshooting](09-messages-and-troubleshooting.md). |
 
-Running servers notice the `connections.json` changed with `--apply` by themselves and send the client the new tool list. If in doubt, choose “Restart servers” in the tray menu.
+Running servers notice the `connections.json` changed with `--apply` by themselves and send the client the new tool list. If in doubt, choose “Restart” in the “Overview”.
 
 ### `--version`
 
@@ -93,7 +93,7 @@ Prints name and version of the server (`azdo-mcp <version>`), exit code 0.
 | Call | Effect |
 |---|---|
 | `AzdoMcp.Manager.exe` | Starts the Manager and opens the window. If it is already running, a second start only brings the window to the front. |
-| `AzdoMcp.Manager.exe --minimized` | Starts the Manager as a tray icon only. This is how “Start at sign-in” and the restart after an update start it. |
+| `AzdoMcp.Manager.exe --minimized` | Starts the Manager as a tray icon only. This is how “Start with Windows” and the restart after an update start it. |
 
 ## Paths
 
@@ -103,8 +103,8 @@ Prints name and version of the server (`azdo-mcp <version>`), exit code 0.
 | `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe` | MCP server; the path stays the same on updates |
 | `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp.Manager.exe` | AzDO MCP Manager |
 | `%LOCALAPPDATA%\AzdoMcpData\` | User data; kept on update and uninstall |
-| `%LOCALAPPDATA%\AzdoMcpData\logs\` | Log, one file per day; tray menu “Open log folder” |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AzdoMcpManager` | “Start at sign-in” (only when on) |
+| `%LOCALAPPDATA%\AzdoMcpData\logs\` | Log, one file per day; page “Log” in the Manager |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, value `AzdoMcpManager` | “Start with Windows” (only when on) |
 | Start menu “AzDO MCP Manager” | Shortcut of the installed version |
 
 ## Files in the data folder

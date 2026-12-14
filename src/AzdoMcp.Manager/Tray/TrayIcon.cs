@@ -3,23 +3,40 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using System.Windows.Media.Imaging;
-using AzdoMcp.Core.Connections;
 using Forms = System.Windows.Forms;
 
 namespace AzdoMcp.Manager.Tray;
 
-/// <summary>Notification-area icon: app glyph plus an Ampel dot; left double-click opens, right-click shows the menu.</summary>
+/// <summary>Tray icon states, the same in every MCP server of the family.</summary>
+public enum TrayState
+{
+    /// <summary>All connections OK.</summary>
+    Running,
+
+    /// <summary>Approval waiting or a PAT expires soon (yellow dot).</summary>
+    Attention,
+
+    /// <summary>A connection not usable or its PAT expired (red dot).</summary>
+    Error,
+
+    /// <summary>All server instances stopped (grey with pause bars).</summary>
+    Stopped,
+}
+
+/// <summary>Notification-area icon; a click shows the menu, a double-click opens the Manager.</summary>
 public sealed class TrayIcon : IDisposable
 {
+    public const string AppName = "AzDO MCP Manager";
+
     private readonly Forms.NotifyIcon _icon = new();
     private Icon? _current;
 
     public TrayIcon()
     {
-        _icon.Text = "AzDO MCP Manager";
+        _icon.Text = AppName;
         _icon.MouseUp += (_, e) =>
         {
-            if (e.Button == Forms.MouseButtons.Right || e.Button == Forms.MouseButtons.Left)
+            if (e.Button is Forms.MouseButtons.Right or Forms.MouseButtons.Left)
             {
                 MenuRequested?.Invoke(this, EventArgs.Empty);
             }
@@ -32,7 +49,7 @@ public sealed class TrayIcon : IDisposable
             }
         };
         _icon.BalloonTipClicked += (_, _) => BalloonClicked?.Invoke(this, EventArgs.Empty);
-        SetStatus(StatusLevel.Ok, "AzDO MCP Manager");
+        SetStatus(TrayState.Running, AppName);
         _icon.Visible = true;
     }
 
@@ -42,10 +59,10 @@ public sealed class TrayIcon : IDisposable
 
     public event EventHandler? BalloonClicked;
 
-    public void SetStatus(StatusLevel level, string tooltip)
+    public void SetStatus(TrayState state, string tooltip)
     {
         var old = _current;
-        _current = CreateIcon(level, 32);
+        _current = CreateIcon(state, 32);
         _icon.Icon = _current;
         _icon.Text = tooltip.Length > 63 ? tooltip[..63] : tooltip;
         if (old is not null)
@@ -58,8 +75,11 @@ public sealed class TrayIcon : IDisposable
     public void ShowBalloon(string title, string text, bool warning) =>
         _icon.ShowBalloonTip(8000, title, text, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
 
-    /// <summary>The app glyph from the UI proposal (three squares and a plus), optionally with a status dot.</summary>
-    public static Icon CreateIcon(StatusLevel? level, int size)
+    /// <summary>
+    /// The app glyph (three squares and a plus) in white on a blue tile, with a status dot (yellow, red) top right,
+    /// or grey with pause bars when stopped.
+    /// </summary>
+    public static Icon CreateIcon(TrayState state, int size)
     {
         using var bmp = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bmp))
@@ -67,27 +87,42 @@ public sealed class TrayIcon : IDisposable
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
             var s = size / 24f;
-            using var pen = new Pen(Color.FromArgb(0x00, 0x5F, 0xB8), 2.4f * s) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
-            void Square(float x, float y) => g.DrawPath(pen, Rounded(x * s, y * s, 7 * s, 7 * s, 1.5f * s));
-            Square(3, 3);
-            Square(14, 3);
-            Square(3, 14);
-            g.DrawLine(pen, 14 * s, 17.5f * s, 21 * s, 17.5f * s);
-            g.DrawLine(pen, 17.5f * s, 14 * s, 17.5f * s, 21 * s);
-
-            if (level is { } l)
+            var tile = state == TrayState.Stopped ? Color.FromArgb(0x8A, 0x8A, 0x8A) : Color.FromArgb(0x00, 0x5F, 0xB8);
+            using (var bg = new SolidBrush(tile))
+            using (var path = Rounded(1 * s, 1 * s, 22 * s, 22 * s, 5 * s))
             {
-                var color = l switch
-                {
-                    StatusLevel.Ok => Color.FromArgb(0x10, 0x7C, 0x10),
-                    StatusLevel.Warning => Color.FromArgb(0xE3, 0xB1, 0x00),
-                    _ => Color.FromArgb(0xC4, 0x2B, 0x1C),
-                };
-                var d = size * 0.42f;
-                using var ring = new SolidBrush(Color.White);
+                g.FillPath(bg, path);
+            }
+
+            using var pen = new Pen(Color.White, 1.8f * s) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round };
+            void Square(float x, float y)
+            {
+                using var p = Rounded(x * s, y * s, 5 * s, 5 * s, 1 * s);
+                g.DrawPath(pen, p);
+            }
+
+            Square(5.5f, 5.5f);
+            Square(5.5f, 13.5f);
+            if (state == TrayState.Stopped)
+            {
+                using var bar = new SolidBrush(Color.White);
+                g.FillRectangle(bar, 13 * s, 12 * s, 2 * s, 7 * s);
+                g.FillRectangle(bar, 17 * s, 12 * s, 2 * s, 7 * s);
+            }
+            else
+            {
+                Square(13.5f, 5.5f);
+                g.DrawLine(pen, 13.5f * s, 16 * s, 18.5f * s, 16 * s);
+                g.DrawLine(pen, 16 * s, 13.5f * s, 16 * s, 18.5f * s);
+            }
+
+            if (state is TrayState.Attention or TrayState.Error)
+            {
+                var color = state == TrayState.Attention ? Color.FromArgb(0xE3, 0xB1, 0x00) : Color.FromArgb(0xC4, 0x2B, 0x1C);
                 using var dot = new SolidBrush(color);
-                g.FillEllipse(ring, size - d - 0.5f, size - d - 0.5f, d + 0.5f, d + 0.5f);
-                g.FillEllipse(dot, size - d + 1.5f, size - d + 1.5f, d - 3f, d - 3f);
+                using var ring = new Pen(Color.White, 1.2f * s);
+                g.FillEllipse(dot, 16 * s, 0, 8 * s, 8 * s);
+                g.DrawEllipse(ring, 16 * s, 0, 8 * s, 8 * s);
             }
         }
 
@@ -96,7 +131,7 @@ public sealed class TrayIcon : IDisposable
 
     public static BitmapSource WindowIcon()
     {
-        var icon = CreateIcon(null, 32);
+        var icon = CreateIcon(TrayState.Running, 32);
         try
         {
             return Imaging.CreateBitmapSourceFromHIcon(icon.Handle, System.Windows.Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
