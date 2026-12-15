@@ -79,15 +79,16 @@ public sealed class ApprovalFlowTests : IAsyncDisposable
     [Fact]
     public async Task No_answer_is_denied_after_timeout_and_withdrawn()
     {
-        var closed = new List<string>();
-        _host.ApprovalClosed += (_, id) => closed.Add(id);
+        var closed = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        _host.ApprovalClosed += (_, id) => closed.Enqueue(id);
         var call = Update();
         var req = await NextRequest();
         var result = await call;
         Assert.True(result.IsError);
         Assert.Contains("No answer – denied", result.Text);
-        await Eventually.True(() => _host.PendingApprovals.Count == 0);
-        Assert.Contains(req.RequestId, closed);
+        // The host removes the approval first and raises the event afterwards, so wait for the event.
+        await Eventually.True(() => closed.Contains(req.RequestId));
+        Assert.Empty(_host.PendingApprovals);
         Assert.Equal(req.ExpiresAt - req.CreatedAt, TimeSpan.FromMilliseconds(400));
         Assert.DoesNotContain(_h.Http.Requests, r => r.Method == HttpMethod.Patch);
     }
