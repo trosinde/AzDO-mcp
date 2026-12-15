@@ -27,6 +27,27 @@ internal sealed class FakeUpdateBackend : IUpdateBackend
 
 public class UpdaterStatusTests
 {
+    [Theory]
+    [InlineData("2.1.0-rc.1", true)]
+    [InlineData("2.1.0", false)]
+    [InlineData("", false)]
+    public void Prerelease_installation_follows_prereleases(string installed, bool expected)
+    {
+        Assert.Equal(expected, UpdateSettings.IncludePrereleases(installed));
+    }
+
+    [Fact]
+    public void Running_manager_checks_every_six_hours()
+    {
+        Assert.Equal(TimeSpan.FromHours(6), UpdateSettings.CheckInterval);
+    }
+
+    [Fact]
+    public void Github_releases_are_the_default_feed()
+    {
+        Assert.Equal("github:trosinde/AzDO-mcp", new UpdateSettings().Source);
+    }
+
     [Fact]
     public void Portable_never_offers_updates()
     {
