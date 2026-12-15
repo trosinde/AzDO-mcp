@@ -109,7 +109,8 @@ public partial class App : Application
 
         _vm.PropertyChanged += (_, a) =>
         {
-            if (a.PropertyName is nameof(MainViewModel.OverallLevel) or nameof(MainViewModel.TrayStatus) or nameof(MainViewModel.PendingCount))
+            if (a.PropertyName is nameof(MainViewModel.OverallLevel) or nameof(MainViewModel.TrayStatus)
+                or nameof(MainViewModel.PendingCount) or nameof(MainViewModel.IsStopped))
             {
                 UpdateTrayIcon();
             }
@@ -184,15 +185,11 @@ public partial class App : Application
             case TrayCommand.Approvals:
                 ShowMain("log");
                 break;
-            case TrayCommand.Restart:
-                _ = _host?.ReloadAsync();
-                _tray?.ShowBalloon("AzDO MCP Manager", "Running servers reload connections and permissions.", false);
+            case TrayCommand.StopResume:
+                _vm?.StopAllCommand.Execute(null);
                 break;
             case TrayCommand.ToggleAutostart:
                 _vm?.SetAutostart(!_vm.Autostart);
-                break;
-            case TrayCommand.LogFolder:
-                _ctx?.Dialogs.OpenFolder(_ctx.Paths.LogsDirectory);
                 break;
             case TrayCommand.Exit:
                 ExitApp();
@@ -230,8 +227,12 @@ public partial class App : Application
             return;
         }
 
-        var tip = _vm.PendingCount > 0 ? $"AzDO MCP Manager – {_vm.PendingMenuText}" : $"AzDO MCP Manager – {_vm.TrayStatus}";
-        _tray.SetStatus(_vm.OverallLevel, tip);
+        var tip = _vm.PendingCount > 0 ? $"{TrayIcon.AppName} – {_vm.PendingMenuText}" : $"{TrayIcon.AppName} – {_vm.TrayStatus}";
+        var state = _vm.IsStopped ? TrayState.Stopped
+            : _vm.OverallLevel == StatusLevel.Error ? TrayState.Error
+            : _vm.OverallLevel == StatusLevel.Warning || _vm.PendingCount > 0 ? TrayState.Attention
+            : TrayState.Running;
+        _tray.SetStatus(state, tip);
     }
 
     private void CheckReminders()

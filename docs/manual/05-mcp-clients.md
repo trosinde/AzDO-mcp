@@ -101,4 +101,4 @@ If there is no answer or the assistant knows no projects:
 
 Each client starts its own instance of `azdo-mcp.exe`. All instances use the same connections and permissions. The Manager shows active clients in the “Overview” and in the tray menu (“Server running · N clients active”).
 
-If you change connections, short names or permissions in the Manager, running servers reload them by themselves; restarting the client is not needed. “Restart” in the “Overview” or “Restart servers” in the tray menu makes all running servers reload connections and permissions immediately.
+If you change connections, short names or permissions in the Manager, running servers reload them by themselves; restarting the client is not needed. “Restart” in the “Overview” makes all running servers reload connections and permissions immediately.

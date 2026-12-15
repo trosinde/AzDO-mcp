@@ -7,9 +7,8 @@ public enum TrayCommand
 {
     Open,
     Approvals,
-    Restart,
+    StopResume,
     ToggleAutostart,
-    LogFolder,
     Exit,
 }
 
@@ -70,11 +69,9 @@ public partial class TrayMenuWindow : Window
 
     private void OnApprovals(object sender, RoutedEventArgs e) => Choose(TrayCommand.Approvals);
 
-    private void OnRestart(object sender, RoutedEventArgs e) => Choose(TrayCommand.Restart);
+    private void OnStopResume(object sender, RoutedEventArgs e) => Choose(TrayCommand.StopResume);
 
     private void OnAutostart(object sender, RoutedEventArgs e) => Choose(TrayCommand.ToggleAutostart);
-
-    private void OnLogFolder(object sender, RoutedEventArgs e) => Choose(TrayCommand.LogFolder);
 
     private void OnExit(object sender, RoutedEventArgs e) => Choose(TrayCommand.Exit);
 }

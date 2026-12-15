@@ -11,7 +11,7 @@ General steps for problems:
 
 1. Open “Connections & PATs”, select the connection, “Test connection”.
 2. Open the page “Log” and read the result of the call concerned.
-3. After changes to connections or permissions, a running server reloads them by itself. If in doubt, choose “Restart servers” in the tray menu.
+3. After changes to connections or permissions, a running server reloads them by itself. If in doubt, choose “Restart” in the “Overview”.
 
 ![Tray menu of AzDO MCP Manager and an approval window](images/tray.png)
 
@@ -193,7 +193,7 @@ In the log: “denied – Manager not running”.
 
 **Cause:** the tool is set to “Ask”, but the Manager is not running, so nobody can give the approval. If the Manager exits while an approval is open, it is denied as well.
 
-**Action:** start AzDO MCP Manager (Start menu) and turn on “Start at sign-in”.
+**Action:** start AzDO MCP Manager (Start menu) and turn on “Start with Windows”.
 
 ### Server paused
 

@@ -18,7 +18,7 @@ The value shown must match the line for the file in `SHA256SUMS.txt`.
 ## Installing with the setup
 
 1. Download `AzdoMcp-win-Setup.exe` and start it with a double-click. No UAC prompt appears.
-2. The setup installs for the signed-in user into `%LOCALAPPDATA%\AzdoMcp\`, adds the Start menu entry “AzDO MCP Manager” and turns on “Start at sign-in”.
+2. The setup installs for the signed-in user into `%LOCALAPPDATA%\AzdoMcp\`, adds the Start menu entry “AzDO MCP Manager” and turns on “Start with Windows”.
 3. The Manager then starts and opens the main window with the “Overview”. Its icon also appears in the notification area of the taskbar. On autostart after sign-in it starts in the notification area only, without a window.
 4. Continue with setting up the first connection (see [Connections and projects](04-connections-and-projects.md)).
 
@@ -31,7 +31,7 @@ After installation the files are here:
 | `%LOCALAPPDATA%\AzdoMcp\current\AzdoMcp-Manual.pdf` | This manual |
 | `%LOCALAPPDATA%\AzdoMcpData\` | Your connections, encrypted PATs, permissions and the log. Created on the first start and not changed by updates or uninstall. |
 
-The autostart is in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` and starts the Manager in the notification area at sign-in. You turn it on or off in the tray menu with “Start at sign-in”.
+The autostart is in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` and starts the Manager in the notification area at sign-in. You turn it on or off in the tray menu with “Start with Windows”.
 
 If the Manager is started a second time, it brings the running window to the front; only one instance ever runs.
 
@@ -55,7 +55,7 @@ Each user then sets up connections and PATs themselves; a PAT always belongs to 
 Differences from the setup:
 
 - No updates. The footer shows “Portable · no admin”. For a new version, extract the new ZIP file.
-- No Start menu entry. “Start at sign-in” in the tray menu works here too and starts the Manager from the extracted folder.
+- No Start menu entry. “Start with Windows” in the tray menu works here too and starts the Manager from the extracted folder.
 - The “MCP clients” page enters the actual path of `azdo-mcp.exe` in the extracted folder. If you move the folder, add the clients there again.
 - The manual `AzdoMcp-Manual.pdf` is in the extracted folder.
 - The user data is in `%LOCALAPPDATA%\AzdoMcpData\`, as with the setup. Setup and portable version therefore share the same connections.
