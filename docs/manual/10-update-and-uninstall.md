@@ -2,9 +2,11 @@
 
 ## Update
 
-AzDO MCP Manager has no built-in update source. You (or your IT) decide whether and where updates come from with a small file in the data folder. Updates exist only for the installed version (`AzdoMcp-win-Setup.exe`), not for the portable version.
+The installed version (`AzdoMcp-win-Setup.exe`) keeps itself up to date: at start and every six hours while it runs, the Manager checks the GitHub releases of the project. The footer shows the result; a click on "Update available" asks before anything is installed. Running server instances are asked to exit, the update is installed and the Manager restarts in the tray; your AI clients start the new server on their next call. A prerelease installation (for example 2.1.0-rc.1) also gets newer prereleases, a regular one only regular releases. The portable version has no updates.
 
-### Set up an update source
+### Use another update source
+
+Without further setting the source is GitHub releases of the project. You (or your IT) can name another source, or turn updates off, with a small file in the data folder.
 
 Create the file `%LOCALAPPDATA%\AzdoMcpData\update.json`:
 
@@ -22,7 +24,7 @@ Create the file `%LOCALAPPDATA%\AzdoMcpData\update.json`:
 
 The folder or address must contain the release files that belong to every release (among others `RELEASES` and the `.nupkg` packages). With `github:` the repository must be publicly reachable.
 
-Optionally, `"checkOnStart": false` turns off the automatic check at start:
+`"source": ""` turns updates off. Optionally, `"checkOnStart": false` turns off the automatic checks (at start and every six hours):
 
 ```json
 { "source": "github:trosinde/AzDO-mcp", "checkOnStart": false }
@@ -38,7 +40,7 @@ At the bottom left, the Manager shows the installation type and below it the ver
 |---|---|
 | “Updates: up to date” | The update source was checked; there is no newer version. |
 | “Update available” | A newer version is ready; the version is in parentheses, e.g. “Update available (2.6.0)”. The text is a link (“Update now”). |
-| “Updates: not configured” | Installed version, but no `update.json` or no `source` in it. |
+| “Updates: not configured” | Installed version, updates turned off with `"source": ""` in `update.json`. |
 | “Updates: checking …” | The check is running. |
 | “Installing update …” | The update is being downloaded and installed. |
 | “Updates: error” | Check or installation failed, e.g. source not reachable ([Messages and troubleshooting](09-messages-and-troubleshooting.md)). |
