@@ -131,7 +131,7 @@ public sealed class TrayIcon : IDisposable
 
     public static BitmapSource WindowIcon()
     {
-        var icon = CreateIcon(TrayState.Running, 32);
+        using var icon = CreateIcon(TrayState.Running, 32);
         try
         {
             return Imaging.CreateBitmapSourceFromHIcon(icon.Handle, System.Windows.Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
@@ -139,7 +139,6 @@ public sealed class TrayIcon : IDisposable
         finally
         {
             DestroyIcon(icon.Handle);
-            icon.Dispose();
         }
     }
 
