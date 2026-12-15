@@ -5,13 +5,22 @@ using AzdoMcp.Manager.Core.Mvvm;
 
 namespace AzdoMcp.Manager.Core.Services;
 
-/// <summary>Content of update.json in the data root. No feed is built in (no internal URL in the repo).</summary>
+/// <summary>Content of update.json in the data root; without it the GitHub releases of this repository are the feed.</summary>
 public sealed class UpdateSettings
 {
-    /// <summary>Velopack release folder (https://… or a UNC/local path) or "github:owner/repo".</summary>
-    public string? Source { get; set; }
+    public const string DefaultSource = "github:trosinde/AzDO-mcp";
+
+    /// <summary>Velopack release folder (https://… or a UNC/local path) or "github:owner/repo"; "" turns updates off.</summary>
+    public string? Source { get; set; } = DefaultSource;
 
     public bool CheckOnStart { get; set; } = true;
+
+    /// <summary>How often the running Manager checks again after the check at start (family update standard).</summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
+
+    /// <summary>A prerelease installation (version with '-') also follows prereleases; a regular one does not.</summary>
+    public static bool IncludePrereleases(string installedVersion) =>
+        !string.IsNullOrEmpty(installedVersion) && installedVersion.Contains('-', StringComparison.Ordinal);
 
     public static UpdateSettings Load(AppPaths paths)
     {
