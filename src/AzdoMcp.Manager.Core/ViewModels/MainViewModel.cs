@@ -43,6 +43,7 @@ public sealed class MainViewModel : ObservableObject
         _page = Overview;
         NavigateCommand = new RelayCommand(p => Navigate(p as string ?? (p as NavItem)?.Key ?? "overview"));
         ToggleAutostartCommand = new RelayCommand(() => SetAutostart(!Autostart));
+        StopAllCommand = new AsyncCommand(ToggleStopAsync, onError: ex => ctx.Dialogs.Error("Stop all server instances", ex.Message));
         UpdateCommand = new AsyncCommand(ApplyUpdateAsync, () => ctx.Updates?.CanApply == true,
             ex => ctx.Dialogs.Error("Update", ex.Message));
         if (ctx.Updates is { } updates)
@@ -81,6 +82,9 @@ public sealed class MainViewModel : ObservableObject
 
     public RelayCommand ToggleAutostartCommand { get; }
 
+    /// <summary>Tray "Stop all server instances" / "Resume all server instances".</summary>
+    public AsyncCommand StopAllCommand { get; }
+
     /// <summary>Click on "Update available" in the footer.</summary>
     public AsyncCommand UpdateCommand { get; }
 
@@ -115,6 +119,11 @@ public sealed class MainViewModel : ObservableObject
     public int PendingCount => _ctx.Host.PendingApprovals.Count;
 
     public string PendingMenuText => $"Open approvals ({PendingCount})";
+
+    /// <summary>True while all server instances are stopped (paused); the tray icon turns grey.</summary>
+    public bool IsStopped => _ctx.Host.IsPaused;
+
+    public string StopMenuText => _ctx.Host.IsPaused ? "Resume all server instances" : "Stop all server instances";
 
     public bool Autostart { get => _autostart; private set => Set(ref _autostart, value); }
 
@@ -307,6 +316,23 @@ public sealed class MainViewModel : ObservableObject
         OverallLevel = worst;
         OnPropertyChanged(nameof(PendingCount));
         OnPropertyChanged(nameof(PendingMenuText));
+        OnPropertyChanged(nameof(IsStopped));
+        OnPropertyChanged(nameof(StopMenuText));
         OnPropertyChanged(nameof(FooterVersion));
+    }
+
+    private async Task ToggleStopAsync()
+    {
+        if (_ctx.Host.IsPaused)
+        {
+            await _ctx.Host.ResumeAsync();
+        }
+        else
+        {
+            await _ctx.Host.PauseAsync();
+        }
+
+        Overview.Refresh();
+        RefreshTray();
     }
 }

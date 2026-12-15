@@ -62,7 +62,7 @@ What stays the same on an update:
 
 - The path of the server `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe`. The MCP clients do not need to be set up again.
 - All user data in `%LOCALAPPDATA%\AzdoMcpData\`: connections, PATs, permissions, log, `update.json`.
-- “Start at sign-in”.
+- “Start with Windows”.
 
 **Without an update source** you update by running the new `AzdoMcp-win-Setup.exe`. It installs over the existing version; the data is kept. Close the MCP clients first.
 
@@ -89,7 +89,7 @@ After updating from 2.1 or older: run “Rescan” once for every connection. On
 1. Close the MCP clients.
 2. “Settings” → “Apps” → “Installed apps” → “AzDO MCP Manager” → “Uninstall”.
 
-Uninstalling needs no admin rights. It removes the program folder `%LOCALAPPDATA%\AzdoMcp\` with Manager and server, the Start menu entry and “Start at sign-in”.
+Uninstalling needs no admin rights. It removes the program folder `%LOCALAPPDATA%\AzdoMcp\` with Manager and server, the Start menu entry and “Start with Windows”.
 
 **Kept** is the data folder `%LOCALAPPDATA%\AzdoMcpData\` with connections, encrypted PATs, permissions, log and `update.json`. A later reinstallation finds everything again.
 
@@ -97,7 +97,7 @@ Uninstalling needs no admin rights. It removes the program folder `%LOCALAPPDATA
 
 ### Portable version
 
-1. Turn off “Start at sign-in” in the tray menu if it is on.
+1. Turn off “Start with Windows” in the tray menu if it is on.
 2. Exit the Manager (tray menu “Exit”) and close the MCP clients.
 3. Delete the folder of the portable version.
 4. Remove the entries in the MCP clients (as above).

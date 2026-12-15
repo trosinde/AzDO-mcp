@@ -954,6 +954,24 @@ public class TrayModelTests
     }
 
     [Fact]
+    public async Task Tray_stop_and_resume_all_server_instances()
+    {
+        await using var m = new ManagerHarness("default", "SHOP");
+        var main = new MainViewModel(m.Ctx);
+        Assert.False(main.IsStopped);
+        Assert.Equal("Stop all server instances", main.StopMenuText);
+
+        await main.StopAllCommand.ExecuteAsync();
+        Assert.True(main.IsStopped);
+        Assert.Equal("Resume all server instances", main.StopMenuText);
+        Assert.Equal("Server paused", main.TrayStatus);
+
+        await main.StopAllCommand.ExecuteAsync();
+        Assert.False(main.IsStopped);
+        Assert.Equal("Stop all server instances", main.StopMenuText);
+    }
+
+    [Fact]
     public async Task Tray_connection_opens_connections_page()
     {
         await using var m = new ManagerHarness("default", "SHOP");

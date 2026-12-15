@@ -33,7 +33,7 @@
         </Style>
     </Window.Resources>
 
-    <Border Margin="10" Background="#F9F9F9" BorderBrush="#D6D6D6" BorderThickness="1" CornerRadius="8" Padding="4">
+    <Border Margin="10" Background="{StaticResource ContentBg}" BorderBrush="{StaticResource ButtonBorder}" BorderThickness="1" CornerRadius="8" Padding="4">
         <Border.Effect>
             <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.22" />
         </Border.Effect>
@@ -64,15 +64,14 @@
             <Border Style="{StaticResource Sep}" />
             <Button Style="{StaticResource Mi}" Click="OnOpen"><TextBlock Text="Open manager" FontWeight="SemiBold" /></Button>
             <Button Style="{StaticResource Mi}" Click="OnApprovals"><TextBlock Text="{Binding PendingMenuText}" /></Button>
-            <Button Style="{StaticResource Mi}" Click="OnRestart"><TextBlock Text="Restart servers" /></Button>
+            <Button Style="{StaticResource Mi}" Click="OnStopResume"><TextBlock Text="{Binding StopMenuText}" /></Button>
             <Button Style="{StaticResource Mi}" Click="OnAutostart">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Right" Text="✓" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent}"
                                Visibility="{Binding Autostart, Converter={StaticResource BoolToVis}}" VerticalAlignment="Center" />
-                    <TextBlock Text="Start at sign-in" />
+                    <TextBlock Text="Start with Windows" />
                 </DockPanel>
             </Button>
-            <Button Style="{StaticResource Mi}" Click="OnLogFolder"><TextBlock Text="Open log folder" /></Button>
             <Border Style="{StaticResource Sep}" />
             <Button Style="{StaticResource Mi}" Click="OnExit"><TextBlock Text="Exit" /></Button>
         </StackPanel>
