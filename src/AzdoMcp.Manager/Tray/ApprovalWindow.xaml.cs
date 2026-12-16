@@ -25,6 +25,8 @@ public partial class ApprovalWindow : Window
         _timer.Tick += (_, _) => UpdateRemaining();
         UpdateRemaining();
         Loaded += (_, _) => Place();
+        // A height change (wrapped text, a second window) places all windows again, so none slips behind the taskbar.
+        SizeChanged += (_, _) => Restack();
         Closed += (_, _) =>
         {
             _timer.Stop();
@@ -76,10 +78,12 @@ public partial class ApprovalWindow : Window
     private void Place()
     {
         var area = SystemParameters.WorkArea;
+        // Never taller than the work area; the content scrolls, the buttons stay visible.
+        MaxHeight = Math.Max(160, area.Height - 28);
         var index = Open.IndexOf(this);
         var offset = Open.Take(Math.Max(0, index)).Sum(w => w.ActualHeight);
         Left = area.Right - ActualWidth - 14;
-        Top = area.Bottom - ActualHeight - 14 - offset;
+        Top = Math.Max(area.Top, area.Bottom - ActualHeight - 14 - offset);
     }
 
     private static void Restack()
