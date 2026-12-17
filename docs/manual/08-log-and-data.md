@@ -80,6 +80,41 @@ If the Manager finds a `config.json` of the predecessor version 1 with PATs in p
 - no content from Azure DevOps (work items, code, test results) – the server queries anew on every call and passes the result only to the assistant
 - no telemetry; the Manager and the server only talk to your Azure DevOps and, if configured, to the update source
 
+### Export and import the configuration
+
+“Export…” on the page “Overview” saves connections, projects and permissions to a readable JSON file – e.g. to move to another computer, to give colleagues a starting point or as a backup. The file contains **no PAT** and no test results; it names connections and projects by their names.
+
+“Import…” reads such a file, shows what would change and imports only after you confirm:
+
+- Only what is in the file is overwritten. Delete what you do not want to take over – e.g. all connections except one, or all projects except one – and import the rest; everything else stays as it is. Nothing is deleted.
+- Connections and projects are matched by name. A connection that does not exist yet is created without a PAT: enter the PAT under “Connections & PATs”. A project that does not exist yet is added with the write switch off.
+- Modes: only the modes in the file are set. Tools and tool groups the file does not mention keep their mode – new tools of a later version keep their default. Tools or groups the file names but this version does not know are ignored and listed. The mode `Default` removes a setting so the level inherits again.
+- If a short name in the file is already used by another project, nothing is imported.
+
+Sample file (cut down):
+
+```json
+{
+  "format": "azdo-mcp-config",
+  "version": 1,
+  "permissions": { "groups": { "WorkItemsWrite": "Ask" } },
+  "connections": [
+    {
+      "name": "azdo-example",
+      "serverType": "Server",
+      "collectionUrl": "https://azdo.example.local/DefaultCollection",
+      "reminderDays": 7,
+      "projects": [
+        { "name": "SHOP", "shortName": "SHOP", "default": true, "allowWrite": false,
+          "permissions": { "tools": { "update_work_item": "Blocked" } } }
+      ]
+    }
+  ]
+}
+```
+
+The same works from the command line: `azdo-mcp.exe config export` and `azdo-mcp.exe config import` ([Reference](11-reference.md)).
+
 ### Another data folder (`AZDOMCP_DATA`)
 
 If the environment variable `AZDOMCP_DATA` is set, Manager and server use this folder instead of `%LOCALAPPDATA%\AzdoMcpData\`. This is meant for tests and demos, so your real connections stay untouched. Do not set the variable for normal operation. Manager and server must see the same folder, otherwise the server does not find the configured projects.

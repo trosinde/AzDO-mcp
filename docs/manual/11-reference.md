@@ -7,6 +7,8 @@ Path (installed version): `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe`. For the
 ```text
 azdo-mcp.exe --stdio
 azdo-mcp.exe discover <connection> [--apply]
+azdo-mcp.exe config export [<file>]
+azdo-mcp.exe config import <file> [--apply]
 azdo-mcp.exe --version
 ```
 
@@ -21,7 +23,7 @@ Exit codes:
 | Code | Meaning |
 |---|---|
 | 0 | Success (with `--stdio`: server exited normally) |
-| 1 | `discover`: connection unknown, configuration invalid, PAT not readable or Azure DevOps unreachable |
+| 1 | `discover`: connection unknown, configuration invalid, PAT not readable or Azure DevOps unreachable; `config`: file not readable, not a configuration file or short name already in use |
 | 2 | Called without `--stdio` and without a known command |
 | 3 | Not started on Windows: “Storing PATs needs Windows (DPAPI).” |
 
@@ -83,6 +85,25 @@ Messages:
 | Errors from Azure DevOps, e.g. “401 PAT expired or invalid.” | See [Messages and troubleshooting](09-messages-and-troubleshooting.md). |
 
 Running servers notice the `connections.json` changed with `--apply` by themselves and send the client the new tool list. If in doubt, choose “Restart” in the “Overview”.
+
+### `config`
+
+Exports and imports the configuration without PATs – the counterpart of “Export…” and “Import…” on the page “Overview”. Rules and file format: [Log and data](08-log-and-data.md).
+
+```text
+azdo-mcp.exe config export
+azdo-mcp.exe config export azdo-mcp-config.json
+azdo-mcp.exe config import azdo-mcp-config.json
+azdo-mcp.exe config import azdo-mcp-config.json --apply
+```
+
+| Part | Meaning |
+|---|---|
+| `export` without a file | Writes the file to the standard output. |
+| `import` without `--apply` | Shows what would change and what is ignored. **Changes nothing.** |
+| `--apply` | Imports. Only what the file contains is overwritten; nothing is deleted. |
+
+Running servers notice the change by themselves.
 
 ### `--version`
 
