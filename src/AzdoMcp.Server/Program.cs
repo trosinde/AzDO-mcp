@@ -32,6 +32,19 @@ if (args.FirstOrDefault() == "discover")
         permissions: new AzdoMcp.Core.Permissions.PermissionStore(AppPaths.Default()).Get());
 }
 
+if (args.FirstOrDefault() == "config")
+{
+    if (!OperatingSystem.IsWindows())
+    {
+        Console.Error.WriteLine("Storing PATs needs Windows (DPAPI).");
+        return 3;
+    }
+
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+    return ConfigCommand.Run(args, new ConnectionStore(AppPaths.Default(), SecretProtectors.CreateDefault()),
+        new PermissionStore(AppPaths.Default()), Console.Out, Console.Error, DateTimeOffset.Now);
+}
+
 if (args.FirstOrDefault() == "exit")
 {
     Console.OutputEncoding = new System.Text.UTF8Encoding(false);
@@ -46,6 +59,8 @@ if (!args.Contains("--stdio"))
 
         Usage:  azdo-mcp.exe --stdio
                 azdo-mcp.exe discover <connection> [--apply]
+                azdo-mcp.exe config export [<file>]
+                azdo-mcp.exe config import <file>
                 azdo-mcp.exe exit [--force]
 
         The server is started by an MCP client (Claude Code, Claude Desktop, OpenCode,

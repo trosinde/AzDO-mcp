@@ -19,6 +19,8 @@ public interface IDialogs
 
     string? SaveFile(string title, string defaultName, string filter);
 
+    string? OpenFile(string title, string filter);
+
     string? PickFolder(string title);
 
     void OpenUrl(string url);

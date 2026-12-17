@@ -64,7 +64,7 @@ Open the main window “AzDO MCP Manager” with a double-click on the icon in t
 
 | Page | Content |
 |---|---|
-| “Overview” | Status of the server (“MCP server running” or “MCP server paused”) with “Restart” and “Stop”, the figures “Connections”, “Tool calls today”, “Errors (24 h)” and “Open approvals”, the table “Connection / project” with permissions and status per project, and the list of clients |
+| “Overview” | Status of the server (“MCP server running” or “MCP server paused”) with “Export…” and “Import…” for the configuration, “Restart” and “Stop”, the figures “Connections”, “Tool calls today”, “Errors (24 h)” and “Open approvals”, the table “Connection / project” with permissions and status per project, and the list of clients |
 | “Connections & PATs” | Add and edit connections, replace the PAT, discover projects, short names and default project (see [Connections and projects](04-connections-and-projects.md)) |
 | “MCP clients” | Add the server to the AI clients (see [MCP clients](05-mcp-clients.md)) |
 | “Tools & permissions” | Mode per group, tool, connection and project, write switch (see [Permissions and approvals](06-permissions-and-approvals.md)) |

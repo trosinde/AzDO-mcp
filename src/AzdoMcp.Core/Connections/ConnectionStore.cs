@@ -126,6 +126,20 @@ public sealed partial class ConnectionStore
         });
     }
 
+    /// <summary>
+    /// Adds or replaces connections from a configuration import, all-or-nothing. PATs are not touched:
+    /// a new connection has none until the user enters it.
+    /// </summary>
+    public void ImportAll(IReadOnlyList<Connection> connections) => Mutate(list =>
+    {
+        foreach (var c in connections)
+        {
+            Upsert(list, c);
+        }
+
+        return 0;
+    });
+
     public void Remove(string id)
     {
         Mutate(list =>

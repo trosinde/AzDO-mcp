@@ -48,6 +48,10 @@ internal sealed class FakeDialogs : IDialogs
 
     public string? SaveFile(string title, string defaultName, string filter) => SavePath;
 
+    public string? OpenPath { get; set; }
+
+    public string? OpenFile(string title, string filter) => OpenPath;
+
     public string? PickFolder(string title) => Folder;
 
     public void OpenUrl(string url) => OpenedUrls.Add(url);
