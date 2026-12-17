@@ -105,6 +105,19 @@ public partial class App : Application
         _host.ApprovalRequested += (_, r) => Dispatcher.BeginInvoke(() => ShowApproval(r));
         _host.ApprovalClosed += (_, id) => Dispatcher.BeginInvoke(() => ApprovalWindow.CloseFor(id));
         _host.ShowRequested += (_, _) => Dispatcher.BeginInvoke(() => ShowMain());
+        _host.ShutdownRequested += (_, stopped) => Dispatcher.BeginInvoke(() =>
+        {
+            audit.Append(new AuditRecord
+            {
+                Time = DateTimeOffset.Now,
+                Client = "command line",
+                Tool = "exit",
+                Outcome = AuditOutcome.Ok,
+                Result = $"{stopped} server instances stopped",
+                ProcessId = Environment.ProcessId,
+            });
+            ExitApp();
+        });
         _host.Start();
 
         _vm.PropertyChanged += (_, a) =>

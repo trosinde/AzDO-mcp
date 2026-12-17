@@ -58,6 +58,12 @@ public static class MessageTypes
 
     /// <summary>Exit gracefully so an update can replace azdo-mcp.exe.</summary>
     public const string Exit = "exit";
+
+    // exit command → manager
+    public const string Shutdown = "shutdown";
+
+    // manager → exit command
+    public const string ShutdownResult = "shutdown-result";
 }
 
 /// <summary>Envelope for all pipe messages; only the fields of the given type are set.</summary>
@@ -82,6 +88,12 @@ public sealed record IpcMessage
     public DateTimeOffset? LastCall { get; init; }
 
     public ApprovalRequest? Request { get; init; }
+
+    /// <summary>shutdown-result: server instances that exited.</summary>
+    public int? Stopped { get; init; }
+
+    /// <summary>shutdown-result: server instances still connected after the wait.</summary>
+    public int? Remaining { get; init; }
 }
 
 /// <summary>4-byte little-endian length prefix + UTF-8 JSON.</summary>

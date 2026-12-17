@@ -311,7 +311,7 @@ Also: “connections.json is empty.”; in the Manager the window “Configurati
 | “Warning: …” | Data folder or configuration not readable at start. The error is reported again on the first tool call. See “Configuration invalid”. |
 | “Storing PATs needs Windows (DPAPI).” | The server is not running on Windows (e.g. in WSL or a container). Use the Windows version `azdo-mcp.exe` on Windows. Exit code 3. |
 | “Log not writable: …” | The folder `logs\` is locked or full. The call itself still runs. Check free space and permissions in the data folder. |
-| “AzDO MCP Manager is installing an update – server is exiting.” | Normal during an update. The client starts the server again on the next call. |
+| “AzDO MCP Manager asked the server to exit (update or exit command).” | Normal during an update or after `azdo-mcp.exe exit`. The client starts the server again on the next call. |
 | Usage text “MCP server for Azure DevOps” with “Usage:  azdo-mcp.exe --stdio” | `azdo-mcp.exe` was started without `--stdio`, e.g. with a double-click. The server is not meant to be started directly; the MCP client starts it. Exit code 2. |
 
 ### Errors in parameters

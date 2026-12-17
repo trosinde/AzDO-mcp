@@ -21,12 +21,15 @@ public class ManualCompletenessTests
     // Footer install mode, from MainViewModel.FooterInstall (src/AzdoMcp.Manager.Core/ViewModels/MainViewModel.cs).
     private const string PortableFooter = "Portable";
 
-    // Server commands, from src/AzdoMcp.Server/Program.cs ("--stdio", "discover") and DiscoverCommand.cs ("--apply").
+    // Server commands, from src/AzdoMcp.Server/Program.cs ("--stdio", "discover", "exit") and DiscoverCommand.cs ("--apply").
     private static readonly (string Text, string Source)[] Commands =
     [
         ("--stdio", "AzdoMcp.Server Program.cs"),
         ("discover", "AzdoMcp.Server Program.cs"),
         ("--apply", "AzdoMcp.Server DiscoverCommand.cs"),
+        ("exit", "AzdoMcp.Server Program.cs"),
+        ("--force", "AzdoMcp.Core ExitCommand.cs"),
+        ("--exit", "AzdoMcp.Manager Program.cs"),
     ];
 
     private static ManualText M => ManualText.Current;
