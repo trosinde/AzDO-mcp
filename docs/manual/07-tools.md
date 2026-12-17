@@ -87,7 +87,9 @@ The tool does not push, merge, vote or add reviewers. Push the branch first; the
 **AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request:
 
 - One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
-- The server sets the label `AI-Generated` or `AI-Assisted` and appends a block “AI marking” with level, commit counts, tools and models to the description.
+- The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201`. After `§` come the number of commits with `generated`, `assisted`, `none` and without marking, one character each: 0–9, then a–z for 10–35 (`z` = 35 or more). The level follows from the counts. Tools and models are not in the code; they stay in the commits.
+- The description may have at most 3994 characters (4000 minus the code and a line break). A longer description is an error and nothing is created – the server never shortens it.
+- `get_pull_requests`, `get_pull_request` and `analyze_pull_requests` read the marking back (`aiMarking`: level, counts, `source` `code`). Pull requests of earlier versions with the block “AI marking” at the end are read too (`source` `block`); with only the label, the level is known but not the counts (`source` `label`). `analyze_pull_requests` groups by it with `groupBy=aiLevel`.
 - Commits without a valid `AI-Usage` trailer are counted as “without AI marking” and named in the result. They do not stop the pull request.
 - The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.
 
@@ -142,7 +144,7 @@ For metrics and overviews there are two analysis tools: `analyze_pull_requests` 
 
 | Parameter | Values |
 |---|---|
-| `groupBy` | `none` (default), `author`, `reviewer`, `repository`, `targetBranch`, `month`, `week`, `threadStatus`, `file` |
+| `groupBy` | `none` (default), `author`, `reviewer`, `repository`, `targetBranch`, `month`, `week`, `threadStatus`, `file`, `aiLevel` (AI marking level) |
 | `metrics` | `count`, `completed`, `abandoned`, `cycleTime`, `iterations`, `files`, `comments`, `commentsPerPr`, `commentsPerFile`, `threadStatus`, `reviewersPerPr`, `firstResponse`, `approvalRate`, `rejectionRate` (default: `count`, `completed`, `abandoned`, `cycleTime`) |
 | `exclude` | `{ "titlePattern": "^\\[TEST\\]", "authors": ["Build Bot"] }` – hides e.g. test PRs and bots |
 
