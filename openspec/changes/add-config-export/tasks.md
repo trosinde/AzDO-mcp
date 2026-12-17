@@ -2,16 +2,16 @@
 
 ## 1. Core
 
-- [ ] 1.1 `ConfigFile`, `ConfigTransfer.Export/Parse/Plan/Apply`, `ConnectionStore.ImportAll` (D1–D3). Verify: `ConfigTransferTests`
+- [x] 1.1 `ConfigFile`, `ConfigTransfer.Export/Parse/Plan/Apply`, `ConnectionStore.ImportAll` (D1–D3). Verify: `ConfigTransferTests`
 
 ## 2. Surfaces
 
-- [ ] 2.1 `azdo-mcp.exe config export|import [--apply]` (D4). Verify: CI build, `ManualCompletenessTests`
-- [ ] 2.2 Overview "Export…" / "Import…", `IDialogs.OpenFile` (D4). Verify: CI build (Windows)
+- [x] 2.1 `azdo-mcp.exe config export|import [--apply]` (D4). Verify: CI build, `ManualCompletenessTests`
+- [x] 2.2 Overview "Export…" / "Import…", `IDialogs.OpenFile` (D4). Verify: CI build (Windows)
 - [ ] 2.3 Owner, Windows: export, delete all but one project from the file, change its write switch, import → only that project changed; import into a test profile (`AZDOMCP_DATA`) → connections without PAT
 
 ## 3. Docs
 
-- [ ] 3.1 Manual chapters 1, 8, 11. Verify: `ManualCompletenessTests`
+- [x] 3.1 Manual chapters 1, 8, 11. Verify: `ManualCompletenessTests`
 - [ ] 3.2 Re-render `overview.png` (owner, Windows, CI artifact `screenshots`)
-- [ ] 3.3 `openspec validate --all --strict`, CI green, pull request
+- [x] 3.3 `openspec validate --all --strict`, CI green, pull request #15
