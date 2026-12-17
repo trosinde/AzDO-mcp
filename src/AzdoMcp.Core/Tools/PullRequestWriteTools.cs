@@ -33,6 +33,153 @@ internal static class PullRequestWriteTools
                 .IntArray("workItemIds", "IDs of work items to link")
                 .Project().Build(),
             Create);
+        yield return new("update_pull_request", ToolGroup.PullRequestsWrite,
+            "Changes the title and/or overwrites the description of an existing pull request. "
+            + "Reads the AI marking of its current commits again, puts the 5-character AI marking code on the first line of the description "
+            + "and makes sure the label AI-Generated or AI-Assisted is set (and the other one removed). "
+            + "A description longer than 3994 characters is an error, nothing is shortened or changed. Without \"description\" the existing text is kept.",
+            Schema.Create()
+                .Int("id", "ID of the pull request", required: true)
+                .Str("title", "New title")
+                .Str("description", "New description (Markdown), replaces the old one, at most 3994 characters; the AI marking code is put in front")
+                .Project().Build(),
+            Update);
+    }
+
+    /// <summary>Text for the approval window of update_pull_request.</summary>
+    internal static string UpdateApprovalSummary(ToolArgs args)
+    {
+        var parts = new List<string> { $"pull request {args.Int("id")}" };
+        if (args.String("title") is { } title)
+        {
+            parts.Add($"title “{Short(title)}”");
+        }
+
+        if (args.String("description") is { } d)
+        {
+            parts.Add($"new description ({d.Length} characters)");
+        }
+
+        return string.Join(", ", parts) + " · AI marking: read again from the commits";
+    }
+
+    private static async Task<string> Update(ToolInvocation t)
+    {
+        var c = t.Azdo;
+        var ct = t.CancellationToken;
+        var id = t.Args.RequiredInt("id");
+        var title = t.Args.String("title");
+        var description = t.Args.String("description");
+        if (title is not null && string.IsNullOrWhiteSpace(title))
+        {
+            throw new ToolArgumentException("The title must not be empty.");
+        }
+
+        AiMarking.CheckLength(description);
+
+        JsonNode? pr;
+        try
+        {
+            pr = await c.GetAsync($"{c.ProjectUrl}/_apis/git/pullrequests/{id}?api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
+        }
+        catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotFound or AzdoErrorKind.NotAvailable)
+        {
+            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
+        }
+
+        var projectName = Shape.Str(pr?["repository"]?["project"]?["name"]);
+        var repoId = Shape.Str(pr?["repository"]?["id"]);
+        if (pr is null || repoId is null || (projectName is not null && !string.Equals(projectName, c.ProjectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
+        }
+
+        var repo = Uri.EscapeDataString(repoId);
+        var prBase = $"{c.ProjectUrl}/_apis/git/repositories/{repo}/pullRequests/{id}";
+        var commits = await c.GetAsync($"{prBase}/commits?$top={MaxCommits + 1}&api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
+        var marking = await SummarizeAsync(c, repo, (commits?["value"] as JsonArray ?? []).OfType<JsonObject>().ToList(), ct).ConfigureAwait(false);
+
+        var body = new JsonObject { ["description"] = AiMarking.Description(description ?? Shape.Str(pr["description"]), marking) };
+        if (title is not null)
+        {
+            body["title"] = title;
+        }
+
+        await c.PatchJsonAsync($"{c.ProjectUrl}/_apis/git/repositories/{repo}/pullrequests/{id}?api-version={AzdoClient.ApiVersion}", body, ct).ConfigureAwait(false);
+
+        var notes = new JsonArray();
+        var labels = (pr["labels"] as JsonArray ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>().ToList();
+        try
+        {
+            // The PR object does not reliably carry its labels; the labels request does.
+            var current = await c.GetAsync($"{prBase}/labels?api-version={LabelsApiVersion}", ct).ConfigureAwait(false);
+            labels = (current?["value"] as JsonArray ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>().ToList();
+        }
+        catch (AzdoApiException ex)
+        {
+            notes.Add($"Labels not readable ({ex.ShortResult}).");
+        }
+
+        var wanted = marking.Label;
+        var labelSet = wanted is not null && labels.Contains(wanted, StringComparer.OrdinalIgnoreCase);
+        if (wanted is not null && !labelSet)
+        {
+            try
+            {
+                await c.PostJsonAsync($"{prBase}/labels?api-version={LabelsApiVersion}", new JsonObject { ["name"] = wanted }, ct).ConfigureAwait(false);
+                labelSet = true;
+            }
+            catch (AzdoApiException ex)
+            {
+                notes.Add($"Label “{wanted}” could not be set ({ex.ShortResult}).");
+            }
+        }
+
+        foreach (var stale in labels.Where(l => (l is "AI-Generated" or "AI-Assisted") && !string.Equals(l, wanted, StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                await c.SendAsync(HttpMethod.Delete, $"{prBase}/labels/{Uri.EscapeDataString(stale)}?api-version={LabelsApiVersion}", null, ct).ConfigureAwait(false);
+                notes.Add($"Label “{stale}” removed.");
+            }
+            catch (AzdoApiException ex)
+            {
+                notes.Add($"Label “{stale}” could not be removed ({ex.ShortResult}).");
+            }
+        }
+
+        if (marking.Unmarked > 0)
+        {
+            notes.Add($"{marking.UnmarkedText}: " + string.Join(", ", marking.Commits.Where(x => x.Usage is null).Select(x => x.CommitId[..Math.Min(8, x.CommitId.Length)])));
+        }
+
+        var result = new JsonObject
+        {
+            ["id"] = id,
+            ["url"] = WebUrl(c, pr as JsonObject, repoId),
+            ["titleChanged"] = title is not null,
+            ["descriptionChanged"] = description is not null,
+            ["aiMarking"] = new JsonObject
+            {
+                ["code"] = AiMarking.Code(marking),
+                ["level"] = marking.LevelText,
+                ["label"] = wanted,
+                ["labelSet"] = labelSet,
+                ["commits"] = marking.Commits.Count,
+                ["generated"] = marking.Count(AiUsage.Generated),
+                ["assisted"] = marking.Count(AiUsage.Assisted),
+                ["none"] = marking.Count(AiUsage.None),
+                ["withoutMarking"] = marking.Unmarked,
+                ["tools"] = new JsonArray(marking.Tools.Select(x => (JsonNode)x).ToArray()),
+                ["models"] = new JsonArray(marking.Models.Select(x => (JsonNode)x).ToArray()),
+            },
+        };
+        if (notes.Count > 0)
+        {
+            result["notes"] = notes;
+        }
+
+        return Output(result);
     }
 
     internal sealed record Request(string Repository, string Source, string? Target, string Title, string? Description, bool Draft, IReadOnlyList<int> WorkItems)
@@ -100,7 +247,7 @@ internal static class PullRequestWriteTools
             commits = swapped.Any(x => Shape.Str(x["commitId"]) == sourceTip) ? swapped : [];
         }
 
-        return await SummarizeAsync(c, r, commits, ct).ConfigureAwait(false);
+        return await SummarizeAsync(c, r.Repo, commits, ct).ConfigureAwait(false);
     }
 
     /// <summary>Text for the approval window (D7); never throws for Azure DevOps errors.</summary>
@@ -188,7 +335,7 @@ internal static class PullRequestWriteTools
         try
         {
             var prCommits = await c.GetAsync($"{c.ProjectUrl}/_apis/git/repositories/{r.Repo}/pullRequests/{id}/commits?$top={MaxCommits + 1}&api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
-            marking = await SummarizeAsync(c, r, (prCommits?["value"] as JsonArray ?? []).OfType<JsonObject>().ToList(), ct).ConfigureAwait(false);
+            marking = await SummarizeAsync(c, r.Repo, (prCommits?["value"] as JsonArray ?? []).OfType<JsonObject>().ToList(), ct).ConfigureAwait(false);
             if (!marking.SameAs(preview))
             {
                 await c.PatchJsonAsync($"{c.ProjectUrl}/_apis/git/repositories/{r.Repo}/pullrequests/{id}?api-version={AzdoClient.ApiVersion}",
@@ -267,7 +414,7 @@ internal static class PullRequestWriteTools
     }
 
     /// <summary>Parses the trailers of up to <see cref="MaxCommits"/> commits; truncated messages are read in full first.</summary>
-    private static async Task<AiMarkingSummary> SummarizeAsync(AzdoClient c, Request r, List<JsonObject> commits, CancellationToken ct)
+    private static async Task<AiMarkingSummary> SummarizeAsync(AzdoClient c, string repo, List<JsonObject> commits, CancellationToken ct)
     {
         var result = new List<CommitMarking>();
         foreach (var commit in commits.Take(MaxCommits))
@@ -276,7 +423,7 @@ internal static class PullRequestWriteTools
             var message = Shape.Str(commit["comment"]);
             if (commit["commentTruncated"] is JsonValue v && v.GetValueKind() == System.Text.Json.JsonValueKind.True && id.Length > 0)
             {
-                var full = await c.GetAsync($"{c.ProjectUrl}/_apis/git/repositories/{r.Repo}/commits/{Uri.EscapeDataString(id)}?api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
+                var full = await c.GetAsync($"{c.ProjectUrl}/_apis/git/repositories/{repo}/commits/{Uri.EscapeDataString(id)}?api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
                 message = Shape.Str(full?["comment"]) ?? message;
             }
 

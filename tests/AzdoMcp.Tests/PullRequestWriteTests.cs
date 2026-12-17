@@ -323,6 +323,89 @@ public class PullRequestWriteTests
         Assert.Contains("differ from the preview", JsonNode.Parse(r.Text)!["notes"]!.ToJsonString());
     }
 
+    /// <summary>Pull request 9 in repository web (ID r1) of project SHOP with the given description and labels.</summary>
+    private static Harness SetupUpdate(string description, string[] labels, params (string Id, string Message, bool Truncated)[] commits)
+    {
+        var h = new Harness("SHOP");
+        var labelJson = new JsonArray(labels.Select(l => (JsonNode)new JsonObject { ["name"] = l }).ToArray());
+        h.Http.On("_apis/git/pullrequests/9?", new JsonObject
+        {
+            ["pullRequestId"] = 9,
+            ["description"] = description,
+            ["repository"] = new JsonObject { ["id"] = "r1", ["name"] = "web", ["project"] = new JsonObject { ["name"] = "SHOP" } },
+        }.ToJsonString(), method: HttpMethod.Get);
+        h.Http.On("pullRequests/9/commits", Commits(commits));
+        h.Http.On("pullRequests/9/labels?", new JsonObject { ["value"] = labelJson }.ToJsonString(), method: HttpMethod.Get);
+        h.Http.On("pullRequests/9/labels", """{"name":"x"}""", method: HttpMethod.Post);
+        h.Http.On("pullRequests/9/labels/", "{}", method: HttpMethod.Delete);
+        h.Http.On("repositories/r1/pullrequests/9?", """{"pullRequestId":9}""", method: HttpMethod.Patch);
+        return h;
+    }
+
+    private static string PatchedDescription(Harness h) =>
+        JsonNode.Parse(h.Http.Requests.Single(x => x.Method == HttpMethod.Patch).Body!)!["description"]!.GetValue<string>();
+
+    [Fact]
+    public async Task Update_overwrites_the_description_and_fixes_the_label()
+    {
+        using var h = SetupUpdate("§0100\nOld text", ["AI-Assisted"], ("c2", Assisted, false), ("c3", Generated, false));
+        var r = await h.Call("update_pull_request", new { id = 9, description = "New text", project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("§1100\nNew text", PatchedDescription(h));
+        Assert.Contains("AI-Generated", Post(h, "pullRequests/9/labels").Body);
+        Assert.Contains(h.Http.Requests, x => x.Method == HttpMethod.Delete && x.Url.Contains("labels/AI-Assisted", StringComparison.Ordinal));
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.Equal("§1100", json["aiMarking"]!["code"]!.GetValue<string>());
+        Assert.True(json["aiMarking"]!["labelSet"]!.GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Update_without_description_keeps_the_text_and_renews_the_code()
+    {
+        using var h = SetupUpdate("§0100\nOld text", ["AI-Assisted"], ("c2", Assisted, false), ("c4", Assisted, false));
+        var r = await h.Call("update_pull_request", new { id = 9, title = "Better title", project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("§0200\nOld text", PatchedDescription(h));
+        Assert.Equal("Better title", JsonNode.Parse(h.Http.Requests.Single(x => x.Method == HttpMethod.Patch).Body!)!["title"]!.GetValue<string>());
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post || x.Method == HttpMethod.Delete); // label already right
+    }
+
+    [Fact]
+    public async Task Update_sets_a_missing_label()
+    {
+        using var h = SetupUpdate("Text without code", [], ("c3", Generated, false));
+        var r = await h.Call("update_pull_request", new { id = 9, project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal("§1000\nText without code", PatchedDescription(h));
+        Assert.Contains("AI-Generated", Post(h, "pullRequests/9/labels").Body);
+    }
+
+    [Fact]
+    public async Task Update_with_too_long_description_changes_nothing()
+    {
+        using var h = SetupUpdate("§0100\nOld text", [], ("c2", Assisted, false));
+        var r = await h.Call("update_pull_request", new { id = 9, description = new string('x', 3995), project = "SHOP" });
+
+        Assert.True(r.IsError);
+        Assert.Contains("Description too long", r.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Patch || x.Method == HttpMethod.Post);
+    }
+
+    [Fact]
+    public async Task Update_refuses_a_pull_request_of_another_project()
+    {
+        using var h = SetupUpdate("x", [], ("c2", Assisted, false));
+        h.Http.On("_apis/git/pullrequests/9?", """{"pullRequestId":9,"repository":{"id":"r1","name":"web","project":{"name":"OTHER"}}}""", method: HttpMethod.Get);
+        var r = await h.Call("update_pull_request", new { id = 9, description = "New", project = "SHOP" });
+
+        Assert.True(r.IsError);
+        Assert.Contains("does not exist in SHOP", r.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Patch);
+    }
+
     [Fact]
     public void Write_group_defaults_to_ask()
     {

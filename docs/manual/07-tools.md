@@ -1,6 +1,6 @@
 # Tools
 
-The MCP server `azdo-mcp.exe` offers your AI assistant 32 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
+The MCP server `azdo-mcp.exe` offers your AI assistant 33 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
 
 ![Page “Tools & permissions” with the tool groups](images/permissions.png)
 
@@ -13,7 +13,7 @@ The MCP server `azdo-mcp.exe` offers your AI assistant 32 tools. You do not call
 | Read work items | Work Items | read | 8 |
 | Write work items | Work Items | write | 6 |
 | Git | Code | read | 6 |
-| Write pull requests | Code | write | 1 |
+| Write pull requests | Code | write | 2 |
 | Pipelines | Pipelines | read | 3 |
 | Test | Test | read | 4 |
 | Planning | Iterations | read | 2 |
@@ -81,6 +81,7 @@ The group needs write in the area Code (PAT scope “Code: Read & write”). Lik
 | Tool | Purpose | Main parameters |
 |---|---|---|
 | `create_pull_request` | Opens a pull request from a pushed branch and marks it with the AI marking of its commits. If an active pull request for the same branches exists, it returns that one and creates nothing. | `repository`, `sourceBranch` and `title` (required), `targetBranch` (default: the repository's default branch), `description`, `draft`, `workItemIds`, `project` |
+| `update_pull_request` | Changes the title and/or overwrites the description of an existing pull request. Reads the AI marking of its current commits again, puts the code back on the first line and makes sure the right label is set (a label of the other level is removed). Without `description`, the existing text is kept and only the code is renewed. | `id` (required), `title`, `description`, `project` |
 
 The tool does not push, merge, vote or add reviewers. Push the branch first; the assistant does this with your own Git credentials.
 
@@ -88,7 +89,7 @@ The tool does not push, merge, vote or add reviewers. Push the branch first; the
 
 - One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
 - The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201` – see [The AI marking code](#the-ai-marking-code).
-- The description may have at most 3994 characters (4000 minus the code and a line break). A longer description is an error and nothing is created – the server never shortens it.
+- The description may have at most 3994 characters (4000 minus the code and a line break). A longer description is an error and nothing is created or changed – the server never shortens it. This applies to `create_pull_request` and `update_pull_request`.
 - `get_pull_requests`, `get_pull_request` and `analyze_pull_requests` read the marking back (`aiMarking`: level, counts, `source` `code`). Pull requests of earlier versions with the block “AI marking” at the end are read too (`source` `block`); with only the label, the level is known but not the counts (`source` `label`). `analyze_pull_requests` groups by it with `groupBy=aiLevel`.
 - Commits without a valid `AI-Usage` trailer are counted as “without AI marking” and named in the result. They do not stop the pull request.
 - The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.
