@@ -53,7 +53,7 @@ if (!args.Contains("--stdio"))
         Usage:  azdo-mcp.exe --stdio
                 azdo-mcp.exe discover <connection> [--apply]
                 azdo-mcp.exe config export [<file>]
-                azdo-mcp.exe config import <file> [--apply]
+                azdo-mcp.exe config import <file>
 
         The server is started by an MCP client (Claude Code, Claude Desktop, OpenCode,
         VS Code). AzDO MCP Manager manages connections and PATs.

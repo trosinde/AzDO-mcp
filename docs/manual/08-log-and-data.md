@@ -113,7 +113,7 @@ Sample file (cut down):
 }
 ```
 
-The same works from the command line: `azdo-mcp.exe config export` and `azdo-mcp.exe config import` ([Reference](11-reference.md)).
+The same works from the command line: `azdo-mcp.exe config export` and `azdo-mcp.exe config import`; on the command line the import applies at once without confirmation ([Reference](11-reference.md)).
 
 ### Another data folder (`AZDOMCP_DATA`)
 

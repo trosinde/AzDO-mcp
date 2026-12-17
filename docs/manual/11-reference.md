@@ -8,7 +8,7 @@ Path (installed version): `%LOCALAPPDATA%\AzdoMcp\current\azdo-mcp.exe`. For the
 azdo-mcp.exe --stdio
 azdo-mcp.exe discover <connection> [--apply]
 azdo-mcp.exe config export [<file>]
-azdo-mcp.exe config import <file> [--apply]
+azdo-mcp.exe config import <file>
 azdo-mcp.exe --version
 ```
 
@@ -94,14 +94,13 @@ Exports and imports the configuration without PATs – the counterpart of “Exp
 azdo-mcp.exe config export
 azdo-mcp.exe config export azdo-mcp-config.json
 azdo-mcp.exe config import azdo-mcp-config.json
-azdo-mcp.exe config import azdo-mcp-config.json --apply
 ```
 
 | Part | Meaning |
 |---|---|
 | `export` without a file | Writes the file to the standard output. |
-| `import` without `--apply` | Shows what would change and what is ignored. **Changes nothing.** |
-| `--apply` | Imports. Only what the file contains is overwritten; nothing is deleted. |
+| `export <file>` | Writes the file. |
+| `import <file>` | Imports **at once, without asking**, and then lists what it changed and what it ignored. Only what the file contains is overwritten; nothing is deleted. If a short name is already in use, nothing is imported (exit code 1). |
 
 Running servers notice the change by themselves.
 

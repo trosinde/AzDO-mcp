@@ -6,7 +6,7 @@
 
 ## 2. Surfaces
 
-- [x] 2.1 `azdo-mcp.exe config export|import [--apply]` (D4). Verify: CI build, `ManualCompletenessTests`
+- [x] 2.1 `azdo-mcp.exe config export|import` (D4); import without preview (owner decision). Verify: CI build, `ManualCompletenessTests`
 - [x] 2.2 Overview "Export…" / "Import…", `IDialogs.OpenFile` (D4). Verify: CI build (Windows)
 - [ ] 2.3 Owner, Windows: export, delete all but one project from the file, change its write switch, import → only that project changed; import into a test profile (`AZDOMCP_DATA`) → connections without PAT
 

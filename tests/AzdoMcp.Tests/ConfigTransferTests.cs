@@ -218,6 +218,35 @@ public class ConfigTransferTests
         Assert.Empty(h.Permissions.Get().Tools);
     }
 
+    [Fact]
+    public void Command_line_import_applies_without_preview()
+    {
+        using var h = new Harness("SHOP");
+        var file = Path.Combine(h.Dir.Path, "azdo-mcp-config.json");
+        File.WriteAllText(file, Export(h).Replace("\"allowWrite\": true", "\"allowWrite\": false", StringComparison.Ordinal));
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var code = AzdoMcp.Server.ConfigCommand.Run(["config", "import", file], h.Store, h.Permissions, output, error, Now);
+
+        Assert.Equal(0, code);
+        Assert.False(h.Proj("SHOP").Project.AllowWrite);
+        Assert.Contains("write switch off", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal("", error.ToString());
+    }
+
+    [Fact]
+    public void Command_line_export_without_file_writes_to_stdout()
+    {
+        using var h = new Harness("SHOP");
+        var output = new StringWriter();
+
+        var code = AzdoMcp.Server.ConfigCommand.Run(["config", "export"], h.Store, h.Permissions, output, new StringWriter(), Now);
+
+        Assert.Equal(0, code);
+        Assert.Equal("SHOP", ConfigTransfer.Parse(output.ToString()).Connections![0].Name);
+    }
+
     [Theory]
     [InlineData("{ \"version\": 1 }")]
     [InlineData("{ \"format\": \"azdo-mcp-config\", \"version\": 2 }")]

@@ -30,9 +30,14 @@ file SHALL be ignored and listed. The mode "Default" SHALL remove a setting.
 - **WHEN** the file sets a mode for a tool this version does not know
 - **THEN** that entry is ignored and listed, the rest is imported
 
-### Requirement: Import is confirmed and all-or-nothing
-The Manager SHALL show the changes and ignored entries and import only after confirmation; `config import` without
-`--apply` SHALL change nothing. If validation fails (e.g. a short name already in use), nothing SHALL be imported.
+### Requirement: Import confirmation and all-or-nothing
+The Manager SHALL show the changes and ignored entries and import only after confirmation. `azdo-mcp.exe config
+import <file>` SHALL import at once without a preview and then list the changes and ignored entries. If validation
+fails (e.g. a short name already in use), nothing SHALL be imported.
+
+#### Scenario: Command line
+- **WHEN** the user runs `azdo-mcp.exe config import azdo-mcp-config.json`
+- **THEN** the file is imported without a question and the output lists what changed
 
 #### Scenario: Short name conflict
 - **WHEN** the file gives a project a short name another project already uses

@@ -21,4 +21,5 @@ none and shows "PAT not readable" until the user enters it.
 ## D4 Surfaces
 
 Manager: buttons "Export…" and "Import…" in the Overview header; import confirms with the change list.
-CLI: `config export [<file>]` (stdout without file), `config import <file>` dry run, `--apply` stores.
+CLI: `config export [<file>]` (stdout without file), `config import <file>` stores at once without a preview and
+prints the change list afterwards (owner decision: no preview on the command line).
