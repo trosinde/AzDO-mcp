@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>azdo-mcp</AssemblyName>
     <RootNamespace>AzdoMcp.Server</RootNamespace>
+    <ApplicationIcon>..\AzdoMcp.Manager\Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" />
