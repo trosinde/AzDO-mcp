@@ -45,6 +45,13 @@ if (args.FirstOrDefault() == "config")
         new PermissionStore(AppPaths.Default()), Console.Out, Console.Error, DateTimeOffset.Now);
 }
 
+if (args.FirstOrDefault() == "exit")
+{
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+    return await ExitCommand.RunAsync(args.Contains("--force"), new NamedPipeClientTransport(PipeNames.ForCurrentUser()),
+        ProgramFolderProcesses.ForCurrentProgram(), Console.Out);
+}
+
 if (!args.Contains("--stdio"))
 {
     Console.Error.WriteLine($"""
@@ -54,6 +61,7 @@ if (!args.Contains("--stdio"))
                 azdo-mcp.exe discover <connection> [--apply]
                 azdo-mcp.exe config export [<file>]
                 azdo-mcp.exe config import <file>
+                azdo-mcp.exe exit [--force]
 
         The server is started by an MCP client (Claude Code, Claude Desktop, OpenCode,
         VS Code). AzDO MCP Manager manages connections and PATs.
@@ -107,11 +115,11 @@ var transport = new StdioServerTransport(McpSetup.ServerName, NullLoggerFactory.
 await using var server = McpServer.Create(transport, options, NullLoggerFactory.Instance);
 using var monitor = ToolListMonitor.ForServer(executor, paths, server);
 manager.ReloadRequested += monitor.Trigger;
-// Before an update the Manager asks running servers to exit so azdo-mcp.exe can be replaced;
-// the MCP client starts the new version on its next use.
+// Before an update (so azdo-mcp.exe can be replaced) and on "exit" the Manager asks running servers to exit;
+// the MCP client starts the server again on its next use.
 manager.ExitRequested += () =>
 {
-    Console.Error.WriteLine("AzDO MCP Manager is installing an update – server is exiting.");
+    Console.Error.WriteLine("AzDO MCP Manager asked the server to exit (update or exit command).");
     cts.Cancel();
 };
 try

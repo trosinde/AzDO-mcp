@@ -9,6 +9,7 @@ azdo-mcp.exe --stdio
 azdo-mcp.exe discover <connection> [--apply]
 azdo-mcp.exe config export [<file>]
 azdo-mcp.exe config import <file>
+azdo-mcp.exe exit [--force]
 azdo-mcp.exe --version
 ```
 
@@ -26,6 +27,8 @@ Exit codes:
 | 1 | `discover`: connection unknown, configuration invalid, PAT not readable or Azure DevOps unreachable; `config`: file not readable, not a configuration file or short name already in use |
 | 2 | Called without `--stdio` and without a known command |
 | 3 | Not started on Windows: “Storing PATs needs Windows (DPAPI).” |
+| 4 | `exit`: server instances did not exit within 5 seconds |
+| 5 | `exit`: the Manager did not respond or did not end within 10 seconds |
 
 ### `--stdio`
 
@@ -104,6 +107,33 @@ azdo-mcp.exe config import azdo-mcp-config.json
 
 Running servers notice the change by themselves.
 
+### `exit`
+
+Stops AzDO MCP completely – e.g. for scripts, before a manual update or to clean up: the Manager asks every running server instance to exit, removes its tray icon and exits. The command waits until the Manager has ended and opens no window.
+
+```text
+azdo-mcp.exe exit
+azdo-mcp.exe exit --force
+```
+
+| Output | Exit code |
+|---|---|
+| “AzDO MCP stopped (2 server instances).” | 0 |
+| “AzDO MCP is not running.” – nothing to do | 0 |
+| “1 server instances did not exit.” – the Manager exits anyway | 4 |
+| “AzDO MCP Manager did not respond.” | 5 |
+
+With `--force`, in the cases with exit code 4 and 5 the remaining processes `AzdoMcp.Manager.exe` and `azdo-mcp.exe` from the same program folder are ended (“Ended N processes.”); the exit code is then 0 if none is left. Without `--force`, nothing is ended by force.
+
+Pending approvals are denied with “Manager exited”. The clients start the server again on their next call; without the Manager, tools with the mode “Ask” are denied until you start the Manager again. “Start with Windows” stays as it is. In the “Log” the exit appears with the client “command line” and the tool “exit”.
+
+Example PowerShell:
+
+```text
+& "$env:LOCALAPPDATA\AzdoMcp\current\azdo-mcp.exe" exit
+$LASTEXITCODE
+```
+
 ### `--version`
 
 Prints name and version of the server (`azdo-mcp <version>`), exit code 0.
@@ -114,6 +144,7 @@ Prints name and version of the server (`azdo-mcp <version>`), exit code 0.
 |---|---|
 | `AzdoMcp.Manager.exe` | Starts the Manager and opens the window. If it is already running, a second start only brings the window to the front. |
 | `AzdoMcp.Manager.exe --minimized` | Starts the Manager as a tray icon only. This is how “Start with Windows” and the restart after an update start it. |
+| `AzdoMcp.Manager.exe --exit [--force]` | Same as `azdo-mcp.exe exit`: stops the running Manager and all server instances, opens no window. The Manager is a Windows program, so PowerShell and cmd do not wait for it; for scripts that check the exit code use `azdo-mcp.exe exit`. |
 
 ## Paths
 

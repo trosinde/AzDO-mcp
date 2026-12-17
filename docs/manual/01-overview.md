@@ -72,7 +72,7 @@ Open the main window “AzDO MCP Manager” with a double-click on the icon in t
 
 At the bottom left, the footer shows the installation type (“User installation · no admin” or “Portable · no admin”) and the version with the update status (see [Update and uninstall](10-update-and-uninstall.md)).
 
-When you close the window, the Manager keeps running in the notification area. It only exits with “Exit” in the tray menu.
+When you close the window, the Manager keeps running in the notification area. It only exits with “Exit” in the tray menu or with the command `azdo-mcp.exe exit` ([Reference](11-reference.md)).
 
 ## Terms
 

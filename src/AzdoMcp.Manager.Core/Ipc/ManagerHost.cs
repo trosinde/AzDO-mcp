@@ -73,6 +73,15 @@ public sealed class ManagerHost : IAsyncDisposable
     /// <summary>A second Manager start asked this instance to show its window.</summary>
     public event EventHandler? ShowRequested;
 
+    /// <summary>
+    /// The exit command asked the Manager to shut down; server instances have already been asked to exit.
+    /// The argument is the number of instances that exited. Raised on a worker thread.
+    /// </summary>
+    public event EventHandler<int>? ShutdownRequested;
+
+    /// <summary>How long a shutdown request waits for server instances to exit.</summary>
+    public TimeSpan ShutdownServerTimeout { get; init; } = TimeSpan.FromSeconds(5);
+
     public bool IsPaused => _paused;
 
     public IReadOnlyList<ServerInstance> Instances =>
@@ -246,7 +255,24 @@ public sealed class ManagerHost : IAsyncDisposable
             case MessageTypes.Show:
                 ShowRequested?.Invoke(this, EventArgs.Empty);
                 break;
+            case MessageTypes.Shutdown:
+                _ = ShutdownAsync(session);
+                break;
         }
+    }
+
+    private async Task ShutdownAsync(Session requester)
+    {
+        var before = Instances.Count;
+        var remaining = await RequestServersExitAsync(ShutdownServerTimeout).ConfigureAwait(false);
+        await SendQuietAsync(requester, new IpcMessage
+        {
+            Type = MessageTypes.ShutdownResult,
+            ProcessId = Environment.ProcessId,
+            Stopped = before - remaining,
+            Remaining = remaining,
+        }).ConfigureAwait(false);
+        ShutdownRequested?.Invoke(this, before - remaining);
     }
 
     private static async Task SendQuietAsync(Session session, IpcMessage message)
