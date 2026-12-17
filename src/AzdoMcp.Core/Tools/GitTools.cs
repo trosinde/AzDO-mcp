@@ -312,6 +312,7 @@ internal static class GitTools
 
     private static Walk Decide(JsonNode raw, PrFilter f)
     {
+        var labels = (raw["labels"]?.AsArray() ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>().ToList();
         var created = Shape.Date(raw["creationDate"]);
         var closed = Shape.Date(raw["closedDate"]);
         var status = Shape.Str(raw["status"]);
@@ -369,7 +370,8 @@ internal static class GitTools
             ["closed"] = Shape.Iso(closed),
             ["mergeStatus"] = Shape.Str(raw["mergeStatus"]),
             ["mergeStrategy"] = Shape.Str(raw["completionOptions"]?["mergeStrategy"]),
-            ["labels"] = Shape.Strings((raw["labels"]?.AsArray() ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>()),
+            ["labels"] = Shape.Strings(labels),
+            ["aiMarking"] = AiMarking.Read(Shape.Str(raw["description"]), labels)?.ToJson(),
             ["cycleTimeHours"] = status == "completed" && created is { } c && closed is { } d ? Shape.Hours(c, d) : null,
             ["webUrl"] = repoName is null || id is null ? null : $"{t.Azdo.ProjectUrl}/_git/{Uri.EscapeDataString(repoName)}/pullrequest/{id}",
         };

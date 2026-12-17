@@ -20,14 +20,15 @@ internal static class PullRequestWriteTools
         yield return new("create_pull_request", ToolGroup.PullRequestsWrite,
             "Creates a pull request from a pushed source branch into a target branch (default: the repository's default branch). "
             + "Reads the AI marking trailers (AI-Usage, AI-Tool, AI-Model) of its commits, sets the label AI-Generated or AI-Assisted "
-            + "and appends an AI marking block to the description. If an active pull request for the same branches exists, returns it. "
+            + "and puts a 5-character AI marking code (§ + counts of generated, assisted, none and unmarked commits) on the first line of the description. "
+            + "A description longer than 3994 characters is an error, nothing is shortened. If an active pull request for the same branches exists, returns it. "
             + "Does not push, merge, vote or add reviewers.",
             Schema.Create()
                 .Str("repository", "Name or ID of the repository", required: true)
                 .Str("sourceBranch", "Source branch, already pushed, e.g. feature/retry", required: true)
                 .Str("targetBranch", "Target branch (default: default branch of the repository)")
                 .Str("title", "Title", required: true)
-                .Str("description", "Description (Markdown); the AI marking block is appended")
+                .Str("description", "Description (Markdown), at most 3994 characters; the AI marking code is put in front")
                 .Bool("draft", "Create as draft")
                 .IntArray("workItemIds", "IDs of work items to link")
                 .Project().Build(),
@@ -145,6 +146,7 @@ internal static class PullRequestWriteTools
         var c = t.Azdo;
         var ct = t.CancellationToken;
         var r = Request.From(t.Args);
+        AiMarking.CheckLength(r.Description);
         var (target, tip) = await BranchesAsync(c, r, ct).ConfigureAwait(false);
 
         var existing = await c.GetAsync(
