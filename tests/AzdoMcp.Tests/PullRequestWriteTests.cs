@@ -53,7 +53,7 @@ public class AiMarkingTests
         var s = new AiMarkingSummary([new("c1", AiUsage.None, null, null)], false);
         Assert.Null(s.Label);
         Assert.Equal("none", s.LevelText);
-        Assert.Contains("- Level: none", AiMarking.Block(s));
+        Assert.Equal("§0010", AiMarking.Code(s));
     }
 
     [Fact]
@@ -64,21 +64,64 @@ public class AiMarkingTests
     }
 
     [Fact]
-    public void Description_stays_within_4000_characters()
+    public void Code_is_at_most_five_characters_and_first()
     {
-        var s = new AiMarkingSummary([new("c1", AiUsage.Assisted, "Claude Code", "m1")], false);
-        var text = AiMarking.Description(new string('x', 5000), s);
-        Assert.Equal(4000, text.Length);
-        Assert.Contains("…\n\n" + AiMarking.BlockMarker, text);
-        Assert.EndsWith("- Models: m1", text);
+        var s = new AiMarkingSummary([new("c1", AiUsage.Generated, null, null), new("c2", AiUsage.Assisted, null, null), new("c3", AiUsage.Assisted, null, null), new("c4", null, null, null)], false);
+
+        Assert.Equal("§1201", AiMarking.Code(s));
+        Assert.Equal("§1201\nIntro", AiMarking.Description("Intro", s));
+        Assert.Equal("§1201", AiMarking.Description(null, s));
     }
 
     [Fact]
-    public void An_existing_block_is_replaced()
+    public void Counts_above_nine_use_letters_and_stop_at_z()
+    {
+        var many = Enumerable.Range(0, 40).Select(i => new CommitMarking($"g{i}", AiUsage.Generated, null, null))
+            .Concat(Enumerable.Range(0, 12).Select(i => new CommitMarking($"a{i}", AiUsage.Assisted, null, null))).ToList();
+
+        Assert.Equal("§zc00", AiMarking.Code(new AiMarkingSummary(many, false)));
+    }
+
+    [Fact]
+    public void Too_long_description_is_an_error_not_shortened()
+    {
+        var s = new AiMarkingSummary([new("c1", AiUsage.Assisted, null, null)], false);
+
+        Assert.Equal(4000, AiMarking.Description(new string('x', 3994), s).Length);
+        var ex = Assert.Throws<ToolArgumentException>(() => AiMarking.Description(new string('x', 3995), s));
+        Assert.Contains("3995 characters, at most 3994", ex.Message, StringComparison.Ordinal);
+        Assert.Throws<ToolArgumentException>(() => AiMarking.CheckLength(new string('x', 3995)));
+        AiMarking.CheckLength(new string('x', 3994));
+    }
+
+    [Fact]
+    public void An_existing_code_or_old_block_is_replaced()
     {
         var s = new AiMarkingSummary([new("c1", AiUsage.None, null, null)], false);
-        var text = AiMarking.Description("Intro\n\n" + AiMarking.BlockMarker + "\nold block", s);
-        Assert.Equal("Intro\n\n" + AiMarking.Block(s), text);
+
+        Assert.Equal("§0010\nIntro", AiMarking.Description("§2000\nIntro", s));
+        Assert.Equal("§0010\nIntro", AiMarking.Description("Intro\n\n" + AiMarking.BlockMarker + "\nold block", s));
+    }
+
+    [Theory]
+    [InlineData("§1201\nIntro", "AI-Generated", 1, 2, 0, 1, "code")]
+    [InlineData("§0300", "AI-Assisted", 0, 3, 0, 0, "code")]
+    [InlineData("§0020\n", "none", 0, 0, 2, 0, "code")]
+    [InlineData("Intro\n\n<!-- ai-marking -->\n---\n**AI marking** (set by AzDO MCP Manager)\n- Level: AI-Generated\n- Commits: 4 (generated 1, assisted 2)\n- 1 commit without AI marking", "AI-Generated", 1, 2, 0, 1, "block")]
+    public void Marking_is_read_back(string description, string level, int generated, int assisted, int none, int unmarked, string source)
+    {
+        var m = AiMarking.Read(description, [])!;
+
+        Assert.Equal((level, generated, assisted, none, unmarked, source), (m.Level, m.Generated!.Value, m.Assisted!.Value, m.None!.Value, m.WithoutMarking!.Value, m.Source));
+    }
+
+    [Fact]
+    public void Only_label_or_nothing()
+    {
+        Assert.Equal("AI-Assisted", AiMarking.Read("Some text", ["team", "AI-Assisted"])!.Level);
+        Assert.Null(AiMarking.Read("Some text", ["team"]));
+        Assert.Null(AiMarking.Read("§12 not a code", []));
+        Assert.Null(AiMarking.Read("Price § 1201 in the text", []));
     }
 }
 
@@ -143,9 +186,7 @@ public class PullRequestWriteTests
         Assert.Equal("refs/heads/main", body["targetRefName"]!.GetValue<string>());
         Assert.False(body["isDraft"]!.GetValue<bool>());
         var description = body["description"]!.GetValue<string>();
-        Assert.Contains(AiMarking.BlockMarker, description);
-        Assert.Contains("- Commits: 2 (generated 1, assisted 1)", description);
-        Assert.Contains("- Models: claude-opus-4-5, gpt-5", description);
+        Assert.Equal("§1100", description);
 
         Assert.Contains("AI-Generated", Post(h, "pullRequests/7/labels").Body);
         Assert.Contains(h.Http.Requests, x => x.Url.Contains("repositories/web/commits/c1?", StringComparison.Ordinal)); // truncated message read in full
@@ -240,7 +281,18 @@ public class PullRequestWriteTests
         var json = JsonNode.Parse(r.Text)!;
         Assert.Equal(1, json["aiMarking"]!["withoutMarking"]!.GetValue<int>());
         Assert.Contains("1 commit without AI marking: c1abcdef", json["notes"]!.ToJsonString());
-        Assert.Contains("- 1 commit without AI marking", JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>());
+        Assert.Equal("§0101", JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Too_long_description_creates_nothing()
+    {
+        using var h = Setup(("c2", Generated, false));
+        var r = await Create(h, new { repository = "web", sourceBranch = "feature/retry", title = "Retry", description = new string('x', 3995), project = "SHOP" });
+
+        Assert.True(r.IsError);
+        Assert.Contains("Description too long", r.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post);
     }
 
     [Fact]

@@ -251,6 +251,31 @@ public class GitAnalysisToolTests
     }
 
     [Fact]
+    public async Task Ai_marking_is_read_from_the_list_and_grouped()
+    {
+        using var h = new Harness("SHOP");
+        var coded = Az.Pr(3, "active", "2026-11-01T00:00:00Z");
+        coded["description"] = "§1201\nRetry the handshake";
+        var labelOnly = Az.Pr(2, "active", "2026-10-01T00:00:00Z");
+        labelOnly["description"] = "Older pull request";
+        labelOnly["labels"] = new JsonArray(new JsonObject { ["name"] = "AI-Assisted" });
+        var plain = Az.Pr(1, "active", "2026-09-01T00:00:00Z");
+        h.Http.On("/_apis/git/pullrequests?", Az.List(coded, labelOnly, plain));
+
+        var list = Az.Json(await h.Call("get_pull_requests", new { }))["pullRequests"]!.AsArray();
+        var m3 = list.Single(p => p!["id"]!.GetValue<int>() == 3)!["aiMarking"]!;
+        Assert.Equal("AI-Generated", m3["level"]!.GetValue<string>());
+        Assert.Equal(2, m3["assisted"]!.GetValue<int>());
+        Assert.Equal(1, m3["withoutMarking"]!.GetValue<int>());
+        Assert.Equal("code", m3["source"]!.GetValue<string>());
+        Assert.Equal("label", list.Single(p => p!["id"]!.GetValue<int>() == 2)!["aiMarking"]!["source"]!.GetValue<string>());
+        Assert.Null(list.Single(p => p!["id"]!.GetValue<int>() == 1)!["aiMarking"]);
+
+        var rows = Az.Json(await h.Call("analyze_pull_requests", new { groupBy = "aiLevel", metrics = new[] { "count" } }))["rows"]!.AsArray();
+        Assert.Equal(["AI-Assisted", "AI-Generated", "no AI marking"], rows.Select(r => r!["key"]!.GetValue<string>()).Order());
+    }
+
+    [Fact]
     public async Task Pull_requests_truncated_and_compact()
     {
         using var h = new Harness("SHOP");
