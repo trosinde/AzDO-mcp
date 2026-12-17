@@ -196,7 +196,7 @@ public class ToolListingTests
         Assert.DoesNotContain("get_test_runs", names);
         Assert.DoesNotContain("get_test_results", names);
         Assert.DoesNotContain("analyze_test_results", names);
-        Assert.Equal(28, names.Count);
+        Assert.Equal(29, names.Count);
     }
 
     [Fact]
