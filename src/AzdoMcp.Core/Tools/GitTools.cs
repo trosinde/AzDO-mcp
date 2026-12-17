@@ -312,7 +312,6 @@ internal static class GitTools
 
     private static Walk Decide(JsonNode raw, PrFilter f)
     {
-        var labels = (raw["labels"]?.AsArray() ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>().ToList();
         var created = Shape.Date(raw["creationDate"]);
         var closed = Shape.Date(raw["closedDate"]);
         var status = Shape.Str(raw["status"]);
@@ -356,6 +355,7 @@ internal static class GitTools
         var created = Shape.Date(raw["creationDate"]);
         var closed = Shape.Date(raw["closedDate"]);
         var status = Shape.Str(raw["status"]);
+        var labels = (raw["labels"]?.AsArray() ?? []).Select(l => Shape.Str(l?["name"])).OfType<string>().ToList();
         return new JsonObject
         {
             ["id"] = id,

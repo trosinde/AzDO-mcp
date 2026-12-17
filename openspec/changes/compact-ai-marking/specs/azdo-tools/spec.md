@@ -36,6 +36,10 @@
 ### Requirement: AI marking on the pull request
 The server SHALL set the pull request label `AI-Generated` or `AI-Assisted` for these levels and no label otherwise, and SHALL put the code `§` plus the counts of generated, assisted, none and unmarked commits (one base-36 digit each, `z` for 35 or more) on the first line of the description, replacing an earlier code or AI marking block. A description that does not fit into 4000 characters together with the code SHALL be rejected with an error before anything is created; the server SHALL NOT shorten it.
 
+#### Scenario: Models listed
+- **WHEN** the commits name `AI-Model: claude-sonnet-4-5` and `AI-Model: gpt-5`
+- **THEN** the result lists the models "claude-sonnet-4-5" and "gpt-5"; the description holds only the code
+
 #### Scenario: Only none
 - **WHEN** every one of two commits has `AI-Usage: none`
 - **THEN** no label is set and the description starts with `§0020`
@@ -47,3 +51,11 @@ The server SHALL set the pull request label `AI-Generated` or `AI-Assisted` for 
 #### Scenario: Description too long
 - **WHEN** the description has 3995 characters
 - **THEN** the tool returns an error naming the limit of 3994 and nothing is created
+
+#### Scenario: Truncated commit message
+- **WHEN** the commit list returns a commit with `commentTruncated`
+- **THEN** the server reads the full message of that commit before evaluating its trailers
+
+#### Scenario: Label not supported
+- **WHEN** setting the label fails
+- **THEN** the pull request stays created and the result notes that the label could not be set
