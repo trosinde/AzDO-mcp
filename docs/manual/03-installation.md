@@ -47,6 +47,26 @@ installs without a window. The setup must run in the context of the user it inst
 
 Each user then sets up connections and PATs themselves; a PAT always belongs to one person and cannot be distributed in advance.
 
+## Unattended setup
+
+Install and preconfigure AzDO MCP with a script, e.g. for a team or a new computer. Everything except the PAT can be prepared.
+
+1. Once, on a configured computer: export the configuration – “Export…” on the page “Overview” or `azdo-mcp.exe config export team-config.json`. Remove from the file what the others should not get, e.g. connections or projects they do not need ([Log and data](08-log-and-data.md)). The file contains no PAT.
+2. On each computer, in the context of the user (not as SYSTEM):
+
+```powershell
+.\AzdoMcp-win-Setup.exe --silent
+$exe = "$env:LOCALAPPDATA\AzdoMcp\current\azdo-mcp.exe"
+& $exe config import .\team-config.json
+claude mcp add --scope user azure-devops -- "$exe" --stdio
+```
+
+- `config import` imports at once without asking and lists what it changed. Run it again with a newer file at any time: only what the file contains is overwritten, the user's other settings stay.
+- The last line registers the server in Claude Code; for other clients use the page “MCP clients” ([MCP clients](05-mcp-clients.md)). Leave it out if the client is set up otherwise.
+- Exit code 0 means success; with 1 the import failed and nothing was changed (e.g. a short name already in use).
+
+3. The user opens AzDO MCP Manager and enters their own PAT for each connection under “Connections & PATs”. Until then the connections show that the PAT is missing and tools of these connections fail.
+
 ## Portable version
 
 1. Extract `AzdoMcp-<version>-portable.zip` into a folder of its own that you can write to, e.g. `%USERPROFILE%\Tools\AzdoMcp`.

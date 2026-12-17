@@ -12,6 +12,6 @@
 
 ## 3. Docs
 
-- [x] 3.1 Manual chapters 1, 8, 11. Verify: `ManualCompletenessTests`
+- [x] 3.1 Manual chapters 1, 3 (unattended setup), 8, 11. Verify: `ManualCompletenessTests`
 - [ ] 3.2 Re-render `overview.png` (owner, Windows, CI artifact `screenshots`)
 - [x] 3.3 `openspec validate --all --strict`, CI green, pull request #15
