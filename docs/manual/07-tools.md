@@ -87,13 +87,63 @@ The tool does not push, merge, vote or add reviewers. Push the branch first; the
 **AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request:
 
 - One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
-- The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201`. After `§` come the number of commits with `generated`, `assisted`, `none` and without marking, one character each: 0–9, then a–z for 10–35 (`z` = 35 or more). The level follows from the counts. Tools and models are not in the code; they stay in the commits.
+- The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201` – see [The AI marking code](#the-ai-marking-code).
 - The description may have at most 3994 characters (4000 minus the code and a line break). A longer description is an error and nothing is created – the server never shortens it.
 - `get_pull_requests`, `get_pull_request` and `analyze_pull_requests` read the marking back (`aiMarking`: level, counts, `source` `code`). Pull requests of earlier versions with the block “AI marking” at the end are read too (`source` `block`); with only the label, the level is known but not the counts (`source` `label`). `analyze_pull_requests` groups by it with `groupBy=aiLevel`.
 - Commits without a valid `AI-Usage` trailer are counted as “without AI marking” and named in the result. They do not stop the pull request.
 - The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.
 
 Example question: “Push the branch and open a pull request into main in SHOP, linked to #4711.”
+
+### The AI marking code
+
+The code on the first line of the pull request description says how many commits of the pull request were made with AI. It has exactly five characters and is written by `create_pull_request`; you do not type it yourself.
+
+```text
+§1201
+│││││
+││││└─ commits without AI marking (no valid AI-Usage trailer)
+│││└── commits with AI-Usage: none
+││└─── commits with AI-Usage: assisted
+│└──── commits with AI-Usage: generated
+└───── marker: start of the code, version 1 of the encoding
+```
+
+`§1201` therefore means: 4 commits, 1 generated, 2 assisted, 0 marked as none, 1 without marking – the pull request is “AI-Generated”.
+
+**Counts.** Each count is one character. 0 to 9 are written as digits, 10 to 35 as lowercase letters; `z` means 35 or more.
+
+| Character | `0`–`9` | `a` | `b` | `c` | … | `y` | `z` |
+|---|---|---|---|---|---|---|---|
+| Commits | 0–9 | 10 | 11 | 12 | … | 34 | 35 or more |
+
+Example: `§c300` = 12 generated, 3 assisted commits.
+
+**Level.** The level is not stored separately; it follows from the counts in this order:
+
+| Condition | Level | Label |
+|---|---|---|
+| generated > 0 | AI-Generated | `AI-Generated` |
+| otherwise assisted > 0 | AI-Assisted | `AI-Assisted` |
+| otherwise none > 0 | none | – |
+| otherwise | no AI marking | – |
+
+**More examples.**
+
+| Code | Meaning |
+|---|---|
+| `§0300` | 3 commits, all assisted → AI-Assisted |
+| `§0020` | 2 commits, both `AI-Usage: none` → no label |
+| `§0002` | 2 commits without any marking → no label, both named in the result |
+| `§1a01` | 1 generated, 10 assisted, 1 without marking → AI-Generated |
+
+**Rules for reading.**
+
+- The code counts only if it stands at the very start of the description, followed by a line break or the end of the text. A `§` anywhere else, e.g. “see § 12”, is ordinary text.
+- Tools and models (`AI-Tool`, `AI-Model`) are not in the code; they stay in the commit messages and are named in the result of `create_pull_request`.
+- `§` stands for version 1. A later version of the encoding would start with a different character, so codes of older pull requests stay readable. The meaning of `§` never changes.
+- If you edit the description in Azure DevOps, leave the first line as it is. Without the code, the AzDO MCP only finds the level from the label.
+- Pull requests created by earlier versions have a block “AI marking” at the end of the description instead; it is read as well.
 
 ## Pipelines
 
