@@ -6,6 +6,10 @@
             <!-- Header -->
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource Btn}" Content="Export…" Command="{Binding ExportConfigCommand}" Margin="0,0,8,0"
+                            ToolTip="Save connections, projects and permissions to a file – without PATs" />
+                    <Button Style="{StaticResource Btn}" Content="Import…" Command="{Binding ImportConfigCommand}" Margin="0,0,8,0"
+                            ToolTip="Take over settings from such a file; only what the file contains is overwritten" />
                     <Button Style="{StaticResource Btn}" Content="Restart" Command="{Binding RestartCommand}" Margin="0,0,8,0"
                             ToolTip="All running servers reload connections and permissions" />
                     <Button Style="{StaticResource Btn}" Content="{Binding PauseButtonText}" Command="{Binding PauseCommand}" Margin="0,0,8,0"

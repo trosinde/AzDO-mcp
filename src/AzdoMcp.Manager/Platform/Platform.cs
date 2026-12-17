@@ -74,6 +74,12 @@ public sealed class WpfDialogs : IDialogs
         return dlg.ShowDialog(Owner) == true ? dlg.FileName : null;
     }
 
+    public string? OpenFile(string title, string filter)
+    {
+        var dlg = new OpenFileDialog { Title = title, Filter = filter };
+        return dlg.ShowDialog(Owner) == true ? dlg.FileName : null;
+    }
+
     public string? PickFolder(string title)
     {
         var dlg = new OpenFolderDialog { Title = title };

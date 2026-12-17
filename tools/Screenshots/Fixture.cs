@@ -276,6 +276,8 @@ public sealed class Fixture : IAsyncDisposable
 
         public string? SaveFile(string title, string defaultName, string filter) => null;
 
+        public string? OpenFile(string title, string filter) => null;
+
         public string? PickFolder(string title) => null;
 
         public void OpenUrl(string url)

@@ -56,6 +56,8 @@ public sealed class OverviewViewModel : ObservableObject
         RestartCommand = new AsyncCommand(() => _ctx.Host.ReloadAsync());
         PauseCommand = new AsyncCommand(TogglePauseAsync);
         ImportCommand = new RelayCommand(Import);
+        ExportConfigCommand = new RelayCommand(ExportConfig);
+        ImportConfigCommand = new RelayCommand(ImportConfig);
         LaterCommand = new RelayCommand(() =>
         {
             _legacyDismissed = true;
@@ -77,6 +79,12 @@ public sealed class OverviewViewModel : ObservableObject
     public RelayCommand ImportCommand { get; }
 
     public RelayCommand LaterCommand { get; }
+
+    /// <summary>"Export…": connections, projects and modes as a readable file, without PATs.</summary>
+    public RelayCommand ExportConfigCommand { get; }
+
+    /// <summary>"Import…": merges such a file; only what it contains is overwritten.</summary>
+    public RelayCommand ImportConfigCommand { get; }
 
     public RelayCommand AddConnectionCommand { get; }
 
@@ -251,6 +259,62 @@ public sealed class OverviewViewModel : ObservableObject
         catch (Exception ex) when (ex is ConnectionValidationException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
         {
             _ctx.Dialogs.Error("Import failed", $"Nothing imported, config.json stays unchanged.\n{ex.Message}");
+        }
+
+        Refresh();
+    }
+
+    private const string ConfigFilter = "AzDO MCP configuration (*.json)|*.json";
+
+    private void ExportConfig()
+    {
+        var now = _ctx.Time.GetLocalNow();
+        var path = _ctx.Dialogs.SaveFile("Export configuration", $"azdo-mcp-config-{now:yyyyMMdd}.json", ConfigFilter);
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var file = ConfigTransfer.Export(_ctx.Connections.GetAll(), _ctx.Permissions.Get(), now);
+            File.WriteAllText(path, ConfigTransfer.Serialize(file));
+            _ctx.Dialogs.Info("Export configuration", $"Exported {file.Connections?.Count ?? 0} connections to {path}.\nThe file contains no PATs.");
+        }
+        catch (Exception ex) when (ex is ConfigurationException or IOException or UnauthorizedAccessException)
+        {
+            _ctx.Dialogs.Error("Export failed", ex.Message);
+        }
+    }
+
+    private void ImportConfig()
+    {
+        var path = _ctx.Dialogs.OpenFile("Import configuration", ConfigFilter);
+        if (path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var plan = ConfigTransfer.Plan(ConfigTransfer.Parse(File.ReadAllText(path)), _ctx.Connections.GetAll(), _ctx.Permissions.Get(), _ctx.Time.GetLocalNow());
+            if (!plan.HasChanges)
+            {
+                _ctx.Dialogs.Info("Import configuration", plan.Describe());
+                return;
+            }
+
+            if (!_ctx.Dialogs.Confirm("Import configuration", plan.Describe() + "\n\nOnly these settings are overwritten; everything else stays as it is. Import now?"))
+            {
+                return;
+            }
+
+            ConfigTransfer.Apply(plan, _ctx.Connections, _ctx.Permissions);
+            _ctx.NotifyConfigurationChanged();
+        }
+        catch (Exception ex) when (ex is ConfigurationException or ConnectionValidationException or IOException or UnauthorizedAccessException)
+        {
+            _ctx.Dialogs.Error("Import failed", $"Nothing imported.\n{ex.Message}");
         }
 
         Refresh();
