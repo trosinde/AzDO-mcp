@@ -3,11 +3,7 @@
 ### Requirement: Exit from the command line
 `AzdoMcp.Manager.exe --exit` and `azdo-mcp.exe exit` SHALL ask a running Manager over its pipe to shut down. The
 Manager SHALL ask every server instance to exit (at most 5 s), write an audit record, remove the tray icon and exit.
-The command SHALL wait until the Manager has exited (at most 10 s), SHALL NOT open a window or tray icon, and SHALL
-report "AzDO MCP stopped (N server instances)." with exit code 0. If no Manager runs, it SHALL report
-"AzDO MCP is not running." with exit code 0. Server instances that did not exit SHALL give exit code 4, a Manager
-that does not respond exit code 5. Only with `--force` SHALL remaining `AzdoMcp.Manager.exe` and `azdo-mcp.exe`
-processes from the same program folder be killed.
+The command SHALL wait until the Manager has exited (at most 10 s) and SHALL NOT open a window or tray icon.
 
 #### Scenario: Stop everything
 - **WHEN** the Manager runs with two server instances and the user runs `azdo-mcp.exe exit`
@@ -17,10 +13,26 @@ processes from the same program folder be killed.
 - **WHEN** no Manager runs and the user runs `azdo-mcp.exe exit`
 - **THEN** the output is "AzDO MCP is not running." and the exit code is 0
 
+### Requirement: Exit codes of the exit command
+The exit command SHALL return 0 when everything stopped or nothing ran, 4 when server instances did not exit and 5
+when the Manager did not respond or did not end in time.
+
+#### Scenario: Server instance stays
+- **WHEN** one server instance does not exit within 5 s
+- **THEN** the output is "1 server instances did not exit.", the Manager exits anyway and the exit code is 4
+
 #### Scenario: Manager hangs
 - **WHEN** the Manager does not answer within 10 s
-- **THEN** the output is "AzDO MCP Manager did not respond.", the exit code is 5 and no process is killed
+- **THEN** the output is "AzDO MCP Manager did not respond." and the exit code is 5
+
+### Requirement: Forced exit
+Only with `--force` SHALL the exit command kill the remaining `AzdoMcp.Manager.exe` and `azdo-mcp.exe` processes
+from the same program folder, and only after exit code 4 or 5. Without `--force` it SHALL never kill a process.
 
 #### Scenario: Force
 - **WHEN** the Manager does not answer and the user runs `azdo-mcp.exe exit --force`
-- **THEN** the remaining processes from the program folder are killed and the exit code is 0
+- **THEN** the remaining processes from the program folder are killed, the output names how many and the exit code is 0
+
+#### Scenario: Without force
+- **WHEN** the Manager does not answer and the user runs `azdo-mcp.exe exit`
+- **THEN** no process is killed
