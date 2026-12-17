@@ -10,7 +10,7 @@ internal static class AnalysisTools
     private const int PrExpandCap = 500;
     private const int ListMax = 50;
 
-    public static readonly string[] PrGroups = ["none", "author", "reviewer", "repository", "targetBranch", "month", "week", "threadStatus", "file"];
+    public static readonly string[] PrGroups = ["none", "author", "reviewer", "repository", "targetBranch", "month", "week", "threadStatus", "file", "aiLevel"];
 
     public static readonly string[] PrMetrics =
     [
@@ -176,6 +176,7 @@ internal static class AnalysisTools
                     "author" => (Shape.Str(pr["author"]?["login"]) ?? "?", Shape.Str(pr["author"]?["name"])),
                     "repository" => (Shape.Str(pr["repository"]) ?? "?", null),
                     "targetBranch" => (Shape.Str(pr["targetBranch"]) ?? "?", null),
+                    "aiLevel" => (Shape.Str(pr["aiMarking"]?["level"]) ?? "no AI marking", null),
                     "month" => (created is { } m ? Aggregate.Month(m) : "?", null),
                     "week" => (created is { } w ? Aggregate.Week(w) : "?", null),
                     _ => ("all", (string?)null),

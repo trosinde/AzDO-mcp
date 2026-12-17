@@ -80,6 +80,24 @@ internal sealed record AiMarkingSummary(IReadOnlyList<CommitMarking> Commits, bo
         values.Select(v => v?.Trim()).Where(v => !string.IsNullOrEmpty(v)).Select(v => v!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 }
 
+/// <summary>AI marking as read back from a pull request; counts are null when only the label was found.</summary>
+internal sealed record ReadMarking(string Level, int? Generated, int? Assisted, int? None, int? WithoutMarking, string Source)
+{
+    public static ReadMarking FromCounts(int generated, int assisted, int none, int unmarked, string source) => new(
+        generated > 0 ? "AI-Generated" : assisted > 0 ? "AI-Assisted" : none > 0 ? "none" : "no AI marking",
+        generated, assisted, none, unmarked, source);
+
+    public System.Text.Json.Nodes.JsonObject ToJson() => new()
+    {
+        ["level"] = Level,
+        ["generated"] = Generated,
+        ["assisted"] = Assisted,
+        ["none"] = None,
+        ["withoutMarking"] = WithoutMarking,
+        ["source"] = Source,
+    };
+}
+
 /// <summary>Reads the AI marking trailers of commit messages and builds the pull request texts.</summary>
 internal static partial class AiMarking
 {
@@ -160,74 +178,109 @@ internal static partial class AiMarking
         return text.ToString();
     }
 
-    /// <summary>The block appended to the pull request description.</summary>
-    public static string Block(AiMarkingSummary s)
-    {
-        var lines = new List<string>
-        {
-            BlockMarker,
-            "---",
-            "**AI marking** (set by AzDO MCP Manager)",
-            $"- Level: {s.LevelText}",
-            $"- Commits: {s.CountText}",
-        };
+    /// <summary>First character of the compact code; the character itself is version 1 of the encoding.</summary>
+    public const char CodeMarker = '§';
 
-        if (s.Unmarked > 0)
-        {
-            lines.Add($"- {s.UnmarkedText}");
-        }
+    /// <summary>Length of the compact code: marker plus one digit each for generated, assisted, none and without marking.</summary>
+    public const int CodeLength = 5;
 
-        if (s.Tools.Count > 0)
-        {
-            lines.Add($"- Tools: {string.Join(", ", s.Tools)}");
-        }
+    private const string Digits = "0123456789abcdefghijklmnopqrstuvwxyz";
 
-        if (s.Models.Count > 0)
-        {
-            lines.Add($"- Models: {string.Join(", ", s.Models)}");
-        }
+    /// <summary>
+    /// Compact code "§gane": marker, then the number of generated, assisted, none and unmarked commits, one base-36 digit
+    /// each (0–9, a–z; "z" = 35 or more). The level follows from the counts.
+    /// </summary>
+    public static string Code(AiMarkingSummary s) =>
+        new([CodeMarker, Digit(s.Count(AiUsage.Generated)), Digit(s.Count(AiUsage.Assisted)), Digit(s.Count(AiUsage.None)), Digit(s.Unmarked)]);
 
-        if (s.Truncated)
-        {
-            lines.Add($"- Only the newest {PullRequestWriteTools.MaxCommits} commits were checked.");
-        }
-
-        return string.Join("\n", lines);
-    }
-
-    /// <summary>Description plus block, at most <paramref name="max"/> characters; a long description is shortened with "…".</summary>
+    /// <summary>
+    /// The description as stored: the code on the first line, then the text. An earlier code or AI marking block is replaced.
+    /// Throws when the result does not fit into <paramref name="max"/> characters – nothing is shortened.
+    /// </summary>
     public static string Description(string? description, AiMarkingSummary s, int max = PullRequestWriteTools.MaxDescription)
     {
-        var block = Block(s);
-        var text = (description ?? "").TrimEnd();
+        var text = Strip(description);
+        var result = text.Length == 0 ? Code(s) : Code(s) + "\n" + text;
+        if (result.Length > max)
+        {
+            throw new ToolArgumentException(TooLongMessage(text.Length, max));
+        }
+
+        return result;
+    }
+
+    /// <summary>Checks the description before anything is created (the code has a fixed length).</summary>
+    public static void CheckLength(string? description, int max = PullRequestWriteTools.MaxDescription)
+    {
+        var text = Strip(description);
+        if (text.Length > 0 && text.Length + CodeLength + 1 > max)
+        {
+            throw new ToolArgumentException(TooLongMessage(text.Length, max));
+        }
+    }
+
+    private static string TooLongMessage(int length, int max) =>
+        $"Description too long: {length} characters, at most {max - CodeLength - 1} allowed ({max} minus {CodeLength + 1} for the AI marking). Nothing was created – shorten the description.";
+
+    /// <summary>Description without the compact code and without an AI marking block of earlier versions.</summary>
+    public static string Strip(string? description)
+    {
+        var text = (description ?? "").Trim();
+        if (CodeLine().Match(text) is { Success: true } m)
+        {
+            text = text[m.Length..].TrimStart();
+        }
+
         var markerAt = text.IndexOf(BlockMarker, StringComparison.Ordinal);
         if (markerAt >= 0)
         {
             text = text[..markerAt].TrimEnd();
         }
 
-        if (text.Length == 0)
-        {
-            return block.Length <= max ? block : block[..max];
-        }
-
-        var room = max - block.Length - 2;
-        if (room <= 1)
-        {
-            return block.Length <= max ? block : block[..max];
-        }
-
-        if (text.Length > room)
-        {
-            text = text[..(room - 1)].TrimEnd() + "…";
-        }
-
-        return text + "\n\n" + block;
+        return text;
     }
+
+    /// <summary>
+    /// Reads the AI marking of a pull request: the compact code at the start of the description, else the block of
+    /// earlier versions, else only the label. Null when there is none.
+    /// </summary>
+    public static ReadMarking? Read(string? description, IEnumerable<string> labels)
+    {
+        var text = (description ?? "").TrimStart();
+        if (CodeLine().Match(text) is { Success: true } m)
+        {
+            var d = m.Groups[1].Value;
+            return ReadMarking.FromCounts(Value(d[0]), Value(d[1]), Value(d[2]), Value(d[3]), "code");
+        }
+
+        if (text.Contains(BlockMarker, StringComparison.Ordinal))
+        {
+            var block = text[text.IndexOf(BlockMarker, StringComparison.Ordinal)..];
+            int Count(string name) => BlockCount().Matches(block).Where(x => x.Groups[1].Value == name).Select(x => int.Parse(x.Groups[2].Value, CultureInfo.InvariantCulture)).FirstOrDefault();
+            var unmarked = BlockUnmarked().Match(block) is { Success: true } u ? int.Parse(u.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+            return ReadMarking.FromCounts(Count("generated"), Count("assisted"), Count("none"), unmarked, "block");
+        }
+
+        var label = labels.FirstOrDefault(l => l is "AI-Generated" or "AI-Assisted");
+        return label is null ? null : new ReadMarking(label, null, null, null, null, "label");
+    }
+
+    private static char Digit(int n) => Digits[Math.Clamp(n, 0, Digits.Length - 1)];
+
+    private static int Value(char c) => Digits.IndexOf(c, StringComparison.Ordinal);
 
     [GeneratedRegex(@"\n[ \t]*\n")]
     private static partial Regex ParagraphBreak();
 
     [GeneratedRegex(@"^([A-Za-z0-9][A-Za-z0-9-]*):[ \t]*(.*)$")]
     private static partial Regex TrailerLine();
+
+    [GeneratedRegex(@"^§([0-9a-z]{4})(?=\r?\n|$)")]
+    private static partial Regex CodeLine();
+
+    [GeneratedRegex(@"\b(generated|assisted|none) (\d+)")]
+    private static partial Regex BlockCount();
+
+    [GeneratedRegex(@"(\d+) commits? without AI marking")]
+    private static partial Regex BlockUnmarked();
 }

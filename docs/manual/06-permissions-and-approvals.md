@@ -38,7 +38,7 @@ The page “Tools & permissions” sums this up: “Allowed = the AI runs it rig
 | **Read work items** | Work Items (read) | `get_work_item`, `execute_wiql`, `query_work_items`, `trace_links` and more, 8 tools | Allowed |
 | **Write work items** | Work Items (write) | `create_work_item`, `update_work_item`, `add_work_item_comment` and more, 6 tools | Ask |
 | **Git** | Code (read) | `get_repositories`, `get_pull_requests`, `analyze_pull_requests` and more, 6 tools | Allowed |
-| **Write pull requests** | Code (write) | `create_pull_request` | Ask |
+| **Write pull requests** | Code (write) | `create_pull_request`, `update_pull_request` | Ask |
 | **Pipelines** | Pipelines (read) | `get_pipelines`, `get_builds`, `get_releases` | Allowed |
 | **Test** | Test (read) | `get_test_plans`, `get_test_runs`, `get_test_results`, `analyze_test_results` | Allowed |
 | **Planning** | Iterations (read) | `get_iterations`, `get_iteration_capacity` | Allowed |
