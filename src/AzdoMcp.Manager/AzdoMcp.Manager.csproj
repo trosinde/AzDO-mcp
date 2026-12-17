@@ -7,6 +7,8 @@
     <AssemblyName>AzdoMcp.Manager</AssemblyName>
     <RootNamespace>AzdoMcp.Manager</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Start menu, taskbar and Explorer read the icon from the EXE; same picture as Tray/TrayIcon.cs (running). -->
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <!-- Own Main (Program.cs) so Velopack runs before WPF starts. -->
     <StartupObject>AzdoMcp.Manager.Program</StartupObject>
     <!-- WPF0001: ThemeMode (Fluent) is marked experimental. -->

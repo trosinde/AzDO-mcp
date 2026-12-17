@@ -6,7 +6,7 @@ Defines how AzDO MCP Manager and azdo-mcp.exe are built, installed per user with
 ## Requirements
 
 ### Requirement: Per-user installer without UAC
-`AzdoMcp-win-Setup.exe` SHALL install for the current user only into `%LOCALAPPDATA%\AzdoMcp\`, SHALL NOT trigger a UAC prompt, SHALL create a Start-menu shortcut "AzDO MCP Manager" and SHALL start the Manager after installation.
+`AzdoMcp-win-Setup.exe` SHALL install for the current user only into `%LOCALAPPDATA%\AzdoMcp\`, SHALL NOT trigger a UAC prompt, SHALL create a Start-menu shortcut "AzDO MCP Manager" and SHALL start the Manager after installation. The shortcut and both executables SHALL show the AzDO MCP icon.
 
 #### Scenario: Install as standard user
 - **WHEN** a standard user without admin rights runs the setup
