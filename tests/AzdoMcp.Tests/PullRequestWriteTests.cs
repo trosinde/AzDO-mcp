@@ -318,7 +318,7 @@ public class PullRequestWriteTests
 
         Assert.False(r.IsError, r.Text);
         var patch = h.Http.Requests.Single(x => x.Method == HttpMethod.Patch);
-        Assert.Contains("generated 1, assisted 1", patch.Body);
+        Assert.Equal("§1100", JsonNode.Parse(patch.Body!)!["description"]!.GetValue<string>());
         Assert.Contains("AI-Generated", Post(h, "pullRequests/7/labels").Body);
         Assert.Contains("differ from the preview", JsonNode.Parse(r.Text)!["notes"]!.ToJsonString());
     }
