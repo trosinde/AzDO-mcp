@@ -27,6 +27,9 @@ public class ManualCompletenessTests
         ("--stdio", "AzdoMcp.Server Program.cs"),
         ("discover", "AzdoMcp.Server Program.cs"),
         ("--apply", "AzdoMcp.Server DiscoverCommand.cs"),
+        ("config", "AzdoMcp.Server Program.cs"),
+        ("export", "AzdoMcp.Server ConfigCommand.cs"),
+        ("import", "AzdoMcp.Server ConfigCommand.cs"),
     ];
 
     private static ManualText M => ManualText.Current;
