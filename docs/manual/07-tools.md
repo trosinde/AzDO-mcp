@@ -87,7 +87,7 @@ The group needs write in the area Code (PAT scope “Code: Read & write”). Lik
 
 The tools do not push, merge or vote. Push the branch first; the assistant does this with your own Git credentials.
 
-**AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request:
+**AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request ([Mark commits](#mark-commits) shows how they get there):
 
 - One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
 - The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201` – see [The AI marking code](#the-ai-marking-code).
@@ -99,6 +99,53 @@ The tools do not push, merge or vote. Push the branch first; the assistant does 
 - The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.
 
 Example question: “Push the branch and open a pull request into main in SHOP, linked to #4711.”
+
+### Mark commits
+
+The marking of a pull request is only as good as the marking of its commits. Every commit message ends with a paragraph of trailers:
+
+```text
+Fix retry on timeout
+
+AI-Usage: assisted
+AI-Tool: GitHub Copilot
+AI-Model: auto
+```
+
+| Trailer | Values | Required |
+|---|---|---|
+| `AI-Usage` | `none` (no AI), `assisted` (AI helped), `generated` (AI wrote the change) – lowercase | always |
+| `AI-Tool` | the tool, e.g. `GitHub Copilot`, `Claude Code` | with `assisted` and `generated` |
+| `AI-Model` | the model ID, `auto` or `unknown` | with `assisted` and `generated` |
+
+**Commit hook.** So nobody forgets the trailers, a Git `commit-msg` hook checks every commit and rejects one without a valid marking, with a hint what to add. Merge commits and `fixup!` / `squash!` / `amend!` commits are not checked. The hook is a separate download with every release: `AzdoMcp-<version>-commit-hooks.zip`. It contains only scripts, needs neither AzDO MCP nor admin rights and also works for suppliers.
+
+Unpack the ZIP anywhere and run one command – in PowerShell:
+
+```powershell
+.\Install-CommitHook.ps1 -NewClones          # every repository you clone from now on
+.\Install-CommitHook.ps1 -Scan C:\src        # every repository you already have below C:\src
+.\Install-CommitHook.ps1 C:\src\shop         # just one repository
+.\Install-CommitHook.ps1 -NewClones -Scan C:\src   # both in one call, e.g. in a developer machine setup
+```
+
+On Linux, macOS or in Git Bash: `./install-commit-hook.sh --new-clones`, `--scan ~/src`, both together, or a repository path.
+
+**In a developer machine setup** one line is enough; it needs no admin rights, asks nothing, can run again at any time (an installed hook is left as it is) and reports through its exit code:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-CommitHook.ps1 -NewClones -Scan "$env:USERPROFILE\source\repos"
+```
+
+Run it in the context of the developer (not as SYSTEM or another admin account): the hook goes into that user's Git configuration and repositories.
+
+- `-NewClones` puts the hook into a Git template folder in your profile (`~/.git-templates/azdo-mcp`) and sets `init.templateDir` in your global Git configuration. If you already use another template folder, the script stops; `-Force` replaces the setting.
+- An existing, different `commit-msg` hook is not replaced; `-Force` replaces it and keeps the old one as `commit-msg.bak`. Repositories with a shared hooks folder (`core.hooksPath`) are skipped.
+- `-Variant PowerShell` installs the check as a PowerShell script instead of the shell script; both check the same rules. If a group policy allows only signed scripts: the scripts in the ZIP of a signed release are signed.
+- If PowerShell refuses to run the installer: `powershell -ExecutionPolicy Bypass -File .\Install-CommitHook.ps1 -NewClones`.
+- Exit code 0 = done, 2 = skipped (different hook or shared hooks folder), 1 = error.
+
+> **Note:** `git commit --no-verify` skips the hook. The hook reminds people early; the binding check belongs into a build validation of the pull request on the server.
 
 ### The AI marking code
 

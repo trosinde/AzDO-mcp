@@ -106,6 +106,7 @@ Result in `artifacts/release`:
 - `AzdoMcp-<version>-portable.zip` – no installation, no updates
 - `AzdoMcp-<version>-full.nupkg`, `RELEASES`, `releases.win.json`, `assets.win.json` – Velopack updates
 - `AzdoMcp-Manual-<version>.pdf` – user manual
+- `AzdoMcp-<version>-commit-hooks.zip` – the `commit-msg` hook and its installers from `hooks/` (PowerShell scripts signed with a certificate)
 - `SHA256SUMS.txt` – checksums of all other files
 
 ## Workflows

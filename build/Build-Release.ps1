@@ -12,11 +12,13 @@
      AzdoMcp-win-Portable.zip is deleted (it contains Update.exe)
   7. with a certificate: verifies the signatures of what ships with build\Test-ReleaseSignatures.ps1
      (setup, lib/app in the full package, portable zip)
-  8. copies the manual as AzdoMcp-Manual-<Version>.pdf and writes SHA256SUMS.txt
+  8. copies the manual as AzdoMcp-Manual-<Version>.pdf, zips the commit hook (hooks\, PowerShell scripts signed
+     with a certificate) as AzdoMcp-<Version>-commit-hooks.zip and writes SHA256SUMS.txt
 
   Output in -OutputDir (default artifacts\release):
     AzdoMcp-win-Setup.exe, AzdoMcp-<Version>-portable.zip, AzdoMcp-<Version>-full.nupkg (and delta),
-    RELEASES, releases.win.json, assets.win.json, AzdoMcp-Manual-<Version>.pdf, SHA256SUMS.txt
+    RELEASES, releases.win.json, assets.win.json, AzdoMcp-Manual-<Version>.pdf, AzdoMcp-<Version>-commit-hooks.zip,
+    SHA256SUMS.txt
 
   Signing: with -PfxPath the certificate is imported into Cert:\CurrentUser\My for the duration of the build
   and signtool / vpk sign by thumbprint (/sha1). The password is a SecureString and never appears on a
@@ -90,6 +92,7 @@ $artifacts = Join-Path $root 'artifacts'
 $pack = Join-Path $artifacts 'pack'
 $work = Join-Path $artifacts 'obj-release'
 $portableZip = Join-Path $OutputDir "AzdoMcp-$Version-portable.zip"
+$hooksZip = Join-Path $OutputDir "AzdoMcp-$Version-commit-hooks.zip"
 
 function Find-Dotnet {
     # Developers often use the per-user SDK under %LOCALAPPDATA%; it wins over the one on PATH.
@@ -215,6 +218,19 @@ try {
 
     # The manual also as a release asset, readable without installing (same file as in the package).
     Copy-Item $manualPdf (Join-Path $OutputDir "$ManualName-$Version.pdf")
+
+    # The commit hook as its own asset: scripts only, usable without installing AzDO MCP (also by suppliers).
+    Invoke-Step 'Commit hooks zip' {
+        $hooksWork = Join-Path $work 'commit-hooks'
+        if (Test-Path $hooksWork) { Remove-Item $hooksWork -Recurse -Force }
+        Copy-Item (Join-Path $root 'hooks') $hooksWork -Recurse
+        if ($CertificateThumbprint) {
+            # Signed so the scripts also run where a group policy only allows signed PowerShell.
+            $scripts = @(Get-ChildItem $hooksWork -Recurse -Filter '*.ps1' | ForEach-Object FullName)
+            & $signtool.FullName sign /sha1 $CertificateThumbprint /s My /fd sha256 /tr $TimestampUrl /td sha256 @scripts
+        }
+        Compress-Archive -Path (Join-Path $hooksWork '*') -DestinationPath $hooksZip -Force
+    }
 
     $sums = Get-ChildItem $OutputDir -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
         '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
