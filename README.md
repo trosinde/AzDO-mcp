@@ -85,6 +85,8 @@ Windows shows “Windows protected your PC”, or a company policy blocks the pr
   [newest release](https://github.com/trosinde/AzDO-mcp/releases/latest) and in the program folder;
   source in [docs/manual](docs/manual/index.md)
 - **Tools** – all tools per group with example questions: [manual, chapter Tools](docs/manual/07-tools.md)
+- **Commit hook** – checks the AI marking of every commit, separate download `AzdoMcp-<version>-commit-hooks.zip`:
+  [Mark commits](docs/manual/07-tools.md#mark-commits)
 - **Security and data** – [Permissions and approvals](docs/manual/06-permissions-and-approvals.md) ·
   [Log and data](docs/manual/08-log-and-data.md)
 - **All documents** – [docs/README.md](docs/README.md)
