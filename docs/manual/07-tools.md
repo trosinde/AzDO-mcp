@@ -1,6 +1,6 @@
 # Tools
 
-The MCP server `azdo-mcp.exe` offers your AI assistant 34 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
+The MCP server `azdo-mcp.exe` offers your AI assistant 35 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
 
 ![Page “Tools & permissions” with the tool groups](images/permissions.png)
 
@@ -12,7 +12,7 @@ The MCP server `azdo-mcp.exe` offers your AI assistant 34 tools. You do not call
 |---|---|---|---|
 | Read work items | Work Items | read | 8 |
 | Write work items | Work Items | write | 6 |
-| Git | Code | read | 6 |
+| Git | Code | read | 7 |
 | Write pull requests | Code | write | 3 |
 | Pipelines | Pipelines | read | 3 |
 | Test | Test | read | 4 |
@@ -70,6 +70,7 @@ The Git tools read repositories, commits, branches and pull requests as data for
 | `get_branches` | Branches of a repository with last commit, ahead/behind the default branch and active pull request. | `repository` (required), `prefix` (e.g. `feature/`), `staleDays` (only branches without a commit for this many days), `withoutPullRequest`, `project` |
 | `get_pull_requests` | Pull requests as data for analysis, on request with reviewers, comments, iterations, files and work items. | `status` (`active`, `completed`, `abandoned`, `all`), `repository`, `targetBranch`, `author`, `reviewer`, `from`/`to`, `include` (`reviewers`, `threads`, `iterations`, `files`, `workItems`), `includeSystem`, `top` (default 100, at most 1000), `project` |
 | `get_pull_request` | One pull request with description, reviewers and votes, all comment threads, pushes, changed files and linked work items. | `id` (required), `includeSystem` (also system entries such as votes, pushes, policies), `project` |
+| `find_identities` | Finds people by display name, mail address or part of an account and lists their account names (`DOMAIN\account`), display name, mail and whether the account is active. Use it before adding reviewers or mentions: one person can have several accounts (e.g. a separate admin account) with the same display name, so the user picks the right account from this list. | `query` (required, at least 2 characters), `includeInactive`, `project` |
 | `analyze_pull_requests` | Pull request metrics, grouped (see [Analyses](07-tools.md#analyses)). | Filters as in `get_pull_requests`, plus `groupBy`, `metrics`, `exclude`, `project` |
 
 For `get_pull_requests`, `from` and `to` refer to the close date for completed and abandoned pull requests, otherwise to the creation date.
@@ -81,18 +82,18 @@ The group needs write in the area Code (PAT scope “Code: Read & write”). Lik
 | Tool | Purpose | Main parameters |
 |---|---|---|
 | `create_pull_request` | Opens a pull request from a pushed branch and marks it with the AI marking of its commits. If an active pull request for the same branches exists, it returns that one and creates nothing. | `repository`, `sourceBranch` and `title` (required), `targetBranch` (default: the repository's default branch), `description`, `draft`, `workItemIds`, `project` |
-| `add_pull_request_reviewers` | Adds reviewers to an existing pull request by full name or mail address, optionally as required reviewers. Every name must match exactly one active person; otherwise nothing is added and the candidates are listed. | `id` and `reviewers` (required), `required`, `project` |
+| `add_pull_request_reviewers` | Adds reviewers to an existing pull request by account name (e.g. `muster-1` or `EXAMPLE\muster-1`), optionally as required reviewers. Display names and mail addresses are not accepted because they can belong to several people. Every account must match exactly one active person; otherwise nothing is added and similar accounts are listed. | `id` and `reviewers` (required), `required`, `project` |
 | `update_pull_request` | Changes the title and/or overwrites the description of an existing pull request. Reads the AI marking of its current commits again, puts the code back on the first line and makes sure the right label is set (a label of the other level is removed). Without `description`, the existing text is kept and only the code is renewed. | `id` (required), `title`, `description`, `project` |
 
-The tool does not push, merge, vote or add reviewers. Push the branch first; the assistant does this with your own Git credentials.
+The tools do not push, merge or vote. Push the branch first; the assistant does this with your own Git credentials.
 
 **AI marking.** The server reads the trailers `AI-Usage`, `AI-Tool` and `AI-Model` at the end of every commit message of the pull request:
 
 - One commit with `AI-Usage: generated` makes the pull request “AI-Generated”; otherwise one with `assisted` makes it “AI-Assisted”. Only `none` gives no label.
 - The server sets the label `AI-Generated` or `AI-Assisted` and puts a five-character code on the first line of the description, e.g. `§1201` – see [The AI marking code](#the-ai-marking-code).
 - The description may have at most 3994 characters (4000 minus the code and a line break). A longer description is an error and nothing is created or changed – the server never shortens it. This applies to `create_pull_request` and `update_pull_request`.
-- Mentions: in the description of `create_pull_request` and `update_pull_request` the assistant can mention people with `@{Full Name}`, `@{mail address}` or `@mail address`, e.g. `@{Max Muster}` or `@max.muster@example.com`. The server looks the person up in Azure DevOps and writes a real mention, so the person is notified; the result lists who was mentioned. A name that matches nobody or several people is an error and nothing is created or changed. Text in code (`` `…` `` or code blocks) is not touched, and a plain mail address like `me@example.com` stays text. A mention takes about 39 characters of the 3994.
-- Reviewers are added with `add_pull_request_reviewers`, by full name or mail address. All names are looked up first; if one is unknown or not unique, nobody is added.
+- Mentions: in the description of `create_pull_request` and `update_pull_request` the assistant can mention people with `@{account name}`, e.g. `@{muster-1}` or `@{EXAMPLE\muster-1}`. The server looks the person up in Azure DevOps and writes a real mention, so the person is notified; the result lists who was mentioned. An account name that matches nobody is an error and nothing is created or changed. Text in code (`` `…` `` or code blocks) is not touched, and a plain mail address like `me@example.com` or `@me@example.com` stays text. A mention takes about 39 characters of the 3994.
+- Reviewers are added with `add_pull_request_reviewers`, by account name. All accounts are looked up first; if one is unknown, nobody is added. If you only know the name, `find_identities` lists the accounts to choose from.
 - `get_pull_requests`, `get_pull_request` and `analyze_pull_requests` read the marking back (`aiMarking`: level, counts, `source` `code`). Pull requests of earlier versions with the block “AI marking” at the end are read too (`source` `block`); with only the label, the level is known but not the counts (`source` `label`). `analyze_pull_requests` groups by it with `groupBy=aiLevel`.
 - Commits without a valid `AI-Usage` trailer are counted as “without AI marking” and named in the result. They do not stop the pull request.
 - The approval window already shows the marking, e.g. “AI-Generated (2 commits: generated 1, assisted 1)”.

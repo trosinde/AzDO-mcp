@@ -409,30 +409,86 @@ public class PullRequestWriteTests
     private const string MaxId = "11111111-1111-1111-1111-111111111111";
     private const string ErikaId = "22222222-2222-2222-2222-222222222222";
 
-    private static string Person(string id, string name, string mail) =>
-        new JsonObject { ["id"] = id, ["providerDisplayName"] = name, ["isActive"] = true, ["properties"] = new JsonObject { ["Mail"] = new JsonObject { ["$value"] = mail } } }.ToJsonString();
+    private static string Person(string id, string name, string account) =>
+        new JsonObject { ["id"] = id, ["providerDisplayName"] = name, ["isActive"] = true, ["properties"] = new JsonObject { ["Account"] = new JsonObject { ["$value"] = account } } }.ToJsonString();
 
-    /// <summary>Identity search: "Max Muster" and "max.muster@example.com" find Max, "Erika" finds Erika, "Muster" finds both, else nobody.</summary>
+    /// <summary>Identity search: "muster-1" finds Max, "muster-2" Erika, "muster" both, "Max Muster" nobody (only account names are searched), else nobody.</summary>
     private static void People(Harness h)
     {
-        var max = Person(MaxId, "Max Muster", "max.muster@example.com");
-        var erika = Person(ErikaId, "Erika Muster", "erika.muster@example.com");
+        var max = Person(MaxId, "Max Muster", "muster-1");
+        var erika = Person(ErikaId, "Erika Muster", "muster-2");
         h.Http.On("_apis/identities?", """{"count":0,"value":[]}""");
-        h.Http.On("filterValue=Muster&", $$"""{"count":2,"value":[{{max}},{{erika}}]}""");
-        h.Http.On("filterValue=Max Muster&", $$"""{"count":1,"value":[{{max}}]}""");
-        h.Http.On("filterValue=max.muster@example.com&", $$"""{"count":1,"value":[{{max}}]}""");
-        h.Http.On("filterValue=Erika&", $$"""{"count":1,"value":[{{erika}}]}""");
-        h.Http.On("filterValue=erika.muster@example.com&", $$"""{"count":1,"value":[{{erika}}]}""");
+        h.Http.On("filterValue=muster&", $$"""{"count":2,"value":[{{max}},{{erika}}]}""");
+        h.Http.On("filterValue=muster-1&", $$"""{"count":1,"value":[{{max}}]}""");
+        h.Http.On("filterValue=muster-2&", $$"""{"count":1,"value":[{{erika}}]}""");
+    }
+
+    private const string AdminId = "33333333-3333-3333-3333-333333333333";
+
+    private static string DomainPerson(string id, string name, string domain, string account, bool active = true) =>
+        new JsonObject
+        {
+            ["id"] = id, ["providerDisplayName"] = name, ["isActive"] = active,
+            ["properties"] = new JsonObject
+            {
+                ["Account"] = new JsonObject { ["$value"] = account },
+                ["Domain"] = new JsonObject { ["$value"] = domain },
+                ["Mail"] = new JsonObject { ["$value"] = "max.muster@example.com" },
+            },
+        }.ToJsonString();
+
+    /// <summary>Max has a normal and an admin account with the same display name, plus an old inactive one.</summary>
+    private static void TwoAccounts(Harness h)
+    {
+        var normal = DomainPerson(MaxId, "Max Muster", "EXAMPLE", "muster-1");
+        var admin = DomainPerson(AdminId, "Max Muster", "EXAMPLE", "a-muster-1");
+        var old = DomainPerson("44444444-4444-4444-4444-444444444444", "Max Muster", "OLD", "mmuster", active: false);
+        h.Http.On("_apis/identities?", """{"count":0,"value":[]}""");
+        h.Http.On("filterValue=Max Muster&", $$"""{"count":3,"value":[{{normal}},{{admin}},{{old}}]}""");
+        h.Http.On("filterValue=muster-1&", $$"""{"count":2,"value":[{{normal}},{{admin}}]}""");
     }
 
     [Fact]
-    public async Task Reviewers_are_added_by_name_and_mail()
+    public async Task Find_identities_lists_the_accounts_of_a_name()
+    {
+        using var h = new Harness("SHOP");
+        TwoAccounts(h);
+
+        var r = await h.Call("find_identities", new { query = "Max Muster", project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.Equal([@"EXAMPLE\a-muster-1", @"EXAMPLE\muster-1"], json["people"]!.AsArray().Select(p => p!["account"]!.GetValue<string>()));
+        Assert.Contains("ask the user which account", json["note"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal(3, JsonNode.Parse((await h.Call("find_identities", new { query = "Max Muster", includeInactive = true, project = "SHOP" })).Text)!["count"]!.GetValue<int>());
+        Assert.True((await h.Call("find_identities", new { query = "M", project = "SHOP" })).IsError);
+    }
+
+    [Fact]
+    public async Task Account_with_domain_picks_the_right_one_and_never_the_admin_account()
+    {
+        using var h = SetupUpdate("x", [], ("c2", Assisted, false));
+        TwoAccounts(h);
+        h.Http.On("pullRequests/9/reviewers/", "{}", method: HttpMethod.Put);
+
+        var right = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { @"EXAMPLE\muster-1" }, project = "SHOP" });
+        var wrongDomain = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { @"OTHER\muster-1" }, project = "SHOP" });
+
+        Assert.False(right.IsError, right.Text);
+        Assert.Single(h.Http.Requests, x => x.Method == HttpMethod.Put && x.Url.Contains($"reviewers/{MaxId}", StringComparison.Ordinal));
+        Assert.DoesNotContain(h.Http.Requests, x => x.Url.Contains($"reviewers/{AdminId}", StringComparison.Ordinal));
+        Assert.True(wrongDomain.IsError);
+        Assert.Contains("find_identities", wrongDomain.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Reviewers_are_added_by_account_name()
     {
         using var h = SetupUpdate("x", [], ("c2", Assisted, false));
         People(h);
         h.Http.On("pullRequests/9/reviewers/", "{}", method: HttpMethod.Put);
 
-        var r = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "max.muster@example.com", "Erika" }, required = true, project = "SHOP" });
+        var r = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "muster-1", @"EXAMPLE\muster-2" }, required = true, project = "SHOP" });
 
         Assert.False(r.IsError, r.Text);
         var puts = h.Http.Requests.Where(x => x.Method == HttpMethod.Put).ToList();
@@ -444,19 +500,19 @@ public class PullRequestWriteTests
     }
 
     [Fact]
-    public async Task Ambiguous_or_unknown_reviewer_adds_nobody()
+    public async Task Partial_or_unknown_account_adds_nobody()
     {
         using var h = SetupUpdate("x", [], ("c2", Assisted, false));
         People(h);
 
-        var ambiguous = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "Erika", "Muster" }, project = "SHOP" });
-        var unknown = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "Nobody Here" }, project = "SHOP" });
+        var partial = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "muster-1", "muster" }, project = "SHOP" });
+        var unknown = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "Max Muster" }, project = "SHOP" });
 
-        Assert.True(ambiguous.IsError);
-        Assert.Contains("is not unique (2 people)", ambiguous.Text, StringComparison.Ordinal);
-        Assert.Contains("max.muster@example.com", ambiguous.Text, StringComparison.Ordinal);
+        Assert.True(partial.IsError);
+        Assert.Contains("No person with account name “muster”", partial.Text, StringComparison.Ordinal);
+        Assert.Contains("Max Muster (muster-1)", partial.Text, StringComparison.Ordinal);
         Assert.True(unknown.IsError);
-        Assert.Contains("No person found for “Nobody Here”", unknown.Text, StringComparison.Ordinal);
+        Assert.Contains("not the display name or mail address", unknown.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Put);
     }
 
@@ -469,13 +525,13 @@ public class PullRequestWriteTests
         var r = await Create(h, new
         {
             repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP",
-            description = "@{Max Muster} and @erika.muster@example.com please review. Mail me at me@example.com. `@{Code}`",
+            description = "@{muster-1} and @{EXAMPLE\\muster-2} please review. Mail me at me@example.com. @erika.muster@example.com `@{Code}`",
         });
 
         Assert.False(r.IsError, r.Text);
         var description = JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>();
-        Assert.Equal($"§1000\n@<{MaxId}> and @<{ErikaId}> please review. Mail me at me@example.com. `@{{Code}}`", description);
-        Assert.Equal(["Max Muster <max.muster@example.com>", "Erika Muster <erika.muster@example.com>"],
+        Assert.Equal($"§1000\n@<{MaxId}> and @<{ErikaId}> please review. Mail me at me@example.com. @erika.muster@example.com `@{{Code}}`", description);
+        Assert.Equal(["Max Muster (muster-1)", "Erika Muster (muster-2)"],
             JsonNode.Parse(r.Text)!["mentioned"]!.AsArray().Select(x => x!.GetValue<string>()));
     }
 
@@ -485,10 +541,10 @@ public class PullRequestWriteTests
         using var h = Setup(("c2", Generated, false));
         People(h);
 
-        var r = await Create(h, new { repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP", description = "@{Nobody Here} look" });
+        var r = await Create(h, new { repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP", description = "@{nobody} look" });
 
         Assert.True(r.IsError);
-        Assert.Contains("No person found", r.Text, StringComparison.Ordinal);
+        Assert.Contains("No person with account name", r.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post);
     }
 
@@ -498,7 +554,7 @@ public class PullRequestWriteTests
         using var h = SetupUpdate("§0100\nOld", ["AI-Assisted"], ("c2", Assisted, false));
         People(h);
 
-        var r = await h.Call("update_pull_request", new { id = 9, description = "Ping @{Max Muster}", project = "SHOP" });
+        var r = await h.Call("update_pull_request", new { id = 9, description = "Ping @{muster-1}", project = "SHOP" });
 
         Assert.False(r.IsError, r.Text);
         Assert.Equal($"§0100\nPing @<{MaxId}>", PatchedDescription(h));

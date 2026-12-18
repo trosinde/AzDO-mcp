@@ -28,7 +28,7 @@ internal static class PullRequestWriteTools
                 .Str("sourceBranch", "Source branch, already pushed, e.g. feature/retry", required: true)
                 .Str("targetBranch", "Target branch (default: default branch of the repository)")
                 .Str("title", "Title", required: true)
-                .Str("description", "Description (Markdown), at most 3994 characters; the AI marking code is put in front. Mention people with @{Full Name} or @mail@example.com – they are notified")
+                .Str("description", "Description (Markdown), at most 3994 characters; the AI marking code is put in front. Mention people with @{account} (account name, e.g. @{muster-1}) – they are notified")
                 .Bool("draft", "Create as draft")
                 .IntArray("workItemIds", "IDs of work items to link")
                 .Project().Build(),
@@ -41,16 +41,16 @@ internal static class PullRequestWriteTools
             Schema.Create()
                 .Int("id", "ID of the pull request", required: true)
                 .Str("title", "New title")
-                .Str("description", "New description (Markdown), replaces the old one, at most 3994 characters; the AI marking code is put in front. Mention people with @{Full Name} or @mail@example.com – they are notified")
+                .Str("description", "New description (Markdown), replaces the old one, at most 3994 characters; the AI marking code is put in front. Mention people with @{account} (account name, e.g. @{muster-1}) – they are notified")
                 .Project().Build(),
             Update);
         yield return new("add_pull_request_reviewers", ToolGroup.PullRequestsWrite,
-            "Adds reviewers to an existing pull request, by full name or mail address. Each name must match exactly one active person; "
-            + "otherwise nothing is added and the candidates are listed. Reviewers already on the pull request keep their vote; "
+            "Adds reviewers to an existing pull request, by account name (e.g. muster-1 or EXAMPLE\\muster-1; display names and mail addresses are not accepted). "
+            + "Each account must match exactly one active person; otherwise nothing is added and similar accounts are listed. Reviewers already on the pull request keep their vote; "
             + "with required=true they become required reviewers.",
             Schema.Create()
                 .Int("id", "ID of the pull request", required: true)
-                .StrArray("reviewers", "Full names or mail addresses, e.g. [\"Max Muster\", \"erika.muster@example.com\"]")
+                .StrArray("reviewers", "Account names, e.g. [\"muster-1\", \"EXAMPLE\\\\muster-2\"]")
                 .Bool("required", "Add as required reviewers (default false)")
                 .Project().Build(),
             AddReviewers);
@@ -68,7 +68,7 @@ internal static class PullRequestWriteTools
         var names = t.Args.StringList("reviewers").Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (names.Count == 0)
         {
-            throw new ToolArgumentException("Parameter “reviewers” is missing – give at least one full name or mail address.");
+            throw new ToolArgumentException("Parameter “reviewers” is missing – give at least one account name.");
         }
 
         if (names.Count > 20)
@@ -92,7 +92,7 @@ internal static class PullRequestWriteTools
             await c.PutJsonAsync(
                 $"{c.ProjectUrl}/_apis/git/repositories/{Uri.EscapeDataString(repoId)}/pullRequests/{id}/reviewers/{Uri.EscapeDataString(p.Id)}?api-version={AzdoClient.ApiVersion}",
                 new JsonObject { ["id"] = p.Id, ["isRequired"] = required }, ct).ConfigureAwait(false);
-            added.Add(new JsonObject { ["name"] = p.DisplayName, ["mail"] = p.Mail, ["required"] = required });
+            added.Add(new JsonObject { ["name"] = p.DisplayName, ["account"] = p.FullAccount, ["required"] = required });
         }
 
         return Output(new JsonObject { ["id"] = id, ["reviewersAdded"] = added });
