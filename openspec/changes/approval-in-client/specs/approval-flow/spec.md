@@ -3,9 +3,7 @@
 ### Requirement: Approval in the client
 For a call in mode "Ask" the server SHALL ask the user in the AI client (MCP form elicitation) instead of the
 Manager when the client announced form elicitation and the setting "Ask in the chat of the AI client when it can" is
-on (default on). Accept SHALL allow the call once; decline or cancel SHALL deny it; no answer within the approval
-timeout SHALL deny it. If the client lacks the capability, the setting is off, or the question cannot be shown, the
-server SHALL use the Manager's approval window.
+on (default on). Accept SHALL allow the call once; decline, cancel or no answer within the approval timeout SHALL deny it.
 
 #### Scenario: Accepted in the client
 - **WHEN** Claude Code supports elicitation and the user accepts the question for `update_work_item`
@@ -14,6 +12,10 @@ server SHALL use the Manager's approval window.
 #### Scenario: Declined in the client
 - **WHEN** the user declines the question
 - **THEN** the tool returns "Denied by the user in the client." and nothing is sent to Azure DevOps
+
+### Requirement: Fallback to the approval window
+If the client lacks form elicitation, the setting is off, or the question cannot be shown, the server SHALL use the
+Manager's approval window and SHALL NOT send an elicitation request to a client without the capability.
 
 #### Scenario: Client without elicitation
 - **WHEN** the client did not announce elicitation
