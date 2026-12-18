@@ -422,6 +422,7 @@ public class PullRequestWriteTests
         h.Http.On("filterValue=Max Muster&", $$"""{"count":1,"value":[{{max}}]}""");
         h.Http.On("filterValue=max.muster@example.com&", $$"""{"count":1,"value":[{{max}}]}""");
         h.Http.On("filterValue=Erika&", $$"""{"count":1,"value":[{{erika}}]}""");
+        h.Http.On("filterValue=erika.muster@example.com&", $$"""{"count":1,"value":[{{erika}}]}""");
     }
 
     [Fact]
