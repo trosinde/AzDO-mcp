@@ -2,10 +2,15 @@ using System.Diagnostics;
 
 namespace AzdoMcp.Tests;
 
+/// <summary>Runs alone: the many Git and PowerShell processes would slow down timing-sensitive tests running in parallel.</summary>
+[CollectionDefinition(nameof(CommitHookCollection), DisableParallelization = true)]
+public sealed class CommitHookCollection;
+
 /// <summary>
 /// Change add-commit-msg-hook: the scripts in hooks/ with a real Git. Linux runs the shell installer and hook,
 /// Windows the PowerShell installer with both variants (Git for Windows runs the hook with its own sh).
 /// </summary>
+[Collection(nameof(CommitHookCollection))]
 public sealed class CommitHookTests : IDisposable
 {
     private static readonly string Hooks = Path.Combine(RepoRoot(), "hooks");
@@ -172,6 +177,12 @@ public sealed class CommitHookTests : IDisposable
         Assert.True(code == 0, output);
         Assert.Contains("2 repositories: 1 installed, 0 already had it, 1 skipped, 0 failed.", output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(_dir, "src", "a", ".git", "hooks", "commit-msg")));
+        Assert.Equal("#!/bin/sh\nexit 0\n", File.ReadAllText(Path.Combine(other, ".git", "hooks", "commit-msg")));
+
+        var forced = PowerShellInstall(other, "-Force");
+        Assert.True(forced.Code == 0, forced.Output);
+        Assert.True(File.Exists(Path.Combine(other, ".git", "hooks", "commit-msg.bak")));
+        Assert.False(Commit(other, "Fix\n").Ok);
     }
 
     public void Dispose()

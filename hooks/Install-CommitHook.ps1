@@ -24,8 +24,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $source = $PSScriptRoot
-$files = if ($Variant -eq 'Shell') { @(@{ From = 'linux/commit-msg'; To = 'commit-msg' }) }
-         else { @(@{ From = 'windows/commit-msg'; To = 'commit-msg' }, @{ From = 'windows/commit-msg.ps1'; To = 'commit-msg.ps1' }) }
+# @(...) around the whole if: a single hashtable must stay an array.
+$files = @(if ($Variant -eq 'Shell') { @{ From = 'linux/commit-msg'; To = 'commit-msg' } }
+           else { @{ From = 'windows/commit-msg'; To = 'commit-msg' }; @{ From = 'windows/commit-msg.ps1'; To = 'commit-msg.ps1' } })
 foreach ($f in $files) {
     if (-not (Test-Path -LiteralPath (Join-Path $source $f.From))) { throw "Hook file missing: $($f.From). Unpack the whole ZIP." }
 }
