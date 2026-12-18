@@ -25,3 +25,17 @@ result. An unknown account SHALL be an error before anything is created or chang
 #### Scenario: Unknown person
 - **WHEN** the description mentions an account that matches nobody
 - **THEN** the tool returns "No person with account name …" and no pull request is created
+
+### Requirement: Find accounts by name
+`find_identities` (group "Git", read) SHALL list the people matching a display name, mail address or part of an
+account with their account name (`DOMAIN\account` when the domain is known), display name, mail and active state,
+active only unless `includeInactive` is set. If several accounts share a display name, the result SHALL say that the
+user must choose. An account given with a domain SHALL only match an identity of that domain.
+
+#### Scenario: Normal and admin account
+- **WHEN** `find_identities` is called with "Max Muster", who has a normal and an admin account
+- **THEN** both accounts are listed and the result asks the user to choose
+
+#### Scenario: Wrong domain
+- **WHEN** `add_pull_request_reviewers` is called with an account whose domain does not match
+- **THEN** the tool returns an error pointing to `find_identities` and no reviewer is added

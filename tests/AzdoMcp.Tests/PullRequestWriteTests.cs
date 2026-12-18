@@ -423,6 +423,64 @@ public class PullRequestWriteTests
         h.Http.On("filterValue=muster-2&", $$"""{"count":1,"value":[{{erika}}]}""");
     }
 
+    private const string AdminId = "33333333-3333-3333-3333-333333333333";
+
+    private static string DomainPerson(string id, string name, string domain, string account, bool active = true) =>
+        new JsonObject
+        {
+            ["id"] = id, ["providerDisplayName"] = name, ["isActive"] = active,
+            ["properties"] = new JsonObject
+            {
+                ["Account"] = new JsonObject { ["$value"] = account },
+                ["Domain"] = new JsonObject { ["$value"] = domain },
+                ["Mail"] = new JsonObject { ["$value"] = "max.muster@example.com" },
+            },
+        }.ToJsonString();
+
+    /// <summary>Max has a normal and an admin account with the same display name, plus an old inactive one.</summary>
+    private static void TwoAccounts(Harness h)
+    {
+        var normal = DomainPerson(MaxId, "Max Muster", "EXAMPLE", "muster-1");
+        var admin = DomainPerson(AdminId, "Max Muster", "EXAMPLE", "a-muster-1");
+        var old = DomainPerson("44444444-4444-4444-4444-444444444444", "Max Muster", "OLD", "mmuster", active: false);
+        h.Http.On("_apis/identities?", """{"count":0,"value":[]}""");
+        h.Http.On("filterValue=Max Muster&", $$"""{"count":3,"value":[{{normal}},{{admin}},{{old}}]}""");
+        h.Http.On("filterValue=muster-1&", $$"""{"count":2,"value":[{{normal}},{{admin}}]}""");
+    }
+
+    [Fact]
+    public async Task Find_identities_lists_the_accounts_of_a_name()
+    {
+        using var h = new Harness("SHOP");
+        TwoAccounts(h);
+
+        var r = await h.Call("find_identities", new { query = "Max Muster", project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        var json = JsonNode.Parse(r.Text)!;
+        Assert.Equal([@"EXAMPLE\a-muster-1", @"EXAMPLE\muster-1"], json["people"]!.AsArray().Select(p => p!["account"]!.GetValue<string>()));
+        Assert.Contains("ask the user which account", json["note"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.Equal(3, JsonNode.Parse((await h.Call("find_identities", new { query = "Max Muster", includeInactive = true, project = "SHOP" })).Text)!["count"]!.GetValue<int>());
+        Assert.True((await h.Call("find_identities", new { query = "M", project = "SHOP" })).IsError);
+    }
+
+    [Fact]
+    public async Task Account_with_domain_picks_the_right_one_and_never_the_admin_account()
+    {
+        using var h = SetupUpdate("x", [], ("c2", Assisted, false));
+        TwoAccounts(h);
+        h.Http.On("pullRequests/9/reviewers/", "{}", method: HttpMethod.Put);
+
+        var right = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { @"EXAMPLE\muster-1" }, project = "SHOP" });
+        var wrongDomain = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { @"OTHER\muster-1" }, project = "SHOP" });
+
+        Assert.False(right.IsError, right.Text);
+        Assert.Single(h.Http.Requests, x => x.Method == HttpMethod.Put && x.Url.Contains($"reviewers/{MaxId}", StringComparison.Ordinal));
+        Assert.DoesNotContain(h.Http.Requests, x => x.Url.Contains($"reviewers/{AdminId}", StringComparison.Ordinal));
+        Assert.True(wrongDomain.IsError);
+        Assert.Contains("find_identities", wrongDomain.Text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Reviewers_are_added_by_account_name()
     {
@@ -430,7 +488,7 @@ public class PullRequestWriteTests
         People(h);
         h.Http.On("pullRequests/9/reviewers/", "{}", method: HttpMethod.Put);
 
-        var r = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "muster-1", @"EU\muster-2" }, required = true, project = "SHOP" });
+        var r = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "muster-1", @"EXAMPLE\muster-2" }, required = true, project = "SHOP" });
 
         Assert.False(r.IsError, r.Text);
         var puts = h.Http.Requests.Where(x => x.Method == HttpMethod.Put).ToList();
@@ -467,7 +525,7 @@ public class PullRequestWriteTests
         var r = await Create(h, new
         {
             repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP",
-            description = "@{muster-1} and @{EU\\muster-2} please review. Mail me at me@example.com. @erika.muster@example.com `@{Code}`",
+            description = "@{muster-1} and @{EXAMPLE\\muster-2} please review. Mail me at me@example.com. @erika.muster@example.com `@{Code}`",
         });
 
         Assert.False(r.IsError, r.Text);
