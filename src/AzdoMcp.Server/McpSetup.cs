@@ -35,7 +35,8 @@ internal static class McpSetup
                     var p = request.Params ?? throw new ArgumentException("Parameters missing.");
                     var client = ClientNames.Display(request.Server.ClientInfo?.Name);
                     var args = p.Arguments?.ToDictionary(kv => kv.Key, kv => kv.Value);
-                    var result = await executor.ExecuteAsync(p.Name, args, client, ct).ConfigureAwait(false);
+                    var approval = new ElicitationApproval(request.Server, Console.Error);
+                    var result = await executor.ExecuteAsync(p.Name, args, client, approval, ct).ConfigureAwait(false);
                     return new CallToolResult
                     {
                         Content = [new TextContentBlock { Text = result.Text }],

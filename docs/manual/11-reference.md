@@ -204,4 +204,4 @@ No entry contains a PAT or a server URL – only the path to `azdo-mcp.exe` and 
 | Planning | Iterations, read |
 | System | – |
 
-Modes per group, tool, connection and project: “Allowed” (the AI runs it right away), “Ask” (approval window, denied after 2 min without an answer), “Blocked” (the tool is not offered). The single tools are in the chapter [Tools](07-tools.md), the rules in the chapter [Permissions and approvals](06-permissions-and-approvals.md).
+Modes per group, tool, connection and project: “Allowed” (the AI runs it right away), “Ask” (question in the chat of the client if it can, otherwise approval window; denied after 2 min without an answer), “Blocked” (the tool is not offered). The single tools are in the chapter [Tools](07-tools.md), the rules in the chapter [Permissions and approvals](06-permissions-and-approvals.md).

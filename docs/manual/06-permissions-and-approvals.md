@@ -26,10 +26,10 @@ The assistant can only write work items (create, change, comments, links and att
 | Mode | Effect |
 |---|---|
 | **Allowed** | The assistant runs the tool right away, without asking. Works even if the Manager is not running. |
-| **Ask** | Before every call an approval window appears with “Allow” and “Deny”. Without an answer, the call is denied after 2 minutes. The Manager must be running. |
+| **Ask** | Before every call you are asked: in the chat of the AI client if it can show such a question, otherwise in an approval window with “Allow” and “Deny” ([Give an approval](#give-an-approval)). Without an answer, the call is denied after 2 minutes. For the approval window the Manager must be running. |
 | **Blocked** | The tool is not run. If it is blocked for all projects, the server does not even offer it to the assistant. If it is blocked for some projects only, its description names these projects. |
 
-The page “Tools & permissions” sums this up: “Allowed = the AI runs it right away · Ask = approval window with Allow/Deny, denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above.”
+The page “Tools & permissions” sums this up: “Allowed = the AI runs it right away · Ask = question in the chat of the client if it can show one, otherwise approval window with Allow/Deny; denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above.”
 
 ## Tool groups
 
@@ -89,11 +89,34 @@ Examples:
 
 ## Give an approval
 
-When the assistant calls a tool with the mode “Ask”, the server waits for your decision before it sends anything to Azure DevOps.
+When the assistant calls a tool with the mode “Ask”, the server waits for your decision before it sends anything to Azure DevOps. You are asked in one of two places:
+
+| Where | When |
+|---|---|
+| **In the chat of the AI client** | The client can show questions from an MCP server (MCP “elicitation”, e.g. Claude Code) and “Ask in the chat of the AI client when it can” is on. |
+| **In the approval window of the Manager** | In all other cases: the client cannot show such questions, the setting is off, or showing the question failed. |
+
+The server decides per call. When a client connects, it tells the server whether it can show such questions; if it cannot, the server does not even try and uses the approval window. The Manager does not need to be running for a question in the chat.
+
+### Question in the chat
+
+The client shows the same title and summary as the approval window, followed by “Accept = allow once · Decline = deny.”
+
+| Decision | Answer to the assistant | Entry in the log |
+|---|---|---|
+| Accept | The call is run. | “OK” or the error from Azure DevOps |
+| Decline or cancel | “Denied by the user in the client.” | “denied in the client” |
+| no answer within 2 minutes | “No answer – denied in the client (after 2 min).” | “denied in the client” |
+
+The setting is the checkbox “Ask in the chat of the AI client when it can (otherwise approval window)” on the page “Tools & permissions”; it is on by default and part of the configuration export. Turn it off if every approval should go through the Manager's window, e.g. because the client could be set to answer such questions automatically.
+
+> **Note:** A question in the chat is answered in the client. Whoever controls the client's settings (for Claude Code e.g. a hook on elicitations) can answer it without you. If that matters, turn the setting off.
+
+### Approval window
 
 ![Tray menu and approval window “Claude Code wants to change #48211 in SHOP”](images/tray.png)
 
-An approval window appears next to the notification area:
+If the question is not asked in the chat, an approval window appears next to the notification area:
 
 - Header “AzDO MCP Manager · now”
 - Title saying who wants what, e.g. “Claude Code wants to change #48211 in SHOP”. When creating, it reads e.g. “… wants to create a Bug in SHOP”, for tools without a work item ID “… wants to run <tool> in SHOP”.

@@ -39,7 +39,7 @@ What AzDO MCP Manager does not do:
 1. The AI client starts `azdo-mcp.exe --stdio` itself as soon as it needs tools. The “MCP clients” page of the Manager adds the entry for this (see [MCP clients](05-mcp-clients.md)).
 2. When it connects, the server tells the assistant all configured projects with their short names, for example `SHOP`, and the default project. When you name a short name in a prompt, the assistant knows which Azure DevOps project is meant.
 3. When the assistant calls a tool, the server checks whether the project is configured, whether your effective permission is enough, whether the write switch of the project is on and which mode applies (see [Permissions and approvals](06-permissions-and-approvals.md)).
-4. With “Ask”, the server asks the Manager. The Manager shows an approval window next to the clock with “Allow” and “Deny”. Without an answer, the call is denied after 2 minutes.
+4. With “Ask”, the server asks you: in the chat of the AI client if it can show such a question, otherwise through the Manager, which shows an approval window next to the clock with “Allow” and “Deny”. Without an answer, the call is denied after 2 minutes.
 5. Only then does the server send the request with the PAT of the connection to Azure DevOps and return the result to the assistant.
 6. Every call is in the log, with metadata only (time, client, tool, connection, duration, result), without field values or comment texts.
 

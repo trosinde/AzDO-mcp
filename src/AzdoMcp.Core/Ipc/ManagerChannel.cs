@@ -16,6 +16,22 @@ public interface IManagerChannel
     TimeSpan ApprovalTimeout { get; }
 }
 
+/// <summary>
+/// Asks the user in the AI client itself (MCP elicitation) instead of the Manager's approval window.
+/// One instance per tool call; implemented by the server on top of the MCP SDK.
+/// </summary>
+public interface IClientApproval
+{
+    /// <summary>True if the client announced that it can show such a question.</summary>
+    bool IsSupported { get; }
+
+    /// <summary>
+    /// Asks the user. Returns Approved, Denied or TimedOut – or null if the question could not be shown;
+    /// the caller then falls back to the Manager.
+    /// </summary>
+    Task<ApprovalOutcome?> AskAsync(ApprovalRequest request, TimeSpan timeout, CancellationToken ct);
+}
+
 /// <summary>Used when no Manager integration is wanted: every approval is unavailable.</summary>
 public sealed class NoManagerChannel : IManagerChannel
 {
