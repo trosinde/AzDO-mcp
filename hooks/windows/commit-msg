@@ -1,0 +1,5 @@
+#!/bin/sh
+# AzDO MCP – commit-msg hook, PowerShell variant (Windows)
+# Git for Windows runs hooks with its own sh; the check itself runs in commit-msg.ps1 next to this file.
+script=$(cygpath -w "$(dirname "$0")/commit-msg.ps1")
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" "$1"

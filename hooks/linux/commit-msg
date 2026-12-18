@@ -1,0 +1,35 @@
+#!/bin/sh
+# AzDO MCP – commit-msg hook (Linux, macOS, Git for Windows)
+# Checks the AI marking trailers of a commit message:
+#   AI-Usage: none | assisted | generated   (required)
+#   AI-Tool:  <tool>                         (required with assisted/generated)
+#   AI-Model: <model ID, auto or unknown>    (required with assisted/generated)
+msg_file="$1"
+
+# Merge commits and fixup/squash/amend commits are not checked.
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+head -n 1 "$msg_file" | grep -Eq '^(fixup|squash|amend)! ' && exit 0
+
+trailers=$(git interpret-trailers --parse "$msg_file")
+value() { printf '%s\n' "$trailers" | sed -n "s/^$1: *//p" | head -n 1; }
+fail() {
+  echo "Commit rejected: $1" >&2
+  echo "Add the AI marking as the last paragraph of the message, e.g.:" >&2
+  echo "  AI-Usage: assisted" >&2
+  echo "  AI-Tool: GitHub Copilot" >&2
+  echo "  AI-Model: auto" >&2
+  echo "or 'AI-Usage: none'. See the AzDO MCP manual, chapter Tools – Mark commits." >&2
+  exit 1
+}
+
+usage=$(value AI-Usage)
+case "$usage" in
+  none) exit 0 ;;
+  assisted|generated) ;;
+  "") fail "trailer 'AI-Usage: none|assisted|generated' is missing." ;;
+  *) fail "'AI-Usage: $usage' is not allowed. Use none, assisted or generated (lowercase)." ;;
+esac
+
+[ -n "$(value AI-Tool)" ]  || fail "trailer 'AI-Tool' is required with AI-Usage: $usage."
+[ -n "$(value AI-Model)" ] || fail "trailer 'AI-Model' is required with AI-Usage: $usage (model ID, auto or unknown)."
+exit 0
