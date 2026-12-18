@@ -473,8 +473,7 @@ public class PullRequestWriteTests
 
         Assert.False(r.IsError, r.Text);
         var description = JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>();
-        Assert.Equal($"§1000
-@<{MaxId}> and @<{ErikaId}> please review. Mail me at me@example.com. `@{{Code}}`", description);
+        Assert.Equal($"§1000\n@<{MaxId}> and @<{ErikaId}> please review. Mail me at me@example.com. `@{{Code}}`", description);
         Assert.Equal(["Max Muster <max.muster@example.com>", "Erika Muster <erika.muster@example.com>"],
             JsonNode.Parse(r.Text)!["mentioned"]!.AsArray().Select(x => x!.GetValue<string>()));
     }
@@ -501,8 +500,7 @@ public class PullRequestWriteTests
         var r = await h.Call("update_pull_request", new { id = 9, description = "Ping @{Max Muster}", project = "SHOP" });
 
         Assert.False(r.IsError, r.Text);
-        Assert.Equal($"§0100
-Ping @<{MaxId}>", PatchedDescription(h));
+        Assert.Equal($"§0100\nPing @<{MaxId}>", PatchedDescription(h));
     }
 
     [Fact]
