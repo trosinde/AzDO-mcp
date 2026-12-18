@@ -88,6 +88,7 @@ If the Manager finds a `config.json` of the predecessor version 1 with PATs in p
 
 - Only what is in the file is overwritten. Delete what you do not want to take over – e.g. all connections except one, or all projects except one – and import the rest; everything else stays as it is. Nothing is deleted.
 - Connections and projects are matched by name. A connection that does not exist yet is created without a PAT: enter the PAT under “Connections & PATs”. A project that does not exist yet is added with the write switch off.
+- The setting “Ask in the chat of the AI client when it can” is in the file as `askInClient` and is taken over when present.
 - Modes: only the modes in the file are set. Tools and tool groups the file does not mention keep their mode – new tools of a later version keep their default. Tools or groups the file names but this version does not know are ignored and listed. The mode `Default` removes a setting so the level inherits again.
 - If a short name in the file is already used by another project, nothing is imported.
 
@@ -98,6 +99,7 @@ Sample file (cut down):
   "format": "azdo-mcp-config",
   "version": 1,
   "permissions": { "groups": { "WorkItemsWrite": "Ask" } },
+  "askInClient": true,
   "connections": [
     {
       "name": "azdo-example",

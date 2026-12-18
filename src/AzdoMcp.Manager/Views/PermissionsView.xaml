@@ -7,12 +7,15 @@
             <StackPanel>
                 <TextBlock Text="Tools &amp; permissions" Style="{StaticResource H1}" FontSize="26" />
                 <TextBlock Text="{Binding SubtitleText}" FontSize="13" Foreground="{StaticResource TextMuted}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                <CheckBox IsChecked="{Binding AskInClient}" Margin="0,8,0,0" FontSize="13"
+                          Content="Ask in the chat of the AI client when it can (otherwise approval window)"
+                          ToolTip="Claude Code and other clients with MCP elicitation show the question in their own chat. Clients without it keep the approval window." />
             </StackPanel>
         </DockPanel>
 
         <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <TextBlock FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap">
-                <Run Text="¹ " /><Run Text="Allowed" FontWeight="Bold" Foreground="{StaticResource OkFg}" /><Run Text=" = the AI runs it right away · " /><Run Text="Ask" FontWeight="Bold" Foreground="{StaticResource WarnFg}" /><Run Text=" = approval window with Allow/Deny, denied after 2 min without an answer · " /><Run Text="Blocked" FontWeight="Bold" Foreground="{StaticResource ErrFg}" /><Run Text=" = the tool is not offered. Faded mode = inherited from the level above." />
+                <Run Text="¹ " /><Run Text="Allowed" FontWeight="Bold" Foreground="{StaticResource OkFg}" /><Run Text=" = the AI runs it right away · " /><Run Text="Ask" FontWeight="Bold" Foreground="{StaticResource WarnFg}" /><Run Text=" = question in the chat of the client if it can show one, otherwise approval window with Allow/Deny; denied after 2 min without an answer · " /><Run Text="Blocked" FontWeight="Bold" Foreground="{StaticResource ErrFg}" /><Run Text=" = the tool is not offered. Faded mode = inherited from the level above." />
             </TextBlock>
             <TextBlock Text="{Binding Footnote2Text, StringFormat=² {0}}" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Footnote3Text, StringFormat=³ {0}}" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />

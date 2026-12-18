@@ -71,6 +71,16 @@ public sealed class PermissionSettings
     /// <summary>"connectionId/projectKey" → modes.</summary>
     public Dictionary<string, ScopeModes> Projects { get; set; } = [];
 
+    /// <summary>
+    /// "Ask" in the chat of the AI client (MCP elicitation) when the client supports it; otherwise, or when false,
+    /// the approval window of the Manager. Null = default (true).
+    /// </summary>
+    public bool? AskInClient { get; set; }
+
+    /// <summary>Effective value of <see cref="AskInClient"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AsksInClient => AskInClient ?? true;
+
     /// <summary>v1 only: connection ID → blocked groups. Migrated to <see cref="Connections"/> on read.</summary>
     public Dictionary<string, List<ToolGroup>>? ConnectionBlocks { get; set; }
 
@@ -80,6 +90,7 @@ public sealed class PermissionSettings
         Tools = new(Tools),
         Connections = Connections.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
         Projects = Projects.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+        AskInClient = AskInClient,
     };
 
     public ScopeModes ForConnection(string id) => Connections.TryGetValue(id, out var m) ? m : Connections[id] = new ScopeModes();
