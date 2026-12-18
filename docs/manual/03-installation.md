@@ -60,14 +60,13 @@ $exe = "$env:LOCALAPPDATA\AzdoMcp\current\azdo-mcp.exe"
 & $exe config import .\team-config.json
 claude mcp add --scope user azure-devops -- "$exe" --stdio
 Expand-Archive .\AzdoMcp-<version>-commit-hooks.zip "$env:TEMP\azdo-hooks" -Force
-& "$env:TEMP\azdo-hooks\Install-CommitHook.ps1" -NewClones
-& "$env:TEMP\azdo-hooks\Install-CommitHook.ps1" -Scan "$env:USERPROFILE\source\repos"
+& "$env:TEMP\azdo-hooks\Install-CommitHook.ps1" -NewClones -Scan "$env:USERPROFILE\source\repos"
 ```
 
 - `config import` imports at once without asking and lists what it changed. Run it again with a newer file at any time: only what the file contains is overwritten, the user's other settings stay.
 - The last line registers the server in Claude Code; for other clients use the page “MCP clients” ([MCP clients](05-mcp-clients.md)). Leave it out if the client is set up otherwise.
 - Exit code 0 means success; with 1 the import failed and nothing was changed (e.g. a short name already in use).
-- The last three lines install the commit hook that checks the AI marking of every commit – for every new clone and for the repositories already below `source\repos` ([Mark commits](07-tools.md#mark-commits)). Leave them out if your teams do not mark commits.
+- The last two lines install the commit hook that checks the AI marking of every commit – for every new clone and for the repositories already below `source\repos` ([Mark commits](07-tools.md#mark-commits)). Leave them out if your teams do not mark commits.
 
 3. The user opens AzDO MCP Manager and enters their own PAT for each connection under “Connections & PATs”. Until then the connections show that the PAT is missing and tools of these connections fail.
 

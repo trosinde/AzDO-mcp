@@ -3,14 +3,14 @@ using System.Diagnostics;
 namespace AzdoMcp.Tests;
 
 /// <summary>Runs alone: the many Git and PowerShell processes would slow down timing-sensitive tests running in parallel.</summary>
-[CollectionDefinition(nameof(CommitHookCollection), DisableParallelization = true)]
-public sealed class CommitHookCollection;
+[CollectionDefinition(nameof(CommitHookTestGroup), DisableParallelization = true)]
+public sealed class CommitHookTestGroup;
 
 /// <summary>
 /// Change add-commit-msg-hook: the scripts in hooks/ with a real Git. Linux runs the shell installer and hook,
 /// Windows the PowerShell installer with both variants (Git for Windows runs the hook with its own sh).
 /// </summary>
-[Collection(nameof(CommitHookCollection))]
+[Collection(nameof(CommitHookTestGroup))]
 public sealed class CommitHookTests : IDisposable
 {
     private static readonly string Hooks = Path.Combine(RepoRoot(), "hooks");
@@ -139,11 +139,11 @@ public sealed class CommitHookTests : IDisposable
         Directory.CreateDirectory(home);
         var env = new Dictionary<string, string> { ["HOME"] = home, ["XDG_CONFIG_HOME"] = home };
 
-        var scan = Run("sh", _dir, env, Path.Combine(Hooks, "install-commit-hook.sh"), "--scan", Path.Combine(_dir, "src"));
-        Assert.Equal(0, scan.Code);
+        // One call as in a developer machine setup.
+        var setup = Run("sh", _dir, env, Path.Combine(Hooks, "install-commit-hook.sh"), "--new-clones", "--scan", Path.Combine(_dir, "src"));
+        Assert.True(setup.Code == 0, setup.Output);
         Assert.True(File.Exists(Path.Combine(_dir, "src", "deep", "b", ".git", "hooks", "commit-msg")));
 
-        Assert.Equal(0, Run("sh", _dir, env, Path.Combine(Hooks, "install-commit-hook.sh"), "--new-clones").Code);
         Run("git", _dir, env, "init", "-q", "fresh");
         Assert.True(File.Exists(Path.Combine(_dir, "fresh", ".git", "hooks", "commit-msg")));
     }

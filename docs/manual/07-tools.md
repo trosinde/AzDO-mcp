@@ -126,9 +126,18 @@ Unpack the ZIP anywhere and run one command – in PowerShell:
 .\Install-CommitHook.ps1 -NewClones          # every repository you clone from now on
 .\Install-CommitHook.ps1 -Scan C:\src        # every repository you already have below C:\src
 .\Install-CommitHook.ps1 C:\src\shop         # just one repository
+.\Install-CommitHook.ps1 -NewClones -Scan C:\src   # both in one call, e.g. in a developer machine setup
 ```
 
-On Linux, macOS or in Git Bash: `./install-commit-hook.sh --new-clones`, `--scan ~/src` or a repository path.
+On Linux, macOS or in Git Bash: `./install-commit-hook.sh --new-clones`, `--scan ~/src`, both together, or a repository path.
+
+**In a developer machine setup** one line is enough; it needs no admin rights, asks nothing, can run again at any time (an installed hook is left as it is) and reports through its exit code:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-CommitHook.ps1 -NewClones -Scan "$env:USERPROFILE\source\repos"
+```
+
+Run it in the context of the developer (not as SYSTEM or another admin account): the hook goes into that user's Git configuration and repositories.
 
 - `-NewClones` puts the hook into a Git template folder in your profile (`~/.git-templates/azdo-mcp`) and sets `init.templateDir` in your global Git configuration. If you already use another template folder, the script stops; `-Force` replaces the setting.
 - An existing, different `commit-msg` hook is not replaced; `-Force` replaces it and keeps the old one as `commit-msg.bak`. Repositories with a shared hooks folder (`core.hooksPath`) are skipped.

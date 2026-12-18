@@ -24,6 +24,13 @@ Unpack this ZIP anywhere, then in PowerShell (Windows):
 .\Install-CommitHook.ps1 -NewClones          # every repository you clone from now on
 .\Install-CommitHook.ps1 -Scan C:\src        # every repository you already have below C:\src
 .\Install-CommitHook.ps1 C:\src\shop         # just one repository
+.\Install-CommitHook.ps1 -NewClones -Scan C:\src   # both in one call
+```
+
+In a developer machine setup (no admin rights, no questions, can run again, exit code 0 = done, 2 = skipped, 1 = error):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-CommitHook.ps1 -NewClones -Scan "$env:USERPROFILE\source\repos"
 ```
 
 On Linux, macOS or in Git Bash:

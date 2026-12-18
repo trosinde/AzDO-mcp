@@ -8,17 +8,18 @@
     .\Install-CommitHook.ps1 -Path C:\src\shop       one repository
     .\Install-CommitHook.ps1 -Scan C:\src            every repository below a folder (4 levels)
     .\Install-CommitHook.ps1 -NewClones              every repository you clone or init from now on
+    .\Install-CommitHook.ps1 -NewClones -Scan C:\src  both in one call – e.g. in a developer machine setup
   A different existing commit-msg hook is never replaced without -Force (the old one is kept as commit-msg.bak).
   No admin rights; writes only into the repositories and, with -NewClones, into your user profile and ~/.gitconfig.
 
 .PARAMETER Variant
   Shell (default, tested; runs with the sh of Git for Windows) or PowerShell (same rules, check in PowerShell).
 #>
-[CmdletBinding(DefaultParameterSetName = 'Repository')]
+[CmdletBinding()]
 param(
-    [Parameter(ParameterSetName = 'Repository', Position = 0)] [string] $Path = '.',
-    [Parameter(ParameterSetName = 'Scan', Mandatory)] [string] $Scan,
-    [Parameter(ParameterSetName = 'NewClones', Mandatory)] [switch] $NewClones,
+    [Parameter(Position = 0)] [string] $Path,
+    [string] $Scan,
+    [switch] $NewClones,
     [ValidateSet('Shell', 'PowerShell')] [string] $Variant = 'Shell',
     [switch] $Force
 )
@@ -86,32 +87,38 @@ function Find-Repositories([string] $Folder, [int] $Depth) {
     return $found
 }
 
-switch ($PSCmdlet.ParameterSetName) {
-    'Repository' {
-        $r = Install-InRepository (Resolve-Path -LiteralPath $Path).Path
-        if ($r -eq 'skipped') { exit 2 }
+$exitCode = 0
+# Without -Scan and -NewClones: the repository in -Path or the current folder. Options can be combined.
+$doRepository = $Path -or (-not $Scan -and -not $NewClones)
+
+if ($NewClones) {
+    $template = Join-Path $HOME '.git-templates/azdo-mcp'
+    $current = (& git config --global --get init.templateDir 2>$null)
+    if ($current -and ([IO.Path]::GetFullPath($current) -ne [IO.Path]::GetFullPath($template)) -and -not $Force) {
+        throw "Git already uses the template folder '$current' (init.templateDir). Put the hook into its hooks folder yourself, or use -Force to replace the setting."
     }
-    'Scan' {
-        if (-not (Test-Path -LiteralPath $Scan -PathType Container)) { throw "Folder '$Scan' does not exist." }
-        $repos = @(Find-Repositories (Resolve-Path -LiteralPath $Scan).Path 4)
-        $count = @{ installed = 0; unchanged = 0; skipped = 0; failed = 0 }
-        foreach ($repo in $repos) {
-            try { $count[(Install-InRepository $repo)]++ } catch { Write-Host "  ${repo}: $($_.Exception.Message)"; $count.failed++ }
-        }
-        Write-Host "$($repos.Count) repositories: $($count.installed) installed, $($count.unchanged) already had it, $($count.skipped) skipped, $($count.failed) failed."
-        if ($count.failed -gt 0) { exit 1 }
-    }
-    'NewClones' {
-        $template = Join-Path $HOME '.git-templates\azdo-mcp'
-        $current = (& git config --global --get init.templateDir 2>$null)
-        if ($current -and ([IO.Path]::GetFullPath($current) -ne [IO.Path]::GetFullPath($template)) -and -not $Force) {
-            throw "Git already uses the template folder '$current' (init.templateDir). Put the hook into its hooks folder yourself, or use -Force to replace the setting."
-        }
-        $script:Force = $true
-        Copy-Hook (Join-Path $template 'hooks') $template | Out-Null
-        & git config --global init.templateDir $template
-        if ($LASTEXITCODE -ne 0) { throw 'Could not set init.templateDir in your global Git configuration.' }
-        Write-Host "Every repository you clone or init from now on gets the hook. For existing ones: .\Install-CommitHook.ps1 -Scan <folder>"
-    }
+    $keep = $Force; $script:Force = $true
+    Copy-Hook (Join-Path $template 'hooks') $template | Out-Null
+    $script:Force = $keep
+    & git config --global init.templateDir $template
+    if ($LASTEXITCODE -ne 0) { throw 'Could not set init.templateDir in your global Git configuration.' }
+    Write-Host 'Every repository you clone or init from now on gets the hook.'
 }
-exit 0
+
+if ($Scan) {
+    if (-not (Test-Path -LiteralPath $Scan -PathType Container)) { throw "Folder '$Scan' does not exist." }
+    $repos = @(Find-Repositories (Resolve-Path -LiteralPath $Scan).Path 4)
+    $count = @{ installed = 0; unchanged = 0; skipped = 0; failed = 0 }
+    foreach ($repo in $repos) {
+        try { $count[(Install-InRepository $repo)]++ } catch { Write-Host "  ${repo}: $($_.Exception.Message)"; $count.failed++ }
+    }
+    Write-Host "$($repos.Count) repositories: $($count.installed) installed, $($count.unchanged) already had it, $($count.skipped) skipped, $($count.failed) failed."
+    if ($count.failed -gt 0) { $exitCode = 1 }
+}
+
+if ($doRepository) {
+    $target = if ($Path) { $Path } else { '.' }
+    if ((Install-InRepository (Resolve-Path -LiteralPath $target).Path) -eq 'skipped' -and $exitCode -eq 0) { $exitCode = 2 }
+}
+
+exit $exitCode
