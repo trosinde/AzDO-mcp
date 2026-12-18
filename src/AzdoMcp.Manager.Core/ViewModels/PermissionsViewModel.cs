@@ -161,7 +161,7 @@ public sealed class PermissionNode : ObservableObject
 public sealed class PermissionsViewModel : ObservableObject
 {
     public const string Subtitle = "Levels: group → tool → connection → project. The deepest level that is set applies; the write switch and the effective permission² always limit.";
-    public const string Footnote1 = "Allowed = the AI runs it right away · Ask = approval window with Allow/Deny, denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above.";
+    public const string Footnote1 = "Allowed = the AI runs it right away · Ask = question in the chat of the client if it can show one, otherwise approval window with Allow/Deny; denied after 2 min without an answer · Blocked = the tool is not offered. Faded mode = inherited from the level above.";
     public const string Footnote2 = "Effective permission = the value the group needs (read of its area, for “Write work items” work items write): PAT scope combined with your project permissions in Azure DevOps. Green = yes · red = no (blocks) · grey = n/a (not testable) or ? (not checked yet). A mode here can only restrict it.";
     public const string Footnote3 = "PAT scope = the areas granted when the PAT was created; valid for all projects of the connection.";
 
@@ -195,6 +195,26 @@ public sealed class PermissionsViewModel : ObservableObject
     public string Footnote2Text => Footnote2;
 
     public string Footnote3Text => Footnote3;
+
+    /// <summary>"Ask" in the chat of the client when it supports that (MCP elicitation); off = always the approval window.</summary>
+    public bool AskInClient
+    {
+        get => _draft.AsksInClient;
+        set
+        {
+            if (value == _draft.AsksInClient)
+            {
+                return;
+            }
+
+            _draft.AskInClient = value;
+            OnPropertyChanged();
+            if (!_loading)
+            {
+                IsDirty = true;
+            }
+        }
+    }
 
     public bool IsDirty
     {
@@ -255,6 +275,7 @@ public sealed class PermissionsViewModel : ObservableObject
 
         _loading = false;
         IsDirty = false;
+        OnPropertyChanged(nameof(AskInClient));
         RebuildVisible();
     }
 

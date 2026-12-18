@@ -223,11 +223,13 @@ internal sealed class Harness : IDisposable
 
     public void SetConn(string alias, Action<Connection> change) => Store.Update(Conn(alias).Id, change);
 
-    public Task<ToolCallResult> Call(string tool, object? args = null, string client = "Claude Code")
+    public Task<ToolCallResult> Call(string tool, object? args = null, string client = "Claude Code") => Call(tool, args, null, client);
+
+    public Task<ToolCallResult> Call(string tool, object? args, IClientApproval? clientApproval, string client = "Claude Code")
     {
         var json = System.Text.Json.JsonSerializer.SerializeToElement(args ?? new { });
         var dict = json.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone());
-        return Executor.ExecuteAsync(tool, dict, client);
+        return Executor.ExecuteAsync(tool, dict, client, clientApproval);
     }
 
     public IReadOnlyList<AuditRecord> Records() =>

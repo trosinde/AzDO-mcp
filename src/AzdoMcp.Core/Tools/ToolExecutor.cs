@@ -67,7 +67,11 @@ public sealed class ToolExecutor
         }
     }
 
-    public async Task<ToolCallResult> ExecuteAsync(string toolName, IReadOnlyDictionary<string, JsonElement>? arguments, string clientName, CancellationToken ct = default)
+    public Task<ToolCallResult> ExecuteAsync(string toolName, IReadOnlyDictionary<string, JsonElement>? arguments, string clientName, CancellationToken ct = default) =>
+        ExecuteAsync(toolName, arguments, clientName, null, ct);
+
+    /// <summary>Runs a tool; with <paramref name="clientApproval"/>, "Ask" is asked in the client when it supports that.</summary>
+    public async Task<ToolCallResult> ExecuteAsync(string toolName, IReadOnlyDictionary<string, JsonElement>? arguments, string clientName, IClientApproval? clientApproval, CancellationToken ct = default)
     {
         var started = Stopwatch.GetTimestamp();
         var tool = ToolCatalog.Find(toolName);
@@ -163,7 +167,7 @@ public sealed class ToolExecutor
 
             if (decision.Mode == PermissionMode.Ask)
             {
-                var denied = await AskAsync(tool, args, target, client, clientName, started, ct).ConfigureAwait(false);
+                var denied = await AskAsync(tool, args, target, client, clientName, started, clientApproval, ct).ConfigureAwait(false);
                 requestId = denied.RequestId;
                 workItemId = SafeId(args);
                 if (denied.Result is { } refusal)
@@ -228,7 +232,7 @@ public sealed class ToolExecutor
     }
 
     private async Task<(string RequestId, (string Text, string Audit)? Result)> AskAsync(
-        ToolDefinition tool, ToolArgs args, ProjectRef? target, AzdoClient? client, string clientName, long started, CancellationToken ct)
+        ToolDefinition tool, ToolArgs args, ProjectRef? target, AzdoClient? client, string clientName, long started, IClientApproval? clientApproval, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
         var request = new ApprovalRequest
@@ -259,14 +263,34 @@ public sealed class ToolExecutor
             ProcessId = Environment.ProcessId,
         });
 
-        var outcome = await _manager.RequestApprovalAsync(request, ct).ConfigureAwait(false);
+        // In the client's own chat when it can show the question (MCP elicitation), otherwise the Manager's window.
+        ApprovalOutcome? inClient = null;
+        if (clientApproval is { IsSupported: true } && AsksInClient())
+        {
+            inClient = await clientApproval.AskAsync(request, _manager.ApprovalTimeout, ct).ConfigureAwait(false);
+        }
+
+        var outcome = inClient ?? await _manager.RequestApprovalAsync(request, ct).ConfigureAwait(false);
+        var where = inClient is null ? "" : " in the client";
         return (request.RequestId, outcome switch
         {
             ApprovalOutcome.Approved => null,
-            ApprovalOutcome.Denied => (DeniedText + ".", "denied"),
-            ApprovalOutcome.TimedOut => (TimedOutText + " (after " + _manager.ApprovalTimeout.TotalMinutes.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " min).", "denied"),
+            ApprovalOutcome.Denied => (DeniedText + where + ".", "denied" + where),
+            ApprovalOutcome.TimedOut => (TimedOutText + where + " (after " + _manager.ApprovalTimeout.TotalMinutes.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " min).", "denied" + where),
             _ => (NoManagerText + ". Start the Manager or set the tool to “Allowed” under “Tools & permissions”.", "denied – Manager not running"),
         });
+    }
+
+    private bool AsksInClient()
+    {
+        try
+        {
+            return _permissions.Get().AsksInClient;
+        }
+        catch (ConfigurationException)
+        {
+            return false; // unreadable settings: keep the Manager's window
+        }
     }
 
     private static int? SafeId(ToolArgs args)

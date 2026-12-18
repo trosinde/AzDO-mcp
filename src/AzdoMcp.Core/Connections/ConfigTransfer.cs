@@ -25,6 +25,9 @@ public sealed class ConfigFile
     /// <summary>Global modes ("Tools &amp; permissions", level "All connections").</summary>
     public ConfigModes? Permissions { get; set; }
 
+    /// <summary>"Ask in the chat of the client when it can" (true) or always the Manager's window (false).</summary>
+    public bool? AskInClient { get; set; }
+
     public List<ConfigConnection>? Connections { get; set; }
 }
 
@@ -140,6 +143,7 @@ public static class ConfigTransfer
         Format = ConfigFile.FormatName,
         ExportedAt = now,
         Permissions = Modes(permissions.Groups, permissions.Tools),
+        AskInClient = permissions.AsksInClient,
         Connections = connections.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => new ConfigConnection
         {
             Name = c.Name,
@@ -166,6 +170,11 @@ public static class ConfigTransfer
     {
         var plan = new ConfigImportPlan { Permissions = permissions.Clone() };
         MergeModes(file.Permissions, plan.Permissions.Groups, plan.Permissions.Tools, "all connections", plan);
+        if (file.AskInClient is { } askInClient && askInClient != plan.Permissions.AsksInClient)
+        {
+            plan.Permissions.AskInClient = askInClient;
+            plan.Changes.Add(askInClient ? "“Ask in the chat of the client”: on." : "“Ask in the chat of the client”: off – always the approval window.");
+        }
 
         var all = current.Select(c => c.Clone()).ToList();
         foreach (var fc in file.Connections ?? [])
