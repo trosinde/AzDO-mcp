@@ -5,13 +5,13 @@ using AzdoMcp.Core.Tools;
 
 namespace AzdoMcp.Core.Azdo;
 
-/// <summary>A person in Azure DevOps as found by name or mail address.</summary>
-internal sealed record Identity(string Id, string DisplayName, string? Mail)
+/// <summary>A person in Azure DevOps as found by account name.</summary>
+internal sealed record Identity(string Id, string DisplayName, string? Mail, string? Account = null)
 {
-    public override string ToString() => Mail is null ? DisplayName : $"{DisplayName} <{Mail}>";
+    public override string ToString() => Account is null ? DisplayName : $"{DisplayName} ({Account})";
 }
 
-/// <summary>Finds people by display name or mail address (identities API) – read only.</summary>
+/// <summary>Finds people by account name (identities API) – read only.</summary>
 internal static class Identities
 {
     /// <summary>Where the identities API lives: the collection on Server, the vssps host on Services.</summary>
@@ -38,51 +38,53 @@ internal static class Identities
     }
 
     /// <summary>
-    /// Exactly one active person for a display name or mail address. Several hits are narrowed to an exact match of
-    /// mail or name; otherwise the error lists the candidates and nothing happens.
+    /// The one active person whose account name (with or without domain, e.g. "koller-1" or "EU\\koller-1") equals
+    /// <paramref name="who"/>. Display names and mail addresses are not accepted because they can belong to several
+    /// people; the error lists the account names of similar people so the right one can be chosen.
     /// </summary>
     public static async Task<Identity> ResolveAsync(AzdoClient c, string who, CancellationToken ct)
     {
         var query = who.Trim();
         if (query.Length == 0)
         {
-            throw new ToolArgumentException("Empty name for a person.");
+            throw new ToolArgumentException("Empty account name for a person.");
         }
 
+        var account = WithoutDomain(query);
         var result = await c.GetAsync(
-            $"{BaseUrl(c)}/_apis/identities?searchFilter=General&filterValue={Uri.EscapeDataString(query)}&queryMembership=None&api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
+            $"{BaseUrl(c)}/_apis/identities?searchFilter=General&filterValue={Uri.EscapeDataString(account)}&queryMembership=None&api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
         var people = (result?["value"] as JsonArray ?? [])
             .OfType<JsonObject>()
             .Where(i => i["isActive"]?.GetValue<bool>() != false && i["isContainer"]?.GetValue<bool>() != true)
             .Select(i => new Identity(
                 Shape.Str(i["id"]) ?? "",
                 Shape.Str(i["providerDisplayName"]) ?? Shape.Str(i["customDisplayName"]) ?? query,
-                Shape.Str(i["properties"]?["Mail"]?["$value"])))
+                Shape.Str(i["properties"]?["Mail"]?["$value"]),
+                Shape.Str(i["properties"]?["Account"]?["$value"])))
             .Where(i => i.Id.Length > 0)
             .DistinctBy(i => i.Id)
             .ToList();
 
-        if (people.Count > 1)
+        var exact = people.Where(i => i.Account is not null && string.Equals(WithoutDomain(i.Account), account, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (exact.Count == 1)
         {
-            var exact = people.Where(i => string.Equals(i.Mail, query, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(i.DisplayName, query, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (exact.Count == 1)
-            {
-                return exact[0];
-            }
+            return exact[0];
         }
 
-        return people.Count switch
+        if (exact.Count > 1)
         {
-            1 => people[0],
-            0 => throw new ToolArgumentException($"No person found for “{query}”. Use the full name or the mail address."),
-            _ => throw new ToolArgumentException($"“{query}” is not unique ({people.Count} people): {string.Join(", ", people.Take(5))}. Use the mail address."),
-        };
+            throw new ToolArgumentException($"Account name “{query}” is not unique ({string.Join(", ", exact.Take(5))}). Use DOMAIN\\account.");
+        }
+
+        var hint = people.Count == 0 ? "" : $" Similar: {string.Join(", ", people.Take(5))}.";
+        throw new ToolArgumentException($"No person with account name “{query}”.{hint} Use the account name (e.g. “koller-1”), not the display name or mail address.");
     }
+
+    private static string WithoutDomain(string account) => account[(account.LastIndexOf('\\') + 1)..];
 }
 
 /// <summary>
-/// Turns @{Name}, @{mail} and @mail written by the assistant into Azure DevOps mentions (@&lt;id&gt;) so the person is
+/// Turns @{account} written by the assistant into Azure DevOps mentions (@&lt;id&gt;) so the person is
 /// notified. Mentions that are already IDs stay; an unknown person is an error, nothing is left half-converted.
 /// </summary>
 internal static partial class Mentions
@@ -113,10 +115,10 @@ internal static partial class Mentions
         return (expanded, resolved.Values.DistinctBy(i => i.Id).ToList());
     }
 
-    private static string Who(Match m) => (m.Groups["braced"].Success ? m.Groups["braced"].Value : m.Groups["mail"].Value).Trim();
+    private static string Who(Match m) => m.Groups["account"].Value.Trim();
 
-    // @{Max Muster} or @{max.muster@example.com} or @max.muster@example.com (an @ not preceded by a word character).
-    [GeneratedRegex(@"(?<![\w.@])@(?:\{(?<braced>[^{}\r\n]{1,100})\}|(?<mail>[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}))")]
+    // @{account}, e.g. @{koller-1} or @{EU\koller-1}; the account name is resolved exactly.
+    [GeneratedRegex(@"(?<![\w.@])@\{(?<account>[^{}\r\n]{1,100})\}")]
     private static partial Regex Mention();
 
     [GeneratedRegex(@"```[\s\S]*?```|`[^`\r\n]*`")]
