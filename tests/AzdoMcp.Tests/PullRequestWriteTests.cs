@@ -406,6 +406,105 @@ public class PullRequestWriteTests
         Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Patch);
     }
 
+    private const string MaxId = "11111111-1111-1111-1111-111111111111";
+    private const string ErikaId = "22222222-2222-2222-2222-222222222222";
+
+    private static string Person(string id, string name, string mail) =>
+        new JsonObject { ["id"] = id, ["providerDisplayName"] = name, ["isActive"] = true, ["properties"] = new JsonObject { ["Mail"] = new JsonObject { ["$value"] = mail } } }.ToJsonString();
+
+    /// <summary>Identity search: "Max Muster" and "max.muster@example.com" find Max, "Erika" finds Erika, "Muster" finds both, else nobody.</summary>
+    private static void People(Harness h)
+    {
+        var max = Person(MaxId, "Max Muster", "max.muster@example.com");
+        var erika = Person(ErikaId, "Erika Muster", "erika.muster@example.com");
+        h.Http.On("_apis/identities?", """{"count":0,"value":[]}""");
+        h.Http.On("filterValue=Muster&", $$"""{"count":2,"value":[{{max}},{{erika}}]}""");
+        h.Http.On("filterValue=Max Muster&", $$"""{"count":1,"value":[{{max}}]}""");
+        h.Http.On("filterValue=max.muster@example.com&", $$"""{"count":1,"value":[{{max}}]}""");
+        h.Http.On("filterValue=Erika&", $$"""{"count":1,"value":[{{erika}}]}""");
+    }
+
+    [Fact]
+    public async Task Reviewers_are_added_by_name_and_mail()
+    {
+        using var h = SetupUpdate("x", [], ("c2", Assisted, false));
+        People(h);
+        h.Http.On("pullRequests/9/reviewers/", "{}", method: HttpMethod.Put);
+
+        var r = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "max.muster@example.com", "Erika" }, required = true, project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        var puts = h.Http.Requests.Where(x => x.Method == HttpMethod.Put).ToList();
+        Assert.Equal(2, puts.Count);
+        Assert.Contains(puts, x => x.Url.Contains($"reviewers/{MaxId}", StringComparison.Ordinal));
+        Assert.Contains(puts, x => x.Url.Contains($"reviewers/{ErikaId}", StringComparison.Ordinal));
+        Assert.All(puts, x => Assert.True(JsonNode.Parse(x.Body!)!["isRequired"]!.GetValue<bool>()));
+        Assert.Contains("Erika Muster", r.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Ambiguous_or_unknown_reviewer_adds_nobody()
+    {
+        using var h = SetupUpdate("x", [], ("c2", Assisted, false));
+        People(h);
+
+        var ambiguous = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "Erika", "Muster" }, project = "SHOP" });
+        var unknown = await h.Call("add_pull_request_reviewers", new { id = 9, reviewers = new[] { "Nobody Here" }, project = "SHOP" });
+
+        Assert.True(ambiguous.IsError);
+        Assert.Contains("is not unique (2 people)", ambiguous.Text, StringComparison.Ordinal);
+        Assert.Contains("max.muster@example.com", ambiguous.Text, StringComparison.Ordinal);
+        Assert.True(unknown.IsError);
+        Assert.Contains("No person found for “Nobody Here”", unknown.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Put);
+    }
+
+    [Fact]
+    public async Task Mentions_in_a_new_pull_request_become_ids()
+    {
+        using var h = Setup(("c2", Generated, false));
+        People(h);
+
+        var r = await Create(h, new
+        {
+            repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP",
+            description = "@{Max Muster} and @erika.muster@example.com please review. Mail me at me@example.com. `@{Code}`",
+        });
+
+        Assert.False(r.IsError, r.Text);
+        var description = JsonNode.Parse(Post(h, "repositories/web/pullrequests?").Body!)!["description"]!.GetValue<string>();
+        Assert.Equal($"§1000
+@<{MaxId}> and @<{ErikaId}> please review. Mail me at me@example.com. `@{{Code}}`", description);
+        Assert.Equal(["Max Muster <max.muster@example.com>", "Erika Muster <erika.muster@example.com>"],
+            JsonNode.Parse(r.Text)!["mentioned"]!.AsArray().Select(x => x!.GetValue<string>()));
+    }
+
+    [Fact]
+    public async Task Unknown_mention_creates_nothing()
+    {
+        using var h = Setup(("c2", Generated, false));
+        People(h);
+
+        var r = await Create(h, new { repository = "web", sourceBranch = "feature/retry", title = "Retry", project = "SHOP", description = "@{Nobody Here} look" });
+
+        Assert.True(r.IsError);
+        Assert.Contains("No person found", r.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(h.Http.Requests, x => x.Method == HttpMethod.Post);
+    }
+
+    [Fact]
+    public async Task Mentions_in_an_updated_description_become_ids()
+    {
+        using var h = SetupUpdate("§0100\nOld", ["AI-Assisted"], ("c2", Assisted, false));
+        People(h);
+
+        var r = await h.Call("update_pull_request", new { id = 9, description = "Ping @{Max Muster}", project = "SHOP" });
+
+        Assert.False(r.IsError, r.Text);
+        Assert.Equal($"§0100
+Ping @<{MaxId}>", PatchedDescription(h));
+    }
+
     [Fact]
     public void Write_group_defaults_to_ask()
     {

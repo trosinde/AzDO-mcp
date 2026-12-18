@@ -22,13 +22,13 @@ internal static class PullRequestWriteTools
             + "Reads the AI marking trailers (AI-Usage, AI-Tool, AI-Model) of its commits, sets the label AI-Generated or AI-Assisted "
             + "and puts a 5-character AI marking code (§ + counts of generated, assisted, none and unmarked commits) on the first line of the description. "
             + "A description longer than 3994 characters is an error, nothing is shortened. If an active pull request for the same branches exists, returns it. "
-            + "Does not push, merge, vote or add reviewers.",
+            + "Does not push, merge or vote; reviewers are added with add_pull_request_reviewers.",
             Schema.Create()
                 .Str("repository", "Name or ID of the repository", required: true)
                 .Str("sourceBranch", "Source branch, already pushed, e.g. feature/retry", required: true)
                 .Str("targetBranch", "Target branch (default: default branch of the repository)")
                 .Str("title", "Title", required: true)
-                .Str("description", "Description (Markdown), at most 3994 characters; the AI marking code is put in front")
+                .Str("description", "Description (Markdown), at most 3994 characters; the AI marking code is put in front. Mention people with @{Full Name} or @mail@example.com – they are notified")
                 .Bool("draft", "Create as draft")
                 .IntArray("workItemIds", "IDs of work items to link")
                 .Project().Build(),
@@ -41,9 +41,84 @@ internal static class PullRequestWriteTools
             Schema.Create()
                 .Int("id", "ID of the pull request", required: true)
                 .Str("title", "New title")
-                .Str("description", "New description (Markdown), replaces the old one, at most 3994 characters; the AI marking code is put in front")
+                .Str("description", "New description (Markdown), replaces the old one, at most 3994 characters; the AI marking code is put in front. Mention people with @{Full Name} or @mail@example.com – they are notified")
                 .Project().Build(),
             Update);
+        yield return new("add_pull_request_reviewers", ToolGroup.PullRequestsWrite,
+            "Adds reviewers to an existing pull request, by full name or mail address. Each name must match exactly one active person; "
+            + "otherwise nothing is added and the candidates are listed. Reviewers already on the pull request keep their vote; "
+            + "with required=true they become required reviewers.",
+            Schema.Create()
+                .Int("id", "ID of the pull request", required: true)
+                .StrArray("reviewers", "Full names or mail addresses, e.g. [\"Max Muster\", \"erika.muster@example.com\"]")
+                .Bool("required", "Add as required reviewers (default false)")
+                .Project().Build(),
+            AddReviewers);
+    }
+
+    /// <summary>Text for the approval window of add_pull_request_reviewers.</summary>
+    internal static string ReviewersApprovalSummary(ToolArgs args) =>
+        $"pull request {args.Int("id")}: add {(args.Bool("required") ? "required " : "")}reviewers {string.Join(", ", args.StringList("reviewers"))}";
+
+    private static async Task<string> AddReviewers(ToolInvocation t)
+    {
+        var c = t.Azdo;
+        var ct = t.CancellationToken;
+        var id = t.Args.RequiredInt("id");
+        var names = t.Args.StringList("reviewers").Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (names.Count == 0)
+        {
+            throw new ToolArgumentException("Parameter “reviewers” is missing – give at least one full name or mail address.");
+        }
+
+        if (names.Count > 20)
+        {
+            throw new ToolArgumentException("At most 20 reviewers per call.");
+        }
+
+        var required = t.Args.Bool("required");
+        var (_, repoId) = await PullRequestAsync(c, id, t.ProjectAlias, ct).ConfigureAwait(false);
+
+        // Resolve everyone first: one unknown name adds nobody.
+        var people = new List<Identity>();
+        foreach (var name in names)
+        {
+            people.Add(await Identities.ResolveAsync(c, name, ct).ConfigureAwait(false));
+        }
+
+        var added = new JsonArray();
+        foreach (var p in people.DistinctBy(x => x.Id))
+        {
+            await c.PutJsonAsync(
+                $"{c.ProjectUrl}/_apis/git/repositories/{Uri.EscapeDataString(repoId)}/pullRequests/{id}/reviewers/{Uri.EscapeDataString(p.Id)}?api-version={AzdoClient.ApiVersion}",
+                new JsonObject { ["id"] = p.Id, ["isRequired"] = required }, ct).ConfigureAwait(false);
+            added.Add(new JsonObject { ["name"] = p.DisplayName, ["mail"] = p.Mail, ["required"] = required });
+        }
+
+        return Output(new JsonObject { ["id"] = id, ["reviewersAdded"] = added });
+    }
+
+    /// <summary>The pull request by ID within the project, or an error naming the project.</summary>
+    private static async Task<(JsonNode Pr, string RepoId)> PullRequestAsync(AzdoClient c, int id, string? projectAlias, CancellationToken ct)
+    {
+        JsonNode? pr;
+        try
+        {
+            pr = await c.GetAsync($"{c.ProjectUrl}/_apis/git/pullrequests/{id}?api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
+        }
+        catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotFound or AzdoErrorKind.NotAvailable)
+        {
+            throw new ToolArgumentException($"Pull request {id} does not exist in {projectAlias}.");
+        }
+
+        var projectName = Shape.Str(pr?["repository"]?["project"]?["name"]);
+        var repoId = Shape.Str(pr?["repository"]?["id"]);
+        if (pr is null || repoId is null || (projectName is not null && !string.Equals(projectName, c.ProjectName, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ToolArgumentException($"Pull request {id} does not exist in {projectAlias}.");
+        }
+
+        return (pr, repoId);
     }
 
     /// <summary>Text for the approval window of update_pull_request.</summary>
@@ -77,29 +152,20 @@ internal static class PullRequestWriteTools
 
         AiMarking.CheckLength(description);
 
-        JsonNode? pr;
-        try
-        {
-            pr = await c.GetAsync($"{c.ProjectUrl}/_apis/git/pullrequests/{id}?api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
-        }
-        catch (AzdoApiException ex) when (ex.Kind is AzdoErrorKind.NotFound or AzdoErrorKind.NotAvailable)
-        {
-            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
-        }
-
-        var projectName = Shape.Str(pr?["repository"]?["project"]?["name"]);
-        var repoId = Shape.Str(pr?["repository"]?["id"]);
-        if (pr is null || repoId is null || (projectName is not null && !string.Equals(projectName, c.ProjectName, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new ToolArgumentException($"Pull request {id} does not exist in {t.ProjectAlias}.");
-        }
-
+        var (pr, repoId) = await PullRequestAsync(c, id, t.ProjectAlias, ct).ConfigureAwait(false);
         var repo = Uri.EscapeDataString(repoId);
         var prBase = $"{c.ProjectUrl}/_apis/git/repositories/{repo}/pullRequests/{id}";
         var commits = await c.GetAsync($"{prBase}/commits?$top={MaxCommits + 1}&api-version={AzdoClient.ApiVersion}", ct).ConfigureAwait(false);
         var marking = await SummarizeAsync(c, repo, (commits?["value"] as JsonArray ?? []).OfType<JsonObject>().ToList(), ct).ConfigureAwait(false);
 
-        var body = new JsonObject { ["description"] = AiMarking.Description(description ?? Shape.Str(pr["description"]), marking) };
+        string? expanded = null;
+        IReadOnlyList<Identity> mentioned = [];
+        if (description is not null)
+        {
+            (expanded, mentioned) = await Mentions.ExpandAsync(c, description, ct).ConfigureAwait(false);
+        }
+
+        var body = new JsonObject { ["description"] = AiMarking.Description(expanded ?? Shape.Str(pr["description"]), marking) };
         if (title is not null)
         {
             body["title"] = title;
@@ -159,6 +225,7 @@ internal static class PullRequestWriteTools
             ["url"] = WebUrl(c, pr as JsonObject, repoId),
             ["titleChanged"] = title is not null,
             ["descriptionChanged"] = description is not null,
+            ["mentioned"] = new JsonArray(mentioned.Select(i => (JsonNode)i.ToString()).ToArray()),
             ["aiMarking"] = new JsonObject
             {
                 ["code"] = AiMarking.Code(marking),
@@ -312,13 +379,14 @@ internal static class PullRequestWriteTools
             });
         }
 
+        var (description, mentioned) = await Mentions.ExpandAsync(c, r.Description, ct).ConfigureAwait(false);
         var preview = await PreviewAsync(c, r, target, tip, ct).ConfigureAwait(false);
         var body = new JsonObject
         {
             ["sourceRefName"] = "refs/heads/" + r.Source,
             ["targetRefName"] = "refs/heads/" + target,
             ["title"] = r.Title,
-            ["description"] = AiMarking.Description(r.Description, preview),
+            ["description"] = AiMarking.Description(description, preview),
             ["isDraft"] = r.Draft,
         };
         if (r.WorkItems.Count > 0)
@@ -339,7 +407,7 @@ internal static class PullRequestWriteTools
             if (!marking.SameAs(preview))
             {
                 await c.PatchJsonAsync($"{c.ProjectUrl}/_apis/git/repositories/{r.Repo}/pullrequests/{id}?api-version={AzdoClient.ApiVersion}",
-                    new JsonObject { ["description"] = AiMarking.Description(r.Description, marking) }, ct).ConfigureAwait(false);
+                    new JsonObject { ["description"] = AiMarking.Description(description, marking) }, ct).ConfigureAwait(false);
                 notes.Add("The commits of the pull request differ from the preview in the approval window; the AI marking was updated.");
             }
         }
@@ -381,6 +449,7 @@ internal static class PullRequestWriteTools
             ["sourceBranch"] = r.Source,
             ["targetBranch"] = target,
             ["isDraft"] = r.Draft,
+            ["mentioned"] = new JsonArray(mentioned.Select(i => (JsonNode)i.ToString()).ToArray()),
             ["aiMarking"] = new JsonObject
             {
                 ["level"] = marking.LevelText,

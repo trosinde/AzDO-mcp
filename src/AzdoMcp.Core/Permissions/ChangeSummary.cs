@@ -41,6 +41,7 @@ public static class ChangeSummary
             "create_work_item" => $"{client} wants to create a {args.String("type") ?? "work item"}{where}",
             "create_pull_request" => $"{client} wants to create a pull request{where}",
             "update_pull_request" => $"{client} wants to change pull request {id}{where}",
+            "add_pull_request_reviewers" => $"{client} wants to add reviewers to pull request {id}{where}",
             _ when tool.IsWrite && id is not null => $"{client} wants to change #{id}{where}",
             _ => $"{client} wants to run {tool.Name}{where}",
         };
@@ -59,6 +60,7 @@ public static class ChangeSummary
                 "update_work_item" => await UpdateSummary(args, client, ct).ConfigureAwait(false),
                 "create_pull_request" => await PullRequestWriteTools.ApprovalSummaryAsync(args, client, ct).ConfigureAwait(false),
                 "update_pull_request" => PullRequestWriteTools.UpdateApprovalSummary(args),
+                "add_pull_request_reviewers" => PullRequestWriteTools.ReviewersApprovalSummary(args),
                 "create_work_item" => $"Type {args.String("type")}, title “{Short(args.String("title"))}”" + FieldList(args.Object("fields")),
                 "add_work_item_comment" => $"Comment: “{Short(args.String("text"))}”",
                 "update_work_item_comment" => $"Change comment {args.String("commentId")}: “{Short(args.String("text"))}”",
