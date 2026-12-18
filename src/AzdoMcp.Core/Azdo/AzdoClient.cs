@@ -102,6 +102,9 @@ public sealed class AzdoClient
     public Task<JsonNode?> PostJsonAsync(string url, object body, CancellationToken ct) =>
         SendAsync(HttpMethod.Post, url, JsonContent(body, "application/json"), ct);
 
+    public Task<JsonNode?> PutJsonAsync(string url, object body, CancellationToken ct) =>
+        SendAsync(HttpMethod.Put, url, JsonContent(body, "application/json"), ct);
+
     public Task<JsonNode?> PatchJsonAsync(string url, object body, CancellationToken ct) =>
         SendAsync(HttpMethod.Patch, url, JsonContent(body, "application/json"), ct);
 

@@ -57,6 +57,43 @@ internal static class GitTools
             Schema.Create().Int("id", "ID of the pull request", required: true).Bool("includeSystem", "Also list system entries (votes, pushes, policies)")
                 .Project().Build(),
             GetPullRequest);
+
+        yield return new("find_identities", ToolGroup.Git,
+            "Finds people by display name, mail address or part of an account and lists their account names (DOMAIN\\account). "
+            + "Reviewers and @{account} mentions accept only account names, because one person can have several accounts "
+            + "(e.g. a separate admin account) with the same display name – let the user choose the right one from this list.",
+            Schema.Create().Str("query", "Name, mail address or part of an account, at least 2 characters", required: true)
+                .Bool("includeInactive", "Also list inactive accounts").Project().Build(),
+            FindIdentities);
+    }
+
+    private static async Task<string> FindIdentities(ToolInvocation t)
+    {
+        var people = await Identities.SearchAsync(t.Azdo, t.Args.RequiredString("query"), t.CancellationToken).ConfigureAwait(false);
+        var shown = people.Where(p => p.IsActive || t.Args.Bool("includeInactive"))
+            .OrderBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(p => p.FullAccount, StringComparer.OrdinalIgnoreCase)
+            .Take(25).ToList();
+        var result = new JsonObject
+        {
+            ["count"] = shown.Count,
+            ["people"] = new JsonArray(shown.Select(p => (JsonNode)new JsonObject
+            {
+                ["account"] = p.FullAccount,
+                ["name"] = p.DisplayName,
+                ["mail"] = p.Mail,
+                ["active"] = p.IsActive,
+            }).ToArray()),
+        };
+        if (shown.Count == 0)
+        {
+            result["note"] = "Nobody found. Try part of the name or the account.";
+        }
+        else if (shown.GroupBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase).Any(g => g.Count() > 1))
+        {
+            result["note"] = "Several accounts share a display name – ask the user which account to use.";
+        }
+
+        return Output(result);
     }
 
     internal static Schema PrSchema() =>
