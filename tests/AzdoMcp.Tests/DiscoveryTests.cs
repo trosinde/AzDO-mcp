@@ -44,6 +44,21 @@ public class ProjectDiscoveryTests
     }
 
     [Fact]
+    public async Task Wiki_is_read_per_project_and_never_written()
+    {
+        var fake = new FakeAzdo();
+        var r = await Discover(fake);
+        Assert.Equal(Acc.Rn, r.PatScope[AccessArea.Wiki]);
+        Assert.Equal(Acc.Rn, r.Projects.Single(p => p.Name == "Alpha").Effective[AccessArea.Wiki]);
+        Assert.Equal(Acc.N, r.Projects.Single(p => p.Name == "Gamma").Effective[AccessArea.Wiki]);
+        Assert.All(fake.Requests.Where(x => x.Url.Contains("/_apis/wiki/", StringComparison.Ordinal)), x => Assert.Equal(HttpMethod.Get, x.Method));
+
+        var noScope = await Discover(new FakeAzdo { PatWiki = false });
+        Assert.Equal(Acc.Rn.Read, noScope.Projects.Single(p => p.Name == "Alpha").Effective[AccessArea.Code].Read);
+        Assert.Equal(Check.No, noScope.Projects.Single(p => p.Name == "Alpha").Effective[AccessArea.Wiki].Read);
+    }
+
+    [Fact]
     public async Task Pipelines_scope_probe_and_project_right()
     {
         var r = await Discover(new FakeAzdo());

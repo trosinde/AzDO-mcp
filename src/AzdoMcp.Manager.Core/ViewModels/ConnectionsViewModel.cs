@@ -123,7 +123,7 @@ public sealed class ConnectionsViewModel : ObservableObject
 
     public ObservableCollection<RightsRow> Scope { get; } = [];
 
-    public const string ScopeFootnote = "Write is checked for work items only (probe without creating anything); for code, pipelines, test and iterations this is not possible without a real write (n/a).";
+    public const string ScopeFootnote = "Write is checked for work items only (probe without creating anything); for code, pipelines, test, iterations and wiki this is not possible without a real write (n/a).";
 
     public string ScopeFootnoteText => ScopeFootnote;
 

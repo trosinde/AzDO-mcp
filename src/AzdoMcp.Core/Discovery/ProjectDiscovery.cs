@@ -132,8 +132,12 @@ public static class PatScopeProbe
         scope[AccessArea.Pipelines] = new AreaAccess(ToCheck(await Probe(() => projectClient.GetAsync($"{p}/_apis/build/builds?$top=1&api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false)), Check.NotTestable);
         scope[AccessArea.Test] = new AreaAccess(ToCheck(await Probe(() => projectClient.GetAsync($"{p}/_apis/test/runs?$top=1&api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false)), Check.NotTestable);
         scope[AccessArea.Iterations] = new AreaAccess(ToCheck(await Probe(() => projectClient.GetAsync($"{p}/_apis/work/teamsettings/iterations?api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false)), Check.NotTestable);
+        scope[AccessArea.Wiki] = new AreaAccess(ToCheck(await Probe(() => projectClient.GetAsync(WikiListUrl(p), ct)).ConfigureAwait(false)), Check.NotTestable);
         return scope;
     }
+
+    /// <summary>The wikis of a project; reading the list needs the Wiki scope.</summary>
+    internal static string WikiListUrl(string projectUrl) => $"{projectUrl}/_apis/wiki/wikis?api-version={AzdoClient.ApiVersion}";
 
     internal enum ProbeResult
     {
@@ -261,6 +265,8 @@ public sealed class ProjectRightsReader(AzdoClient client)
             r[AccessArea.Pipelines] = Pair(Bit(buildRead, p.Id), Check.NotTestable);
             var iterRead = projRead is null ? wi.Read : Access.Combine(Bit(projRead, p.Id), wi.Read);
             r[AccessArea.Iterations] = new AreaAccess(iterRead, iterRead == Check.No ? Check.No : Check.NotTestable);
+            // The wiki has no permission of its own in the Security API: read test per project.
+            r[AccessArea.Wiki] = await ReadOnlyAsync(client.ForProject(p.Name), ct).ConfigureAwait(false);
             result[p.Id] = r;
         }
 
@@ -320,6 +326,12 @@ public sealed class ProjectRightsReader(AzdoClient client)
         return result;
     }
 
+    private static async Task<AreaAccess> ReadOnlyAsync(AzdoClient pc, CancellationToken ct)
+    {
+        var read = PatScopeProbe.ToCheck(await PatScopeProbe.Probe(() => pc.GetAsync(PatScopeProbe.WikiListUrl(pc.ProjectUrl), ct)).ConfigureAwait(false));
+        return Pair(read, Check.NotTestable);
+    }
+
     private static async Task<AreaRights> ProbeProjectAsync(AzdoClient pc, CancellationToken ct)
     {
         var p = pc.ProjectUrl;
@@ -336,6 +348,7 @@ public sealed class ProjectRightsReader(AzdoClient client)
         r[AccessArea.Pipelines] = await ReadOnly(() => pc.GetAsync($"{p}/_apis/build/builds?$top=1&api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false);
         r[AccessArea.Test] = await ReadOnly(() => pc.GetAsync($"{p}/_apis/test/runs?$top=1&api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false);
         r[AccessArea.Iterations] = await ReadOnly(() => pc.GetAsync($"{p}/_apis/work/teamsettings/iterations?api-version={AzdoClient.ApiVersion}", ct)).ConfigureAwait(false);
+        r[AccessArea.Wiki] = await ReadOnlyAsync(pc, ct).ConfigureAwait(false);
         return r;
     }
 }

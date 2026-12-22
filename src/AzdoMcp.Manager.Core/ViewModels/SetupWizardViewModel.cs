@@ -170,7 +170,7 @@ public sealed class ProjectSetup : ObservableObject
 /// </summary>
 public sealed class SetupWizardViewModel : ObservableObject
 {
-    private static readonly ToolGroup[] WizardGroups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
+    private static readonly ToolGroup[] WizardGroups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.WikiRead, ToolGroup.WikiWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
 
     private readonly ManagerContext _ctx;
     private Connection _connection = new();

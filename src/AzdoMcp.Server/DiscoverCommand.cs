@@ -68,7 +68,7 @@ internal static class DiscoverCommand
 
         output.WriteLine();
         output.WriteLine("Permissions per area as read/write: yes, no, n/a = not testable, ? = not checked yet.");
-        output.WriteLine($"{"Project",-32} {"Work items",-13} {"Code",-13} {"Pipelines",-13} {"Test",-13} {"Iterations",-13} Status");
+        output.WriteLine($"{"Project",-32} {"Work items",-13} {"Code",-13} {"Pipelines",-13} {"Test",-13} {"Iterations",-13} {"Wiki",-13} Status");
         foreach (var d in result.Projects)
         {
             var status = diff.New.Contains(d) ? "new"
@@ -82,12 +82,12 @@ internal static class DiscoverCommand
                 scoped.PatScope = result.PatScope;
                 status += " · " + ProjectAccessStatus.For(new ProjectRef(scoped, updated), permissions ?? new PermissionSettings()).Text;
             }
-            output.WriteLine($"{Trim(d.Name, 32),-32} {Cell(d.Effective[AccessArea.WorkItems]),-13} {Cell(d.Effective[AccessArea.Code]),-13} {Cell(d.Effective[AccessArea.Pipelines]),-13} {Cell(d.Effective[AccessArea.Test]),-13} {Cell(d.Effective[AccessArea.Iterations]),-13} {status}");
+            output.WriteLine($"{Trim(d.Name, 32),-32} {Cell(d.Effective[AccessArea.WorkItems]),-13} {Cell(d.Effective[AccessArea.Code]),-13} {Cell(d.Effective[AccessArea.Pipelines]),-13} {Cell(d.Effective[AccessArea.Test]),-13} {Cell(d.Effective[AccessArea.Iterations]),-13} {Cell(d.Effective[AccessArea.Wiki]),-13} {status}");
         }
 
         foreach (var m in diff.Missing)
         {
-            output.WriteLine($"{Trim(m.Name, 32),-32} {"",-13} {"",-13} {"",-13} {"",-13} {"",-13} no longer visible");
+            output.WriteLine($"{Trim(m.Name, 32),-32} {"",-13} {"",-13} {"",-13} {"",-13} {"",-13} {"",-13} no longer visible");
         }
 
         output.WriteLine();

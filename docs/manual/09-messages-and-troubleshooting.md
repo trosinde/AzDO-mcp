@@ -330,6 +330,10 @@ These messages go to the assistant, which usually fixes the request itself. The 
 | ““contentBase64” is not valid Base64.” | File content encoded wrongly. |
 | “Pull request 812 does not exist in SHOP.” | The pull request belongs to another project or does not exist. |
 | “The filter “tags” needs Pipelines read – not allowed in this project.” | `tags` for test runs needs the permission “Pipelines read”. |
+| “Project … has no project wiki. …” | The wiki tools only work with the project wiki, not with code wikis. Create it in Azure DevOps under Overview > Wiki. |
+| “Page “…” was changed in the meantime – nothing changed. …” | Somebody edited the page after the assistant read it. Let the assistant read it again. |
+| “Page “…” has 3 subpages that would be deleted too: …” | Confirm explicitly that the subpages should be deleted as well. |
+| “Outcome unclear – read the page before you try again. …” | The connection broke while writing. Check the page in the wiki first. |
 | “Unknown tool “…”.” | The client has an outdated tool list. Restart the client. |
 
 The server rejects attachments over 60 MB and states the file size; 60 MB is the limit of Azure DevOps.

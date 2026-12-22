@@ -140,6 +140,7 @@ public static class ToolCatalog
             .Concat(GitTools.All())
             .Concat(AnalysisTools.PullRequests())
             .Concat(PullRequestWriteTools.All())
+            .Concat(WikiTools.All())
             .Concat(PipelineTools.All())
             .Concat(TestTools.All())
             .Concat(AnalysisTools.TestResults())

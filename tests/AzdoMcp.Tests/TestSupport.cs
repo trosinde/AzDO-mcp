@@ -27,7 +27,7 @@ internal static class Acc
     /// <summary>no/no</summary>
     public static readonly AreaAccess N = new(Check.No, Check.No);
 
-    public static AreaRights Of(AreaAccess wi, AreaAccess? code = null, AreaAccess? test = null, AreaAccess? iter = null, AreaAccess? pipelines = null)
+    public static AreaRights Of(AreaAccess wi, AreaAccess? code = null, AreaAccess? test = null, AreaAccess? iter = null, AreaAccess? pipelines = null, AreaAccess? wiki = null)
     {
         var r = new AreaRights();
         r[AccessArea.WorkItems] = wi;
@@ -35,6 +35,7 @@ internal static class Acc
         r[AccessArea.Pipelines] = pipelines ?? Rn;
         r[AccessArea.Test] = test ?? Rn;
         r[AccessArea.Iterations] = iter ?? Rn;
+        r[AccessArea.Wiki] = wiki ?? Rn;
         return r;
     }
 

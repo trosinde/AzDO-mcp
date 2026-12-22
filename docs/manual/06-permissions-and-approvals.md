@@ -16,10 +16,10 @@ A mode can only restrict the effective permission, never extend it. If a tool is
 The Manager shows permissions per area with the values **read** and **write** (meaning of “yes”, “no”, “n/a”, “?” in [Connections and projects](04-connections-and-projects.md)). Which value counts for a tool group:
 
 - Read groups need read of their area. If it is “no”, the group is blocked in the project.
-- “Write work items” needs write in the area Work Items, “Write pull requests” write in the area Code. If it is “no”, the tools of the group are blocked in the project, even with the write switch on.
+- “Write work items” needs write in the area Work Items, “Write pull requests” write in the area Code, “Write wiki” write in the area Wiki. If it is “no”, the tools of the group are blocked in the project, even with the write switch on.
 - “n/a” and “?” do not block. With “n/a”, Azure DevOps decides on the call itself.
 
-The assistant can only write work items (create, change, comments, links and attachments) and open pull requests. All other groups only read. The write switch of a project applies to both write groups.
+The assistant can only write work items (create, change, comments, links and attachments), open pull requests and edit pages of the project wiki. All other groups only read. The write switch of a project applies to all three write groups.
 
 ## The three modes
 
@@ -39,12 +39,14 @@ The page “Tools & permissions” sums this up: “Allowed = the AI runs it rig
 | **Write work items** | Work Items (write) | `create_work_item`, `update_work_item`, `add_work_item_comment` and more, 6 tools | Ask |
 | **Git** | Code (read) | `get_repositories`, `get_pull_requests`, `analyze_pull_requests`, `find_identities` and more, 7 tools | Allowed |
 | **Write pull requests** | Code (write) | `create_pull_request`, `update_pull_request`, `add_pull_request_reviewers` | Ask |
+| **Read wiki** | Wiki (read) | `get_wiki_pages`, `get_wiki_page` | Allowed |
+| **Write wiki** | Wiki (write) | `create_wiki_page`, `update_wiki_page`, `move_wiki_page`, `delete_wiki_page` | Ask |
 | **Pipelines** | Pipelines (read) | `get_pipelines`, `get_builds`, `get_releases` | Allowed |
 | **Test** | Test (read) | `get_test_plans`, `get_test_runs`, `get_test_results`, `analyze_test_results` | Allowed |
 | **Planning** | Iterations (read) | `get_iterations`, `get_iteration_capacity` | Allowed |
 | **System** | – | `list_projects`, `ping` | always Allowed, cannot be changed |
 
-All tools with their parameters are in [Tools](07-tools.md).
+All tools with their parameters are in [Tools](07-tools.md). A single tool can be stricter than its group, e.g. “Write wiki” on “Ask” and `delete_wiki_page` on “Blocked”.
 
 In addition, the write switch is off for new projects. Without further settings the assistant can therefore read everywhere but write nowhere, until you turn on the write switch for a project; after that it asks before every change.
 

@@ -134,6 +134,7 @@ public static class RightPills
         AccessArea.Code => "Code",
         AccessArea.Test => "Test",
         AccessArea.Pipelines => "Pipe",
+        AccessArea.Wiki => "Wiki",
         _ => "Iter",
     };
 

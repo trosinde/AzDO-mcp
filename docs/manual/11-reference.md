@@ -65,13 +65,13 @@ Sample output:
 
 ```text
 Connection azdo-example · azdo.example.local · signed in as Max Muster
-PAT scope (read/write): Work Items yes/yes · Code yes/n/a · Pipelines yes/n/a · Test yes/n/a · Iterations yes/n/a
+PAT scope (read/write): Work Items yes/yes · Code yes/n/a · Pipelines yes/n/a · Test yes/n/a · Iterations yes/n/a · Wiki yes/n/a
 
 Permissions per area as read/write: yes, no, n/a = not testable, ? = not checked yet.
-Project                          Work items    Code          Pipelines     Test          Iterations    Status
-SHOP                             yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · writes with approval
-OPS                              yes/no        yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · read only · no project permission to edit
-Musterlab                        yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       new
+Project                          Work items    Code          Pipelines     Test          Iterations    Wiki          Status
+SHOP                             yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · writes with approval
+OPS                              yes/no        yes/n/a       yes/n/a       yes/n/a       yes/n/a       yes/n/a       configured · read only · no project permission to edit
+Musterlab                        yes/yes       yes/n/a       yes/n/a       yes/n/a       yes/n/a       yes/n/a       new
 
 1 new, 0 changed, 0 no longer visible. Nothing changed – apply with --apply.
 ```
@@ -199,6 +199,8 @@ No entry contains a PAT or a server URL – only the path to `azdo-mcp.exe` and 
 | Write work items | Work Items, write |
 | Git | Code, read |
 | Write pull requests | Code, write |
+| Read wiki | Wiki, read |
+| Write wiki | Wiki, write |
 | Pipelines | Pipelines, read |
 | Test | Test, read |
 | Planning | Iterations, read |

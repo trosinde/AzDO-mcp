@@ -159,6 +159,23 @@ public class ConfigTransferTests
     }
 
     [Fact]
+    public void Wiki_modes_are_exported_and_imported()
+    {
+        using var source = new Harness("SHOP");
+        source.Permissions.Update(s =>
+        {
+            s.Groups[ToolGroup.WikiWrite] = PermissionMode.Allowed;
+            s.Tools["delete_wiki_page"] = PermissionMode.Blocked;
+        });
+
+        using var target = new Harness("SHOP");
+        Import(target, Export(source));
+
+        Assert.Equal(PermissionMode.Allowed, target.Permissions.Get().Groups[ToolGroup.WikiWrite]);
+        Assert.Equal(PermissionMode.Blocked, target.Permissions.Get().Tools["delete_wiki_page"]);
+    }
+
+    [Fact]
     public void Default_removes_an_explicit_mode()
     {
         using var h = new Harness("SHOP");
