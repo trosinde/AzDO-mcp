@@ -217,7 +217,9 @@ public class WikiToolTests
 
         Assert.Equal("# Neu", wiki.Pages["/Guides/Prüfung A-1"].Content);
         Assert.Equal(wiki.Version("/Guides/Prüfung A-1"), json["version"]!.GetValue<string>());
-        Assert.Equal((HttpMethod.Put, (string?)null), wiki.Writes.Single());
+        var write = wiki.Writes.Single();
+        Assert.Equal(HttpMethod.Put, write.Method);
+        Assert.Null(write.IfMatch);
         var ask = h.Manager.Requests.Single();
         Assert.Equal("Claude Code wants to create wiki page /Guides/Prüfung A-1 in SHOP", ask.Title);
         Assert.Contains("“# Neu”", ask.Summary, StringComparison.Ordinal);
