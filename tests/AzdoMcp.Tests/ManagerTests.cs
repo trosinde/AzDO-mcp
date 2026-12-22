@@ -218,7 +218,7 @@ public class OverviewViewModelTests
         Assert.Contains("Work items write: PAT yes · project permission yes → yes", shop.StatusTooltip);
 
         var ops = vm.Rows.Single(r => r.Title == "OPS");
-        Assert.Equal(["gr", "gn", "nn", "rr", "nn"], ops.Rights.Select(r => r.Read.Tone + r.Write.Tone));
+        Assert.Equal(["gr", "gn", "nn", "rr", "nn", "nn"], ops.Rights.Select(r => r.Read.Tone + r.Write.Tone));
         Assert.Equal(["yes", "no"], [ops.Rights[0].Read.Text, ops.Rights[0].Write.Text]);
         Assert.Equal("not testable without a real write", ops.Rights[1].Write.Tooltip?.Split(" – ")[1]);
         Assert.Equal("read only · project permission", ops.StatusText);
