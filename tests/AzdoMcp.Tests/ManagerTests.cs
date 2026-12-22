@@ -213,7 +213,7 @@ public class OverviewViewModelTests
 
         var shop = vm.Rows.Single(r => r.Title == "SHOP");
         Assert.True(shop.IsDefault);
-        Assert.Equal(["gg", "gg", "gg", "gg", "gg"], shop.Rights.Select(r => r.Read.Tone + r.Write.Tone));
+        Assert.Equal(["gg", "gg", "gg", "gg", "gg", "gg"], shop.Rights.Select(r => r.Read.Tone + r.Write.Tone));
         Assert.Equal("writes with approval", shop.StatusText);
         Assert.Contains("Work items write: PAT yes · project permission yes → yes", shop.StatusTooltip);
 
@@ -702,7 +702,7 @@ public class SetupWizardTests
         Assert.True(betaWrite.IsLocked);
         Assert.Equal("read only", betaWrite.LockReason);
         Assert.Equal("Not possible: no project permission to edit.", beta.WriteHint);
-        Assert.Equal(5, beta.Rights.Count);
+        Assert.Equal(6, beta.Rights.Count);
 
         await w.NextCommand.ExecuteAsync();
         Assert.True(w.IsSummaryStep);
