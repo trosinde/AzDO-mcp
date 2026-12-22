@@ -108,6 +108,7 @@ Done:
 - **Release and manual** – signed releases with checksums, manual as PDF, this README
 - **English** – user interface, server messages, manual and screenshots in English
 - **Pull requests with AI marking** – open pull requests and mark them from the AI trailers of their commits
+- **Wiki pages** – read, create, change, move and delete pages of the project wiki; checked and read back on every write
 - **Security scanning** – CodeQL, dependency scan and SBOM in every release
 - **Unified client page** – one card per tool (Claude, GitHub Copilot, OpenCode), GitHub Copilot CLI, OpenCode 1.x/2.x and WSL
 

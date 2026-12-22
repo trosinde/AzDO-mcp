@@ -171,7 +171,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="80" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="300" />
+                                <ColumnDefinition Width="372" />
                                 <ColumnDefinition Width="170" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="Selection" Style="{StaticResource TableHeader}" Margin="12,7" />
@@ -189,7 +189,7 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="80" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="300" />
+                                                    <ColumnDefinition Width="372" />
                                                     <ColumnDefinition Width="170" />
                                                 </Grid.ColumnDefinitions>
                                                 <CheckBox Grid.Column="0" Margin="14,0" VerticalAlignment="Center" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}"

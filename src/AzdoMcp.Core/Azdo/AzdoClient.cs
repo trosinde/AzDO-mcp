@@ -14,6 +14,9 @@ public enum AzdoErrorKind
     NotAvailable,
     NotFound,
     BadRequest,
+
+    /// <summary>409/412: the object changed or exists already.</summary>
+    Conflict,
     Unreachable,
     Timeout,
     Other,
@@ -33,6 +36,7 @@ public sealed class AzdoApiException(AzdoErrorKind kind, int? status, string mes
         AzdoErrorKind.Forbidden => "403 scope missing",
         AzdoErrorKind.NotAvailable => "not available",
         AzdoErrorKind.Unreachable => "unreachable",
+        AzdoErrorKind.Conflict => $"{StatusCode ?? 409} changed meanwhile",
         AzdoErrorKind.Timeout => "timeout",
         _ => StatusCode is { } s ? $"{s} error" : "error",
     };
@@ -129,12 +133,25 @@ public sealed class AzdoClient
         return (body, string.IsNullOrWhiteSpace(token) ? null : token);
     }
 
-    private async Task<(JsonNode? Body, HttpResponseHeaders Headers)> SendWithHeadersAsync(HttpMethod method, string url, HttpContent? content, CancellationToken ct)
+    /// <summary>Request for a versioned object: sends <paramref name="version"/> as If-Match and returns the ETag, both without quotes.</summary>
+    public async Task<(JsonNode? Body, string? Version)> SendVersionedAsync(HttpMethod method, string url, object? body, string? version, CancellationToken ct)
+    {
+        var content = body is null ? null : JsonContent(body, "application/json");
+        var (result, headers) = await SendWithHeadersAsync(method, url, content, ct, version).ConfigureAwait(false);
+        var etag = headers.TryGetValues("ETag", out var values) ? values.FirstOrDefault()?.Trim('"') : null;
+        return (result, string.IsNullOrWhiteSpace(etag) ? null : etag);
+    }
+
+    private async Task<(JsonNode? Body, HttpResponseHeaders Headers)> SendWithHeadersAsync(HttpMethod method, string url, HttpContent? content, CancellationToken ct, string? version = null)
     {
         var absolute = url.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? url : $"{CollectionUrl}/{url.TrimStart('/')}";
         using var request = new HttpRequestMessage(method, absolute) { Content = content };
         request.Headers.Authorization = _auth;
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        if (version is not null)
+        {
+            request.Headers.TryAddWithoutValidation("If-Match", $"\"{version}\"");
+        }
 
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(_timeout);
@@ -203,6 +220,8 @@ public sealed class AzdoClient
                 return new(AzdoErrorKind.NotAvailable, status, "Not available on this server (API version too new).");
             case HttpStatusCode.BadRequest:
                 return new(AzdoErrorKind.BadRequest, status, Scrub($"400 Bad request: {serverMessage ?? "no details"}"));
+            case HttpStatusCode.Conflict or HttpStatusCode.PreconditionFailed:
+                return new(AzdoErrorKind.Conflict, status, Scrub($"{status} {response.ReasonPhrase}: {serverMessage ?? "no details"}"));
             default:
                 return new(AzdoErrorKind.Other, status, Scrub($"{status} {response.ReasonPhrase}: {serverMessage ?? "no details"}"));
         }

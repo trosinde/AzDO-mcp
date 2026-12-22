@@ -165,7 +165,7 @@ public sealed class PermissionsViewModel : ObservableObject
     public const string Footnote2 = "Effective permission = the value the group needs (read of its area, for “Write work items” work items write): PAT scope combined with your project permissions in Azure DevOps. Green = yes · red = no (blocks) · grey = n/a (not testable) or ? (not checked yet). A mode here can only restrict it.";
     public const string Footnote3 = "PAT scope = the areas granted when the PAT was created; valid for all projects of the connection.";
 
-    private static readonly ToolGroup[] Groups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
+    private static readonly ToolGroup[] Groups = [ToolGroup.WorkItemsRead, ToolGroup.WorkItemsWrite, ToolGroup.Git, ToolGroup.PullRequestsWrite, ToolGroup.WikiRead, ToolGroup.WikiWrite, ToolGroup.Pipelines, ToolGroup.Test, ToolGroup.Planning];
 
     private readonly ManagerContext _ctx;
     private PermissionSettings _draft = new();

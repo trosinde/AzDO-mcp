@@ -35,6 +35,9 @@ internal sealed class FakeAzdo : HttpMessageHandler
 
     public bool PatTest { get; set; } = true;
 
+    /// <summary>PAT allows reading the wiki.</summary>
+    public bool PatWiki { get; set; } = true;
+
     /// <summary>PAT allows reading builds.</summary>
     public bool PatBuild { get; set; } = true;
 
@@ -137,6 +140,11 @@ internal sealed class FakeAzdo : HttpMessageHandler
         if (url.Contains("/_apis/git/repositories"))
         {
             return project.GitRead ? Json(new JsonObject { ["value"] = new JsonArray() }) : Status(HttpStatusCode.Forbidden);
+        }
+
+        if (url.Contains("/_apis/wiki/wikis"))
+        {
+            return PatWiki && project.GitRead ? Json(new JsonObject { ["value"] = new JsonArray() }) : Status(HttpStatusCode.Forbidden);
         }
 
         if (url.Contains("/_apis/build/builds"))

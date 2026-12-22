@@ -9,7 +9,7 @@ namespace AzdoMcp.Tests;
 public class ToolCatalogTests
 {
     [Fact]
-    public void Catalogue_has_32_tools_in_eight_fixed_groups()
+    public void Catalogue_has_41_tools_in_ten_fixed_groups()
     {
         var expected = new Dictionary<ToolGroup, string[]>
         {
@@ -17,20 +17,22 @@ public class ToolCatalogTests
             [ToolGroup.WorkItemsWrite] = ["create_work_item", "update_work_item", "add_work_item_comment", "update_work_item_comment", "add_work_item_relation", "add_work_item_attachment"],
             [ToolGroup.Git] = ["get_repositories", "get_commits", "get_branches", "get_pull_requests", "get_pull_request", "analyze_pull_requests", "find_identities"],
             [ToolGroup.PullRequestsWrite] = ["create_pull_request", "update_pull_request", "add_pull_request_reviewers"],
+            [ToolGroup.WikiRead] = ["get_wiki_pages", "get_wiki_page"],
+            [ToolGroup.WikiWrite] = ["create_wiki_page", "update_wiki_page", "move_wiki_page", "delete_wiki_page"],
             [ToolGroup.Pipelines] = ["get_pipelines", "get_builds", "get_releases"],
             [ToolGroup.Test] = ["get_test_plans", "get_test_runs", "get_test_results", "analyze_test_results"],
             [ToolGroup.Planning] = ["get_iterations", "get_iteration_capacity"],
             [ToolGroup.System] = ["list_projects", "ping"],
         };
 
-        Assert.Equal(35, ToolCatalog.All.Count);
-        Assert.Equal(35, ToolCatalog.All.Select(t => t.Name).Distinct().Count());
+        Assert.Equal(41, ToolCatalog.All.Count);
+        Assert.Equal(41, ToolCatalog.All.Select(t => t.Name).Distinct().Count());
         foreach (var (group, names) in expected)
         {
             Assert.Equal(names.Order(), ToolCatalog.All.Where(t => t.Group == group).Select(t => t.Name).Order());
         }
 
-        Assert.All(ToolCatalog.All, t => Assert.Equal(t.Group is ToolGroup.WorkItemsWrite or ToolGroup.PullRequestsWrite, t.IsWrite));
+        Assert.All(ToolCatalog.All, t => Assert.Equal(t.Group is ToolGroup.WorkItemsWrite or ToolGroup.PullRequestsWrite or ToolGroup.WikiWrite, t.IsWrite));
     }
 
     [Fact]

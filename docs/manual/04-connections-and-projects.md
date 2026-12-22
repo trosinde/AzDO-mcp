@@ -8,7 +8,7 @@ You set up connections and projects in the setup wizard. In one pass it leads fr
 
 ## Permissions: read and write per area
 
-In many places the Manager shows permissions per area (Work Items, Code, Pipelines, Test, Iterations) with two values, **read** and **write**. Each value is one of four:
+In many places the Manager shows permissions per area (Work Items, Code, Pipelines, Test, Iterations, Wiki) with two values, **read** and **write**. Each value is one of four:
 
 | Value | Color | Meaning | Effect |
 |---|---|---|---|

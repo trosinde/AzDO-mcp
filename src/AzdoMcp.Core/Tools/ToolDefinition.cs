@@ -63,6 +63,9 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
 {
     private readonly IReadOnlyDictionary<string, JsonElement> _values = values ?? new Dictionary<string, JsonElement>();
 
+    /// <summary>What the user saw when approving a wiki change; the tool refuses to go beyond it.</summary>
+    internal WikiPlan? Approved { get; set; }
+
     public bool Has(string name) => _values.TryGetValue(name, out var v) && v.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined);
 
     public string? String(string name)
@@ -176,6 +179,21 @@ public sealed class ToolArgs(IReadOnlyDictionary<string, JsonElement>? values)
         throw new ToolArgumentException($"Parameter “{name}” must be an object.");
     }
 
+    public IReadOnlyList<JsonObject> ObjectList(string name)
+    {
+        if (!_values.TryGetValue(name, out var v) || v.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return [];
+        }
+
+        if (v.ValueKind == JsonValueKind.Array && v.EnumerateArray().All(e => e.ValueKind == JsonValueKind.Object))
+        {
+            return v.EnumerateArray().Select(e => JsonNode.Parse(e.GetRawText())!.AsObject()).ToList();
+        }
+
+        throw new ToolArgumentException($"Parameter “{name}” must be a list of objects.");
+    }
+
     private static ToolArgumentException Missing(string name) => new($"Parameter “{name}” is missing.");
 }
 
@@ -210,6 +228,20 @@ internal sealed class Schema
 
     public Schema Obj(string name, string description, bool required = false) =>
         Add(name, new JsonObject { ["type"] = "object", ["description"] = description, ["additionalProperties"] = true }, required);
+
+    /// <summary>List of objects whose string properties are all required.</summary>
+    public Schema ObjArray(string name, string description, params string[] properties) =>
+        Add(name, new JsonObject
+        {
+            ["type"] = "array",
+            ["description"] = description,
+            ["items"] = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject(properties.Select(p => KeyValuePair.Create<string, JsonNode?>(p, new JsonObject { ["type"] = "string" }))),
+                ["required"] = new JsonArray(properties.Select(p => (JsonNode)p).ToArray()),
+            },
+        }, false);
 
     public Schema Project() =>
         Str("project", "Short name of the Azure DevOps project (see list_projects). If omitted: default project.");

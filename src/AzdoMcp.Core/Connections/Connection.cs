@@ -22,11 +22,14 @@ public enum AccessArea
 
     /// <summary>Builds and releases (read only).</summary>
     Pipelines,
+
+    /// <summary>Project wiki (own PAT scope).</summary>
+    Wiki,
 }
 
 public static class Access
 {
-    public static readonly AccessArea[] Areas = [AccessArea.WorkItems, AccessArea.Code, AccessArea.Pipelines, AccessArea.Test, AccessArea.Iterations];
+    public static readonly AccessArea[] Areas = [AccessArea.WorkItems, AccessArea.Code, AccessArea.Pipelines, AccessArea.Test, AccessArea.Iterations, AccessArea.Wiki];
 
     /// <summary>"yes", "no", "n/a" or "?".</summary>
     public static string Display(this Check? check) => check switch
@@ -51,6 +54,7 @@ public static class Access
         AccessArea.Code => "Code",
         AccessArea.Test => "Test",
         AccessArea.Pipelines => "Pipelines",
+        AccessArea.Wiki => "Wiki",
         _ => "Iterations",
     };
 
@@ -68,6 +72,7 @@ public static class Access
     {
         ToolGroup.Git or ToolGroup.PullRequestsWrite => AccessArea.Code,
         ToolGroup.Pipelines => AccessArea.Pipelines,
+        ToolGroup.WikiRead or ToolGroup.WikiWrite => AccessArea.Wiki,
         ToolGroup.Test => AccessArea.Test,
         ToolGroup.Planning => AccessArea.Iterations,
         _ => AccessArea.WorkItems,

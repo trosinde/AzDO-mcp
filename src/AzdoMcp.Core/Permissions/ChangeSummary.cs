@@ -42,6 +42,10 @@ public static class ChangeSummary
             "create_pull_request" => $"{client} wants to create a pull request{where}",
             "update_pull_request" => $"{client} wants to change pull request {id}{where}",
             "add_pull_request_reviewers" => $"{client} wants to add reviewers to pull request {id}{where}",
+            "create_wiki_page" => $"{client} wants to create wiki page {args.String("path")}{where}",
+            "update_wiki_page" => $"{client} wants to change wiki page {args.String("path")}{where}",
+            "move_wiki_page" => $"{client} wants to move wiki page {args.String("path")}{where}",
+            "delete_wiki_page" => $"{client} wants to delete wiki page {args.String("path")}{where}",
             _ when tool.IsWrite && id is not null => $"{client} wants to change #{id}{where}",
             _ => $"{client} wants to run {tool.Name}{where}",
         };
@@ -61,6 +65,7 @@ public static class ChangeSummary
                 "create_pull_request" => await PullRequestWriteTools.ApprovalSummaryAsync(args, client, ct).ConfigureAwait(false),
                 "update_pull_request" => PullRequestWriteTools.UpdateApprovalSummary(args),
                 "add_pull_request_reviewers" => PullRequestWriteTools.ReviewersApprovalSummary(args),
+                "create_wiki_page" or "update_wiki_page" or "move_wiki_page" or "delete_wiki_page" => await WikiTools.ApprovalSummaryAsync(tool.Name, args, client, ct).ConfigureAwait(false),
                 "create_work_item" => $"Type {args.String("type")}, title “{Short(args.String("title"))}”" + FieldList(args.Object("fields")),
                 "add_work_item_comment" => $"Comment: “{Short(args.String("text"))}”",
                 "update_work_item_comment" => $"Change comment {args.String("commentId")}: “{Short(args.String("text"))}”",
@@ -69,7 +74,8 @@ public static class ChangeSummary
                 _ => GenericSummary(args),
             };
         }
-        catch (Exception ex) when (ex is ToolArgumentException or FormatException or InvalidOperationException)
+        // Wiki tools check the request first: what cannot work is refused before the user is asked.
+        catch (Exception ex) when (tool.Group != ToolGroup.WikiWrite && ex is ToolArgumentException or FormatException or InvalidOperationException)
         {
             detail = GenericSummary(args);
         }

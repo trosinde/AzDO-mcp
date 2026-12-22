@@ -27,7 +27,7 @@ Every Windows user has their own connections and PATs. A PAT stored under one us
 
 You create a PAT in Azure DevOps in the user settings under “Personal access tokens”. The button “Create PAT ↗” in the Manager opens this page for the entered collection directly in the browser.
 
-When creating it, choose “Custom defined” and only the scopes you need. AzDO MCP Manager distinguishes five areas:
+When creating it, choose “Custom defined” and only the scopes you need. AzDO MCP Manager distinguishes six areas:
 
 | Area in the Manager | Scope in the PAT | Tool groups | Required? |
 |---|---|---|---|
@@ -36,6 +36,7 @@ When creating it, choose “Custom defined” and only the scopes you need. AzDO
 | Pipelines | Build: Read, for releases also Release: Read | “Pipelines” | Only for builds and releases |
 | Test | Test Management: Read | “Test” | Recommended |
 | Iterations | Work Items: Read | “Planning” | Covered by the Work Items scope |
+| Wiki | Wiki: Read, for writing Read & write | “Read wiki”, “Write wiki” | Only for the project wiki. Read & write only if the assistant should create, change, move or delete pages. |
 
 The setup wizard recommends: “Work Items (Read & write), Code (Read), Test Management (Read)”.
 
@@ -47,7 +48,7 @@ Notes on the PAT:
 - The Manager stores the PAT encrypted (Windows DPAPI, your Windows user only). After saving, it can no longer be shown, only replaced.
 - Never enter the PAT into an AI client, a prompt or a client configuration. This is not needed; the server reads it from the encrypted store itself.
 
-> **Note:** The Manager checks write for work items only, with a probe that creates nothing. Whether you could write in code, pipelines, test and iterations cannot be checked without a real write; the Manager shows “n/a” there. This restricts nothing, because the server only reads in these areas anyway.
+> **Note:** The Manager checks write for work items only, with a probe that creates nothing. Whether you could write in code, pipelines, test, iterations and wiki cannot be checked without a real write; the Manager shows “n/a” there. This restricts nothing: Azure DevOps decides when the assistant opens a pull request or writes a wiki page.
 
 ## Supported MCP clients
 

@@ -213,12 +213,12 @@ public class OverviewViewModelTests
 
         var shop = vm.Rows.Single(r => r.Title == "SHOP");
         Assert.True(shop.IsDefault);
-        Assert.Equal(["gg", "gg", "gg", "gg", "gg"], shop.Rights.Select(r => r.Read.Tone + r.Write.Tone));
+        Assert.Equal(["gg", "gg", "gg", "gg", "gg", "gg"], shop.Rights.Select(r => r.Read.Tone + r.Write.Tone));
         Assert.Equal("writes with approval", shop.StatusText);
         Assert.Contains("Work items write: PAT yes · project permission yes → yes", shop.StatusTooltip);
 
         var ops = vm.Rows.Single(r => r.Title == "OPS");
-        Assert.Equal(["gr", "gn", "nn", "rr", "nn"], ops.Rights.Select(r => r.Read.Tone + r.Write.Tone));
+        Assert.Equal(["gr", "gn", "nn", "rr", "nn", "nn"], ops.Rights.Select(r => r.Read.Tone + r.Write.Tone));
         Assert.Equal(["yes", "no"], [ops.Rights[0].Read.Text, ops.Rights[0].Write.Text]);
         Assert.Equal("not testable without a real write", ops.Rights[1].Write.Tooltip?.Split(" – ")[1]);
         Assert.Equal("read only · project permission", ops.StatusText);
@@ -478,7 +478,7 @@ public class PermissionsViewModelTests
     {
         await using var m = await TwoProjects();
         var vm = new PermissionsViewModel(m.Ctx);
-        Assert.Equal(["Read work items", "Write work items", "Git", "Write pull requests", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
+        Assert.Equal(["Read work items", "Write work items", "Git", "Write pull requests", "Read wiki", "Write wiki", "Pipelines", "Test", "Planning"], vm.Rows.Select(r => r.Title));
         Assert.All(vm.Rows, r => Assert.Equal("Group", r.LevelText));
         Assert.Equal("6 Tools", vm.Rows[1].Hint);
         Assert.StartsWith("Levels: group → tool → connection → project.", vm.SubtitleText);
@@ -702,7 +702,7 @@ public class SetupWizardTests
         Assert.True(betaWrite.IsLocked);
         Assert.Equal("read only", betaWrite.LockReason);
         Assert.Equal("Not possible: no project permission to edit.", beta.WriteHint);
-        Assert.Equal(5, beta.Rights.Count);
+        Assert.Equal(6, beta.Rights.Count);
 
         await w.NextCommand.ExecuteAsync();
         Assert.True(w.IsSummaryStep);

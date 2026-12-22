@@ -1,12 +1,12 @@
 # Tools
 
-The MCP server `azdo-mcp.exe` offers your AI assistant 35 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
+The MCP server `azdo-mcp.exe` offers your AI assistant 41 tools. You do not call the tools yourself: you ask a question in plain language, the assistant picks the right tool and fills in the parameters. This chapter shows what each tool can do, so you know which questions are possible and can allow, ask for or block single tools under “Tools & permissions” ([Permissions and approvals](06-permissions-and-approvals.md)).
 
 ![Page “Tools & permissions” with the tool groups](images/permissions.png)
 
 ## Basics
 
-**Tool groups.** The tools are divided into eight groups. The groups appear under “Tools & permissions” with exactly these names. Each group belongs to an area whose effective permission (read or write) the tool needs:
+**Tool groups.** The tools are divided into ten groups. The groups appear under “Tools & permissions” with exactly these names. Each group belongs to an area whose effective permission (read or write) the tool needs:
 
 | Tool group | Area | Permission | Number of tools |
 |---|---|---|---|
@@ -14,12 +14,14 @@ The MCP server `azdo-mcp.exe` offers your AI assistant 35 tools. You do not call
 | Write work items | Work Items | write | 6 |
 | Git | Code | read | 7 |
 | Write pull requests | Code | write | 3 |
+| Read wiki | Wiki | read | 2 |
+| Write wiki | Wiki | write | 4 |
 | Pipelines | Pipelines | read | 3 |
 | Test | Test | read | 4 |
 | Planning | Iterations | read | 2 |
 | System | – | – | 2 |
 
-Only the groups “Write work items” and “Write pull requests” change anything in Azure DevOps. All other tools only read. Write tools are only available when the write switch is on for the project.
+Only the groups “Write work items”, “Write pull requests” and “Write wiki” change anything in Azure DevOps. All other tools only read. Write tools are only available when the write switch is on for the project.
 
 **Parameter `project`.** Almost every tool has the optional parameter `project`. It takes the **short name** of a configured project, e.g. `SHOP`, `OPS` or `MUSTERLAB` – not the full project name in Azure DevOps. If it is omitted, the default project applies. The server tells the assistant all short names when it connects; you therefore simply write “Show the open bugs in SHOP”. An unknown short name is an error; projects that are not configured are not reachable ([Connections and projects](04-connections-and-projects.md)).
 
@@ -196,6 +198,41 @@ Example: `§c300` = 12 generated, 3 assisted commits.
 - `§` stands for version 1. A later version of the encoding would start with a different character, so codes of older pull requests stay readable. The meaning of `§` never changes.
 - If you edit the description in Azure DevOps, leave the first line as it is. Without the code, the AzDO MCP only finds the level from the label.
 - Pull requests created by earlier versions have a block “AI marking” at the end of the description instead; it is read as well.
+
+## Read wiki
+
+These tools and “Write wiki” work with the **project wiki** (Overview > Wiki in Azure DevOps). Code wikis, i.e. published folders of a Git repository, are not covered: edit them through Git. The PAT needs the scope “Wiki: Read”, for writing “Read & write”; after changing the PAT run “Rescan”.
+
+| Tool | Purpose | Main parameters |
+|---|---|---|
+| `get_wiki_pages` | Lists the pages below a path: path, ID and whether there are subpages. | `path` (default `/`, the whole wiki), `recursive` (all levels), `project` |
+| `get_wiki_page` | Reads a page with its Markdown content, link and version. Long pages come in parts of about 100,000 characters (`nextLine`). | `path` (required, as in the wiki tree, e.g. `/Guides/Setup`), `fromLine`, `maxLines`, `project` |
+
+The version is needed to replace, move or delete a page. It is only returned with the complete content, so a page can never be overwritten with a part of itself.
+
+## Write wiki
+
+Like the other write groups, “Write wiki” asks before every call by default and only works when the write switch is on for the project. Each tool can be set to “Allowed”, “Ask” or “Blocked” on its own.
+
+| Tool | Purpose | Main parameters |
+|---|---|---|
+| `create_wiki_page` | Creates a page. An existing page is never overwritten, and the parent page must exist. | `path` and `content` (required, Markdown), `comment`, `project` |
+| `update_wiki_page` | Changes a page: single passages (`edits`) or the whole page (`content`). | `path` (required), `edits` (list of `oldText` and `newText`; each `oldText` must occur exactly once) or `content` with `version`, `comment`, `project` |
+| `move_wiki_page` | Moves or renames a page with its subpages, or changes its position. Renaming is moving to a new title under the same parent. | `path` and `version` (required), `newPath` and/or `newOrder`, `comment`, `project` |
+| `delete_wiki_page` | Deletes a page. Azure DevOps deletes all subpages with it; the tool refuses that and names them unless `includeSubpages` is set. | `path` and `version` (required), `includeSubpages`, `comment`, `project` |
+
+**What makes writing safe:**
+
+- The server checks a request before it asks you. What cannot work, e.g. an existing target or a missing parent page, is refused without a question.
+- If somebody changed the page after the assistant read it, nothing is overwritten.
+- After every write the server reads the page back and only then reports success. If the answer gets lost, it looks once whether the change arrived and never sends it again.
+- If subpages were added while you decided, the page is neither moved nor deleted.
+
+**Links after a move.** Links on other pages to a moved page can break. The server does not change them; `affectedLinks` in the result names the pages and links, and the assistant can correct them with `update_wiki_page`. The first 200 pages are searched; `linkCheckComplete` says whether that was all. Links in work items are not checked.
+
+**Limits.** Path at most 235 characters, page at most 18 MB. Titles must not contain `\`, `#` or emojis and not start or end with a period.
+
+Example question: “Rename the wiki page Setup under Guides to Installation in SHOP and correct the links.”
 
 ## Pipelines
 
